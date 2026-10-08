@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vite-plus/test";
-import type { AssetType } from "./asset-type";
-import { kr } from "./money";
+import type { AssetType } from "./asset-type.js";
+import { kr } from "./money.js";
 import {
   latestChange,
   Portfolio,
   type PortfolioAsset,
   recordedValueIn,
   valueAt,
-} from "./portfolio";
+} from "./portfolio.js";
 
 let nextId = 1;
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { niceDomain, niceStep, shares, ticks } from "./chart";
+import { niceDomain, niceStep, shares, ticks } from "./chart.js";
 
 describe("niceDomain", () => {
   test("always contains zero", () => {

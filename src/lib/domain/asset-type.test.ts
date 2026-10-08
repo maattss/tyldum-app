@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { assetType, isAssetType, OWED_TYPES, OWNED_TYPES } from "./asset-type";
+import { assetType, isAssetType, OWED_TYPES, OWNED_TYPES } from "./asset-type.js";
 
 describe("asset types", () => {
   test("a car counts towards net worth rather than against it", () => {

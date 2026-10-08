@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vite-plus/test";
-import { formatCompact, formatKr, formatNumber, kr, MINUS_SIGN, NBSP, parseKroner } from "./money";
+import {
+  formatCompact,
+  formatKr,
+  formatNumber,
+  kr,
+  MINUS_SIGN,
+  NBSP,
+  parseKroner,
+} from "./money.js";
 
 const NARROW_NBSP = String.fromCharCode(0x202f);
 

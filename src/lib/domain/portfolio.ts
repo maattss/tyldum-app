@@ -1,6 +1,6 @@
-import { type AssetType, assetType } from "./asset-type";
-import type { Ore } from "./money";
-import { type YearMonth, monthKey } from "./year-month";
+import { type AssetType, assetType } from "./asset-type.js";
+import type { Ore } from "./money.js";
+import { type YearMonth, monthKey } from "./year-month.js";
 
 export type RecordedValue = YearMonth & { ore: Ore };
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { addMonths, currentYearMonth, isRealMonth, monthKey, monthWindow } from "./year-month";
+import { addMonths, currentYearMonth, isRealMonth, monthKey, monthWindow } from "./year-month.js";
 
 describe("monthKey", () => {
   test("orders across a year boundary", () => {
