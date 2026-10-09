@@ -18,7 +18,7 @@ phases.
 | 7. Deploy hardening    | Mostly done | `64136f4`                 |
 | 8. Clerk → Better Auth | Done        | branch `feat/better-auth` |
 
-144 unit tests passing (`npm test`), Playwright smoke test (`npm run e2e`); `npm run check`
+148 unit tests passing (`npm test`), Playwright smoke test (`npm run e2e`); `npm run check`
 and `npm run build` clean.
 
 **Live:** https://saldo-budget.vercel.app. `saldo-web-two.vercel.app` redirects there.
@@ -124,9 +124,7 @@ API routes (all but `/api/auth/*` require a signed-in user; another user's id an
 - [ ] **Create the account (Mats)**, after the Better Auth deploy: `npm run user:create --
       --email … --name …`. It asks for the password without echoing it and offers to move
       the data recorded under Clerk to the new account. Then add a passkey under Account.
-- [ ] **Remove Clerk from Vercel**: the integration (`saldo-auth`) and its env vars
-      `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_AUTHORIZED_PARTIES`.
-      Removing the integration deletes the Clerk application; confirm first.
+- [x] **Clerk removed** (2026-10-09): application, integration and env vars deleted.
 - [ ] **Preview databases (Mats)**: Vercel → saldo-web → Storage → saldo-db → Connect
       Project → Advanced Options → Deployments Configuration: turn on Preview (and
       Development, so local dev and `db:seed` stop using production), plus "Resource must
@@ -165,7 +163,8 @@ assets list and detail, dashboard. See the commits listed under Status.
 - [x] `scripts/create-user.ts` creates the account and moves Clerk-era data.
 - [x] Tests: real Better Auth against PGlite (sign-in, wrong password, no sign-up,
       foreign origin refused, throttling).
-- [ ] Merge to `main`, create the account, remove Clerk (see open items).
+- [x] Merged to `main` and live; Clerk removed.
+- [ ] Mats creates his account with `npm run user:create` (see open items).
 
 ## Resuming
 
