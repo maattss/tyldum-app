@@ -40,7 +40,9 @@ type Env = { Variables: { userId: string } };
  */
 const json = <Schema extends z.ZodType>(schema: Schema) =>
   zValidator("json", schema, (result, c) => {
-    if (!result.success) {
+    // `"error" in result` rather than `!result.success`: Vercel type-checks this file
+    // without strictNullChecks, where the discriminated union does not narrow.
+    if ("error" in result && result.error) {
       const fields: Record<string, string[]> = {};
 
       for (const issue of result.error.issues) {
