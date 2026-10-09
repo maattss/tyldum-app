@@ -121,9 +121,8 @@ API routes (all but `/api/auth/*` require a signed-in user; another user's id an
 
 ## Open items
 
-- [ ] **Create the account (Mats)**, after the Better Auth deploy: `npm run user:create --
-      --email … --name …`. It asks for the password without echoing it and offers to move
-      the data recorded under Clerk to the new account. Then add a passkey under Account.
+- [x] **Account created** (2026-10-09): `tyldum@live.no`, with a passkey. A placeholder
+      account from a mistyped first run and the Clerk-era test data were deleted on request.
 - [x] **Clerk removed** (2026-10-09): application, integration and env vars deleted.
 - [ ] **Preview databases (Mats)**: Vercel → saldo-web → Storage → saldo-db → Connect
       Project → Advanced Options → Deployments Configuration: turn on Preview (and
@@ -133,8 +132,8 @@ API routes (all but `/api/auth/*` require a signed-in user; another user's id an
       the Development branch exists), put `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` in
       `.env.e2e`, run `npm run e2e`. The signed-in test is skipped until then.
 - [ ] **Foreign key from data to users**: `user_id` on assets and monthly_finances has no
-      FK to `auth_users` yet, because rows still carried Clerk ids at migration time. Add
-      it once the data has been moved, so deleting a user deletes their data.
+      FK to `auth_users`. No Clerk-era rows remain, so it can now be added, making a
+      deleted account take its data with it.
 - [ ] **Custom domain**: optional now that auth no longer needs one; it would only give a
       nicer address.
 
@@ -164,7 +163,7 @@ assets list and detail, dashboard. See the commits listed under Status.
 - [x] Tests: real Better Auth against PGlite (sign-in, wrong password, no sign-up,
       foreign origin refused, throttling).
 - [x] Merged to `main` and live; Clerk removed.
-- [ ] Mats creates his account with `npm run user:create` (see open items).
+- [x] Account created; feat/better-auth merged and deleted; README and repo description added.
 
 ## Resuming
 
