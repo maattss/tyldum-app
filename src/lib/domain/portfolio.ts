@@ -1,4 +1,5 @@
 import { type AssetType, assetType } from "./asset-type.js";
+import { type Estimator, type IndexSeries, type Valuation, valuation } from "./estimate.js";
 import type { Ore } from "./money.js";
 import { type YearMonth, monthKey } from "./year-month.js";
 
@@ -9,6 +10,8 @@ export type PortfolioAsset = {
   name: string;
   type: AssetType;
   values: readonly RecordedValue[];
+  /** How to estimate between recorded values; null carries the last value forward. */
+  estimator?: Estimator | null;
 };
 
 export type AllocationSlice = {
@@ -67,9 +70,24 @@ export function recordedValueIn(asset: PortfolioAsset, at: YearMonth): Ore | nul
  */
 export class Portfolio {
   readonly all: readonly PortfolioAsset[];
+  readonly indexes: IndexSeries;
 
-  constructor(all: readonly PortfolioAsset[]) {
+  constructor(all: readonly PortfolioAsset[], indexes: IndexSeries = new Map()) {
     this.all = all;
+    this.indexes = indexes;
+  }
+
+  /**
+   * What one asset is worth in a month, and whether that figure was recorded, carried
+   * forward or estimated. Every total below is a sum of these.
+   */
+  valuationOf(asset: PortfolioAsset, at: YearMonth): Valuation {
+    return valuation(asset.values, at, asset.estimator ?? null, this.indexes);
+  }
+
+  /** Whether any figure in a group for this month is an estimate, for labelling totals. */
+  includesEstimates(assets: readonly PortfolioAsset[], at: YearMonth): boolean {
+    return assets.some((asset) => this.valuationOf(asset, at).source === "estimated");
   }
 
   owned(): PortfolioAsset[] {
@@ -80,12 +98,16 @@ export class Portfolio {
     return this.all.filter((asset) => assetType(asset.type).isLiability);
   }
 
+  private sumAt(assets: readonly PortfolioAsset[], at: YearMonth): Ore {
+    return assets.reduce((total, asset) => total + this.valuationOf(asset, at).ore, 0);
+  }
+
   ownedTotal(at: YearMonth): Ore {
-    return sumAt(this.owned(), at);
+    return this.sumAt(this.owned(), at);
   }
 
   owedTotal(at: YearMonth): Ore {
-    return sumAt(this.owed(), at);
+    return this.sumAt(this.owed(), at);
   }
 
   /** Can be negative: owing more than you own is ordinary early in a mortgage. */
@@ -122,7 +144,7 @@ export class Portfolio {
     const slices = new Map<AssetType, AllocationSlice>();
 
     for (const asset of this.owned()) {
-      const ore = valueAt(asset, at);
+      const { ore } = this.valuationOf(asset, at);
 
       if (ore <= 0) {
         continue;
@@ -150,8 +172,4 @@ export function latestChange(series: readonly (Ore | null)[]): Ore | null {
   const [previous, latest] = recorded.slice(-2);
 
   return previous === undefined || latest === undefined ? null : latest - previous;
-}
-
-function sumAt(assets: readonly PortfolioAsset[], at: YearMonth): Ore {
-  return assets.reduce((total, asset) => total + valueAt(asset, at), 0);
 }

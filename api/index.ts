@@ -5,12 +5,21 @@ import { handle } from "hono/vercel";
 import { createApp } from "../server/app.js";
 import { authenticateWith, authOrigins, createAuth } from "../server/auth.js";
 import { getDatabase } from "../server/db/client.js";
+import { fetchHousePriceIndex } from "../server/integrations/ssb.js";
+import { vegvesenLookup } from "../server/integrations/vegvesen.js";
 
 /**
  * The one Vercel Function behind /api. vercel.json rewrites every /api/* path here and
  * Hono routes it on the original path.
  */
 const secret = process.env.BETTER_AUTH_SECRET;
+const vegvesenKey = process.env.VEGVESEN_API_KEY;
+
+const integrations = {
+  lookupVehicle: vegvesenKey ? vegvesenLookup(vegvesenKey) : null,
+  fetchHousePriceIndex: () => fetchHousePriceIndex(),
+  cronSecret: process.env.CRON_SECRET ?? null,
+};
 
 const app = secret
   ? (() => {
@@ -20,6 +29,7 @@ const app = secret
         database: getDatabase,
         authenticate: authenticateWith(auth),
         authHandler: (request) => auth.handler(request),
+        ...integrations,
       });
     })()
   : // Fail closed: without a secret nobody can sign in and every data route answers 401.
@@ -27,6 +37,7 @@ const app = secret
       database: getDatabase,
       authenticate: async () => null,
       authHandler: async () => Response.json({ error: "auth_not_configured" }, { status: 503 }),
+      ...integrations,
     });
 
 const handler = handle(app);

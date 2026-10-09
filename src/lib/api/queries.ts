@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { seriesKey } from "@/lib/domain/estimate";
+import { Portfolio } from "@/lib/domain/portfolio";
 import type { YearMonth } from "@/lib/domain/year-month";
 import { api, ok } from "./client";
-import type { AssetInput, CashFlowInput, MonthValuesInput } from "./contract";
+import type { AssetInput, CashFlowInput, EstimatorInput, MonthValuesInput } from "./contract";
 
 /**
  * Query keys in one place, so a mutation can invalidate exactly what it changed.
@@ -11,13 +13,27 @@ export const queryKeys = {
   finances: ["finances"],
 } as const;
 
-/** Every asset with its full value history, the input to Portfolio. */
+/**
+ * Every asset with its value history, estimate settings and vehicle details, plus a
+ * Portfolio over them that already knows the house price index series the estimates use.
+ */
 export function useAssets() {
   return useQuery({
     queryKey: queryKeys.assets,
-    queryFn: async () => (await (await ok(api.api.assets.$get())).json()).assets,
+    queryFn: async () => (await ok(api.api.assets.$get())).json(),
+    select: ({ assets, indexes }) => ({
+      assets,
+      portfolio: new Portfolio(
+        assets,
+        new Map(
+          indexes.map((series) => [seriesKey(series.region, series.housingType), series.points]),
+        ),
+      ),
+    }),
   });
 }
+
+export type AssetWithDetails = NonNullable<ReturnType<typeof useAssets>["data"]>["assets"][number];
 
 /** Every month of cash flow, newest first. */
 export function useFinances() {
@@ -90,3 +106,49 @@ export function useDeleteAsset() {
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
   });
 }
+
+/** Turn automatic estimates on or change them; null turns them off. */
+export function useSaveEstimator(assetId: number) {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (estimator: EstimatorInput | null) => {
+      const param = { id: String(assetId) };
+
+      return estimator === null
+        ? ok(api.api.assets[":id"].estimator.$delete({ param }))
+        : ok(api.api.assets[":id"].estimator.$put({ param, json: estimator }));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}
+
+/** Look a car up in Statens vegvesen's register by registration number. */
+export function useLookupVehicle(assetId: number) {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (registration: string) => {
+      const response = await api.api.assets[":id"].vehicle.$post({
+        param: { id: String(assetId) },
+        json: { registration },
+      });
+
+      const body = (await response.clone().json()) as { error?: string };
+
+      if (response.status === 404 && body.error === "vehicle_not_found") {
+        throw new LookupError("No vehicle has that registration number.");
+      }
+
+      if (response.status === 422) {
+        throw new LookupError("That is not a Norwegian registration number.");
+      }
+
+      return (await ok(Promise.resolve(response))).json();
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}
+
+/** A lookup failure with a message meant for the user. */
+export class LookupError extends Error {}

@@ -200,3 +200,19 @@ describe("latestChange", () => {
     expect(latestChange([])).toBeNull();
   });
 });
+
+describe("Portfolio with estimators", () => {
+  test("totals use the estimate, and say that they do", () => {
+    const car = {
+      ...asset("Bil", "car", [[2025, 8, 200_000]]),
+      estimator: { kind: "depreciation", annualRateBp: 1200 } as const,
+    };
+    const account = asset("Sparekonto", "bank_account", [[2026, 8, 50_000]]);
+    const portfolio = new Portfolio([car, account]);
+
+    expect(portfolio.ownedTotal(aug)).toBe(kr(176_000) + kr(50_000));
+    expect(portfolio.valuationOf(car, aug).source).toBe("estimated");
+    expect(portfolio.includesEstimates(portfolio.owned(), aug)).toBe(true);
+    expect(portfolio.includesEstimates([account], aug)).toBe(false);
+  });
+});

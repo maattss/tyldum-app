@@ -15,6 +15,9 @@ beforeAll(async () => {
     authenticate: async (request) => request.headers.get("x-test-user"),
     // Real sign-in is covered in auth.test.ts; these tests are about the data routes.
     authHandler: async () => new Response(null, { status: 404 }),
+    lookupVehicle: null,
+    fetchHousePriceIndex: async () => [],
+    cronSecret: null,
   });
 });
 

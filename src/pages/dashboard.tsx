@@ -6,6 +6,7 @@ import { AssetIcon } from "@/components/asset-icon";
 import { CashFlowChart } from "@/components/cash-flow-chart";
 import { StatTile } from "@/components/stat-tile";
 import { TrendChart } from "@/components/trend-chart";
+import { ValuationAmount } from "@/components/valuation-amount";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,7 +23,7 @@ import { useAssets, useFinances } from "@/lib/api/queries";
 import { assetType } from "@/lib/domain/asset-type";
 import { cashFlowSeries, compareWithPreviousMonth, savings } from "@/lib/domain/cash-flow";
 import { formatKr, MINUS_SIGN, type Ore } from "@/lib/domain/money";
-import { latestChange, Portfolio, type PortfolioAsset, valueAt } from "@/lib/domain/portfolio";
+import { latestChange, type Portfolio, type PortfolioAsset } from "@/lib/domain/portfolio";
 import { currentYearMonth, monthLabel, monthWindow, type YearMonth } from "@/lib/domain/year-month";
 import { cn } from "@/lib/utils";
 
@@ -67,7 +68,7 @@ export function DashboardPage() {
       ) : assets.isError || finances.isError ? (
         <p className="text-destructive text-sm">Could not load your data. Try reloading.</p>
       ) : (
-        <Overview now={now} assets={assets.data} finances={finances.data} />
+        <Overview now={now} portfolio={assets.data.portfolio} finances={finances.data} />
       )}
     </div>
   );
@@ -75,14 +76,13 @@ export function DashboardPage() {
 
 function Overview({
   now,
-  assets,
+  portfolio,
   finances,
 }: {
   now: YearMonth;
-  assets: PortfolioAsset[];
+  portfolio: Portfolio;
   finances: MonthlyFinance[];
 }) {
-  const portfolio = new Portfolio(assets);
   const window = monthWindow(now, CHART_MONTHS);
   const netWorthSeries = portfolio.netWorthSeries(window);
   const cashFlow = compareWithPreviousMonth(finances, now);
@@ -98,6 +98,11 @@ function Overview({
           // otherwise report all of net worth as this month's gain.
           delta={latestChange(netWorthSeries)}
           deltaLabel="since previous recorded month"
+          caption={
+            portfolio.includesEstimates(portfolio.all, now)
+              ? "includes estimated values"
+              : undefined
+          }
           hero
         />
         <div className="grid gap-4 sm:grid-cols-3 lg:col-span-2">
@@ -184,6 +189,7 @@ function Overview({
           sign=""
           empty="Nothing owned recorded yet."
           now={now}
+          portfolio={portfolio}
         />
         <HoldingsPanel
           title="Liabilities"
@@ -193,6 +199,7 @@ function Overview({
           sign={MINUS_SIGN}
           empty="Nothing owed recorded yet."
           now={now}
+          portfolio={portfolio}
         />
       </div>
 
@@ -234,6 +241,7 @@ function HoldingsPanel({
   sign,
   empty,
   now,
+  portfolio,
 }: {
   title: string;
   caption: string;
@@ -242,6 +250,7 @@ function HoldingsPanel({
   sign: string;
   empty: string;
   now: YearMonth;
+  portfolio: Portfolio;
 }) {
   return (
     <Panel
@@ -275,8 +284,8 @@ function HoldingsPanel({
                 </Link>
                 <div className="text-muted-foreground text-sm">{assetType(asset.type).label}</div>
               </div>
-              <div className="text-sm font-medium tabular-nums">
-                {formatKr(valueAt(asset, now))}
+              <div className="text-sm">
+                <ValuationAmount valuation={portfolio.valuationOf(asset, now)} />
               </div>
             </div>
           ))}

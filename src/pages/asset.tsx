@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router";
 import { AssetIcon } from "@/components/asset-icon";
+import { EstimateCard } from "@/components/estimate-card";
 import { Sparkline } from "@/components/sparkline";
 import { StatTile } from "@/components/stat-tile";
 import { TrendChart } from "@/components/trend-chart";
@@ -20,12 +21,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useAssets } from "@/lib/api/queries";
+import { type AssetWithDetails, useAssets } from "@/lib/api/queries";
 import { assetType } from "@/lib/domain/asset-type";
 import { chronological, historyRows, isGoodChange } from "@/lib/domain/history";
 import { formatKr } from "@/lib/domain/money";
-import type { PortfolioAsset } from "@/lib/domain/portfolio";
-import { monthLabel } from "@/lib/domain/year-month";
+import type { Portfolio } from "@/lib/domain/portfolio";
+import { currentYearMonth, monthLabel } from "@/lib/domain/year-month";
 import { cn } from "@/lib/utils";
 import { NotFoundPage } from "@/pages/not-found";
 
@@ -50,17 +51,22 @@ export function AssetPage() {
 
   // The list is already cached from the assets page, so this needs no request of its own.
   // An id that is not one of the user's assets is simply not found, like any bad URL.
-  const asset = assets.data.find((candidate) => String(candidate.id) === id);
+  const asset = assets.data.assets.find((candidate) => String(candidate.id) === id);
 
-  return asset === undefined ? <NotFoundPage /> : <AssetDetail asset={asset} />;
+  return asset === undefined ? (
+    <NotFoundPage />
+  ) : (
+    <AssetDetail asset={asset} portfolio={assets.data.portfolio} />
+  );
 }
 
-function AssetDetail({ asset }: { asset: PortfolioAsset }) {
+function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio: Portfolio }) {
   const { label, isLiability, seriesSlot } = assetType(asset.type);
   const color = `var(--viz-${seriesSlot})`;
   const values = chronological(asset.values);
   const rows = historyRows(asset.values);
   const latest = rows[0];
+  const now = portfolio.valuationOf(asset, currentYearMonth());
 
   return (
     <div className="max-w-4xl">
@@ -95,13 +101,23 @@ function AssetDetail({ asset }: { asset: PortfolioAsset }) {
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        <StatTile
-          label="Latest value"
-          ore={latest?.ore ?? 0}
-          delta={latest?.change ?? null}
-          deltaLabel="vs previous recorded month"
-          upIsGood={!isLiability}
-        />
+        {now.source === "estimated" && latest ? (
+          <StatTile
+            label="Value now"
+            ore={now.ore}
+            delta={now.ore - latest.ore}
+            deltaLabel={`estimated since ${monthLabel(latest)}`}
+            upIsGood={!isLiability}
+          />
+        ) : (
+          <StatTile
+            label="Latest value"
+            ore={latest?.ore ?? 0}
+            delta={latest?.change ?? null}
+            deltaLabel="vs previous recorded month"
+            upIsGood={!isLiability}
+          />
+        )}
         <div className="bg-card rounded-xl border p-4">
           <div className="text-muted-foreground text-sm">Months recorded</div>
           <div className="mt-1 text-2xl font-semibold">{values.length}</div>
@@ -116,6 +132,8 @@ function AssetDetail({ asset }: { asset: PortfolioAsset }) {
           </div>
         </div>
       </div>
+
+      <EstimateCard asset={asset} portfolio={portfolio} />
 
       <section className="bg-card mt-6 rounded-xl border p-5">
         <h2 className="font-medium">Value history</h2>

@@ -3,6 +3,12 @@
   "framework": "vite",
   "devCommand": "vp dev --port $PORT",
   "regions": ["fra1"],
+  "crons": [
+    {
+      "path": "/api/cron/house-price-index",
+      "schedule": "0 5 * * *"
+    }
+  ],
   "redirects": [
     {
       "source": "/:path*",

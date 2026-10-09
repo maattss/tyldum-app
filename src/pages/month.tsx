@@ -87,7 +87,7 @@ export function MonthPage() {
           <Skeleton className="h-40" />
         ) : assets.isError ? (
           <LoadError />
-        ) : assets.data.length === 0 ? (
+        ) : assets.data.assets.length === 0 ? (
           <p className="text-sm">
             No assets yet.{" "}
             <Link to="/assets" className="underline underline-offset-4">
@@ -96,9 +96,9 @@ export function MonthPage() {
           </p>
         ) : (
           <AssetValuesForm
-            key={`${monthKey(at)}:${assets.data.map((asset) => asset.id).join(",")}`}
+            key={`${monthKey(at)}:${assets.data.assets.map((asset) => asset.id).join(",")}`}
             at={at}
-            assets={assets.data}
+            assets={assets.data.assets}
           />
         )}
       </section>

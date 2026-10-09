@@ -62,6 +62,9 @@ describe("signing in", () => {
       database: () => db,
       authenticate: authenticateWith(auth),
       authHandler: (request) => auth.handler(request),
+      lookupVehicle: null,
+      fetchHousePriceIndex: async () => [],
+      cronSecret: null,
     });
   });
 

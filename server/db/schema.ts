@@ -2,10 +2,13 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   check,
+  date,
+  doublePrecision,
   index,
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -91,5 +94,68 @@ export const assetValues = pgTable(
     unique("asset_values_asset_month").on(table.assetId, table.year, table.month),
     check("asset_values_month_range", sql`${table.month} between 1 and 12`),
     check("asset_values_non_negative", sql`${table.valueOre} >= 0`),
+  ],
+);
+
+export const estimatorKindEnum = pgEnum("estimator_kind", ["house_index", "depreciation"]);
+
+/**
+ * How to estimate an asset's value between the values the user records (see
+ * src/lib/domain/estimate.ts). One row per asset at most; no row means carry forward.
+ * The checks make each kind carry exactly the settings it needs.
+ */
+export const assetEstimators = pgTable(
+  "asset_estimators",
+  {
+    assetId: integer("asset_id")
+      .primaryKey()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    kind: estimatorKindEnum("kind").notNull(),
+    ssbRegion: text("ssb_region"),
+    ssbHousingType: text("ssb_housing_type"),
+    /** Yearly depreciation in basis points: 1200 is 12 %. */
+    annualRateBp: integer("annual_rate_bp"),
+    ...timestamps,
+  },
+  (table) => [
+    check(
+      "asset_estimators_settings",
+      sql`(${table.kind} = 'house_index' and ${table.ssbRegion} is not null and ${table.ssbHousingType} is not null and ${table.annualRateBp} is null)
+        or (${table.kind} = 'depreciation' and ${table.annualRateBp} between 0 and 10000 and ${table.ssbRegion} is null and ${table.ssbHousingType} is null)`,
+    ),
+  ],
+);
+
+/**
+ * A car's registration and the details Statens vegvesen returned for it, kept so the
+ * lookup is made once rather than on every page view.
+ */
+export const assetVehicles = pgTable("asset_vehicles", {
+  assetId: integer("asset_id")
+    .primaryKey()
+    .references(() => assets.id, { onDelete: "cascade" }),
+  registration: varchar("registration", { length: 7 }).notNull(),
+  make: text("make"),
+  model: text("model"),
+  firstRegistered: date("first_registered"),
+  fuel: text("fuel"),
+  ...timestamps,
+});
+
+/**
+ * SSB's price index for used homes (table 07221), quarterly by region and housing type.
+ * A local copy refreshed by a daily cron, so pages never wait on SSB.
+ */
+export const housePriceIndexes = pgTable(
+  "house_price_indexes",
+  {
+    region: text("region").notNull(),
+    housingType: text("housing_type").notNull(),
+    year: smallint("year").notNull(),
+    quarter: smallint("quarter").notNull(),
+    value: doublePrecision("value").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.region, table.housingType, table.year, table.quarter] }),
   ],
 );

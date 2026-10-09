@@ -44,7 +44,7 @@ export function SignInPage() {
     return null;
   }
 
-  if (session) {
+  if (session?.user) {
     return <Navigate to={destination} replace />;
   }
 

@@ -16,7 +16,8 @@
     "db:migrate": "dotenv -e .env.local -- drizzle-kit migrate",
     "db:seed": "dotenv -e .env.local -- tsx scripts/seed.ts",
     "e2e": "playwright test",
-    "user:create": "dotenv -e .env.local -- tsx scripts/create-user.ts"
+    "user:create": "dotenv -e .env.local -- tsx scripts/create-user.ts",
+    "index:refresh": "dotenv -e .env.local -- tsx scripts/refresh-house-price-index.ts"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.7",

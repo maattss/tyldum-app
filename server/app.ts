@@ -4,11 +4,15 @@ import type { z } from "zod";
 import {
   assetInput,
   cashFlowInput,
+  estimatorInput,
   monthValuesInput,
   type ValidationErrorBody,
+  vehicleInput,
 } from "../src/lib/api/contract.js";
 import { isRealMonth, type YearMonth } from "../src/lib/domain/year-month.js";
 import type { Database } from "./db/database.js";
+import type { IndexRow } from "./integrations/ssb.js";
+import { normaliseRegistration, type VehicleLookup } from "./integrations/vegvesen.js";
 import {
   createAsset,
   deleteAsset,
@@ -16,6 +20,14 @@ import {
   saveMonthValues,
   updateAsset,
 } from "./repositories/assets.js";
+import {
+  clearEstimator,
+  detailsFor,
+  indexSeriesFor,
+  saveHousePriceIndex,
+  saveVehicle,
+  setEstimator,
+} from "./repositories/estimators.js";
 import { listFinances, saveFinance } from "./repositories/finances.js";
 
 /**
@@ -31,6 +43,12 @@ type Dependencies = {
   authenticate: Authenticate;
   /** Better Auth's own endpoints (sign-in, sign-out, passkeys) under /api/auth/*. */
   authHandler: (request: Request) => Promise<Response>;
+  /** Statens vegvesen's register; null when no API key is configured. */
+  lookupVehicle: VehicleLookup | null;
+  /** SSB's house price index, fetched whole. */
+  fetchHousePriceIndex: () => Promise<IndexRow[]>;
+  /** Vercel sends this as a Bearer token to cron routes; null disables them. */
+  cronSecret: string | null;
 };
 
 type Env = { Variables: { userId: string } };
@@ -77,7 +95,14 @@ function idFrom(param: string): number | null {
  * Routes are chained so the app's type carries every route's input and output, which the
  * SPA's typed client (hono/client) reads instead of a hand-written API layer.
  */
-export function createApp({ database, authenticate, authHandler }: Dependencies) {
+export function createApp({
+  database,
+  authenticate,
+  authHandler,
+  lookupVehicle,
+  fetchHousePriceIndex,
+  cronSecret,
+}: Dependencies) {
   return (
     new Hono<Env>()
       .basePath("/api")
@@ -85,6 +110,19 @@ export function createApp({ database, authenticate, authHandler }: Dependencies)
       // Signing in happens here, so these are the only routes without a session check.
       // Registered first: Hono runs matching handlers in order, and this one answers.
       .on(["GET", "POST"], "/auth/*", (c) => authHandler(c.req.raw))
+
+      // Daily refresh of SSB's index, called by Vercel Cron rather than a user, so it is
+      // authenticated by the shared CRON_SECRET instead of a session.
+      .get("/cron/house-price-index", async (c) => {
+        if (cronSecret === null || c.req.header("authorization") !== `Bearer ${cronSecret}`) {
+          return c.json({ error: "unauthenticated" }, 401);
+        }
+
+        const rows = await fetchHousePriceIndex();
+        await saveHousePriceIndex(database(), rows);
+
+        return c.json({ quarters: rows.length });
+      })
 
       // Every other route needs a signed-in user.
       .use(async (c, next) => {
@@ -114,8 +152,83 @@ export function createApp({ database, authenticate, authHandler }: Dependencies)
         return c.json({ finance });
       })
 
+      // Assets with their history, estimate settings and vehicle details, plus the index
+      // series those estimates need: everything the pages compute values from.
       .get("/assets", async (c) => {
-        return c.json({ assets: await listPortfolio(database(), c.get("userId")) });
+        const db = database();
+        const portfolio = await listPortfolio(db, c.get("userId"));
+        const { estimators, vehicles } = await detailsFor(
+          db,
+          portfolio.map((asset) => asset.id),
+        );
+
+        return c.json({
+          assets: portfolio.map((asset) => ({
+            ...asset,
+            estimator: estimators.get(asset.id) ?? null,
+            vehicle: vehicles.get(asset.id) ?? null,
+          })),
+          indexes: await indexSeriesFor(db, estimators.values()),
+        });
+      })
+
+      .put("/assets/:id/estimator", json(estimatorInput), async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const result =
+          id === null
+            ? "not_found"
+            : await setEstimator(database(), c.get("userId"), id, c.req.valid("json"));
+
+        return result === "saved"
+          ? c.body(null, 204)
+          : result === "wrong_type"
+            ? c.json({ error: "wrong_type" }, 422)
+            : c.json({ error: "not_found" }, 404);
+      })
+
+      .delete("/assets/:id/estimator", async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const cleared = id !== null && (await clearEstimator(database(), c.get("userId"), id));
+
+        return cleared ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
+      })
+
+      // Look a car up in Statens vegvesen's register by registration and remember it.
+      .post("/assets/:id/vehicle", json(vehicleInput), async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const registration = normaliseRegistration(c.req.valid("json").registration);
+
+        if (id === null) {
+          return c.json({ error: "not_found" }, 404);
+        }
+
+        if (registration === null) {
+          return c.json(
+            {
+              error: "invalid",
+              fields: { registration: ["That is not a Norwegian registration number."] },
+            } satisfies ValidationErrorBody,
+            422,
+          );
+        }
+
+        if (lookupVehicle === null) {
+          return c.json({ error: "lookup_unavailable" }, 503);
+        }
+
+        const result = await lookupVehicle(registration);
+
+        if (!result.found) {
+          return c.json({ error: "vehicle_not_found" }, 404);
+        }
+
+        const saved = await saveVehicle(database(), c.get("userId"), id, result.vehicle);
+
+        return saved === "saved"
+          ? c.json({ vehicle: result.vehicle })
+          : saved === "wrong_type"
+            ? c.json({ error: "wrong_type" }, 422)
+            : c.json({ error: "not_found" }, 404);
       })
 
       .post("/assets", json(assetInput), async (c) => {

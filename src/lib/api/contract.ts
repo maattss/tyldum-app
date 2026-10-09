@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ASSET_TYPES } from "../domain/asset-type.js";
+import { SSB_HOUSING_TYPES, SSB_REGIONS } from "../domain/estimate.js";
 import type { MonthCashFlow } from "../domain/cash-flow.js";
 
 /**
@@ -38,9 +39,30 @@ export const monthValuesInput = z.object({
     ),
 });
 
+/**
+ * How to estimate an asset between recorded values. A home follows SSB's regional index;
+ * anything else may lose a fixed share of its value a year (capped at 50 %).
+ */
+export const estimatorInput = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("house_index"),
+    region: z.enum(Object.keys(SSB_REGIONS) as [keyof typeof SSB_REGIONS]),
+    housingType: z.enum(Object.keys(SSB_HOUSING_TYPES) as [keyof typeof SSB_HOUSING_TYPES]),
+  }),
+  z.object({
+    kind: z.literal("depreciation"),
+    annualRateBp: z.number().int().min(0, "Use 0 % or more.").max(5_000, "Use at most 50 %."),
+  }),
+]);
+
+export const vehicleInput = z.object({
+  registration: z.string().trim().min(2, "Enter the registration number.").max(10),
+});
+
 export type CashFlowInput = z.infer<typeof cashFlowInput>;
 export type AssetInput = z.infer<typeof assetInput>;
 export type MonthValuesInput = z.infer<typeof monthValuesInput>;
+export type EstimatorInput = z.infer<typeof estimatorInput>;
 
 export type MonthlyFinance = MonthCashFlow;
 

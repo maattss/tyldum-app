@@ -36,7 +36,7 @@ import { useAssets, useCreateAsset, useDeleteAsset, useUpdateAsset } from "@/lib
 import { assetType } from "@/lib/domain/asset-type";
 import { recordedSince } from "@/lib/domain/history";
 import { formatKr } from "@/lib/domain/money";
-import { Portfolio, type PortfolioAsset, valueAt } from "@/lib/domain/portfolio";
+import type { Portfolio, PortfolioAsset } from "@/lib/domain/portfolio";
 import { addMonths, currentYearMonth } from "@/lib/domain/year-month";
 import { type AssetDraft, type AssetErrors, readAsset } from "@/lib/forms/asset";
 
@@ -58,15 +58,18 @@ export function AssetsPage() {
       ) : assets.isError ? (
         <p className="text-destructive text-sm">Could not load your assets. Try reloading.</p>
       ) : (
-        <AssetsOverview assets={assets.data} />
+        <AssetsOverview portfolio={assets.data.portfolio} />
       )}
     </div>
   );
 }
 
-function AssetsOverview({ assets }: { assets: PortfolioAsset[] }) {
+function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
   const now = currentYearMonth();
-  const portfolio = new Portfolio(assets);
+  const caption = (group: PortfolioAsset[]) =>
+    portfolio.includesEstimates(group, now)
+      ? "latest recorded value, some estimated"
+      : "latest recorded value";
   const sparklineFrom = addMonths(now, -(SPARKLINE_MONTHS - 1));
 
   return (
@@ -74,11 +77,15 @@ function AssetsOverview({ assets }: { assets: PortfolioAsset[] }) {
       <div className="grid gap-4 sm:grid-cols-3">
         {/* Current values carry the last recorded one forward, so an asset valued months
             ago still counts. Reading only this month once understated net worth. */}
-        <StatTile label="Assets" ore={portfolio.ownedTotal(now)} caption="latest recorded value" />
+        <StatTile
+          label="Assets"
+          ore={portfolio.ownedTotal(now)}
+          caption={caption(portfolio.owned())}
+        />
         <StatTile
           label="Liabilities"
           ore={portfolio.owedTotal(now)}
-          caption="latest recorded value"
+          caption={caption(portfolio.owed())}
         />
         <StatTile
           label="Net worth"
@@ -126,12 +133,13 @@ function AssetsOverview({ assets }: { assets: PortfolioAsset[] }) {
                         of the name truncating. */}
                     <div className="shrink-0 text-right">
                       <div className="font-medium tabular-nums">
-                        {formatKr(valueAt(asset, now))}
+                        {formatKr(portfolio.valuationOf(asset, now).ore)}
                       </div>
                       <div className="text-muted-foreground text-sm">
                         {asset.values.length === 0
                           ? "no values"
                           : `${asset.values.length} ${asset.values.length === 1 ? "month" : "months"}`}
+                        {portfolio.valuationOf(asset, now).source === "estimated" && " · estimated"}
                       </div>
                     </div>
                     <div className="flex opacity-40 transition-opacity group-hover:opacity-100 focus-within:opacity-100">

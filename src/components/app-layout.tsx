@@ -18,7 +18,9 @@ export function AppLayout() {
     return null;
   }
 
-  if (session === null) {
+  // Anything without a user (null, or an error body from a misbehaving auth endpoint) is
+  // signed out, rather than a crash further down.
+  if (!session?.user) {
     return <Navigate to={`/sign-in?redirect=${encodeURIComponent(pathname + search)}`} replace />;
   }
 

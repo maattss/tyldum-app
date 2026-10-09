@@ -8,7 +8,8 @@ import { useSession } from "@/lib/auth-client";
  */
 export function ClearCacheOnUserChange() {
   const { data } = useSession();
-  const userId = data?.user.id ?? null;
+  // Optional chaining all the way: anything but a real session counts as signed out.
+  const userId = data?.user?.id ?? null;
   const client = useQueryClient();
   const previous = useRef(userId);
 
