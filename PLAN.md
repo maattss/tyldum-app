@@ -4,24 +4,24 @@ A React/TypeScript rewrite of the Laravel/Livewire app in `maattss/budget-app`, 
 stays untouched as the reference implementation. One commit per phase, reviewed between
 phases.
 
-## Status — paused 2026-10-08
+## Status — 2026-10-09
 
 | Phase               | State       | Commit    |
 | ------------------- | ----------- | --------- |
 | 0. Scaffold         | Done        | `45a0bc0` |
 | 1. Domain logic     | Done        | `373c874` |
 | 2. Database and API | Done, live  | `8e97512` |
-| 3. Auth and shell   | **Next**    |           |
-| 4. Month screen     | Not started |           |
+| 3. Auth and shell   | Done, live  | `bcd0a49` |
+| 4. Month screen     | **Next**    |           |
 | 5. Assets           | Not started |           |
 | 6. Dashboard        | Not started |           |
 | 7. Deploy hardening | Not started |           |
 
-81 tests passing (`npm test`); `npm run check` and `npm run build` clean.
+82 tests passing (`npm test`); `npm run check` and `npm run build` clean.
 
-**Live:** https://saldo-web-two.vercel.app serves a placeholder page. Every `/api/*` route
-answers `401 unauthenticated`, because Clerk is not provisioned yet and the API fails
-closed without it.
+**Live:** https://saldo-web-two.vercel.app. Signed-out visitors are sent to Clerk's
+sign-in; signed in, the sidebar shell shows placeholder pages for phases 4–6, and the
+dashboard placeholder reads asset and month counts from the API.
 
 ## Decisions
 
@@ -88,19 +88,30 @@ API routes (all require a signed-in user; another user's id answers 404):
   characters as `String.fromCharCode(0x00a0)`.
 - **`erasableSyntaxOnly` is on**, so no constructor parameter properties or enums in TS.
 - **A project's first Vercel deployment goes to production** even from `vercel deploy`.
+- **`vercel dev` applies rewrites to Vite's module requests**, so the SPA rewrite skips
+  paths with a file extension or a leading `@`. Local dev: `vercel dev` (API + SPA).
+- **Clerk's `<RedirectToSignIn>` nests its return URL under StrictMode**; the layout
+  uses a router `<Navigate>` instead.
+- **The Clerk key is `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`** (Marketplace naming); Vite
+  exposes it through `envPrefix`.
 - **`vercel-build` runs twice per deploy** (static output and function); the second
   migration run is a no-op.
 
 ## Open items
 
-- [ ] **Neon agent skills**: `vercel integration add neon` installed `.claude/`,
-      `.agents/` and `skills-lock.json` (from `neondatabase/agent-skills`). Untracked and
-      unused; keep or delete?
+- [ ] **Marketplace agent skills**: `vercel integration add` for Neon and Clerk installed
+      eight skills into `.claude/`, `.agents/` and `skills-lock.json`. Untracked and unused;
+      the Clerk ones are Next.js templates that fail `vp check`. Keep or delete?
 - [ ] **Preview databases**: turn on Neon preview branching (Vercel dashboard → Storage →
       saldo-db) so previews stop sharing production data, then let previews migrate their
       own branch. Phase 7.
-- [ ] **`CLERK_AUTHORIZED_PARTIES`**: set to the production origin(s) once Clerk is in, so
-      only tokens minted for Saldo are accepted. Phase 3.
+- [x] **`CLERK_AUTHORIZED_PARTIES`** is `https://saldo-web-two.vercel.app` in Production
+      (unset in Preview/Development, whose origins vary).
+- [ ] **Close sign-ups**: Mats signs up once, then sets Clerk's sign-up mode to Restricted.
+- [ ] **Clerk app name** shows as "saldo-auth" on the sign-in card; rename to "Saldo".
+- [ ] **Clerk production instance**: the integration made a development instance
+      (`pk_test_`, "Development mode" label). A production instance needs a domain Mats
+      owns. Phase 7.
 - [ ] **Orphaned rows**: there is no users table, so deleting a user in Clerk leaves their
       rows behind. Acceptable for a single user; a Clerk `user.deleted` webhook would fix it.
 
@@ -156,5 +167,5 @@ cd ~/Developer/saldo-web
 npm install
 vercel env pull .env.local --yes
 npm test
-npm run dev
+vercel dev
 ```
