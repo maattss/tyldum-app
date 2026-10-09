@@ -3,7 +3,10 @@
 One personal app for budget, training and golf, built as modules on Saldo's stack. One
 commit per phase, reviewed between phases.
 
-## Status — 2026-10-09
+## Status — 2026-10-10
+
+**Live:** https://tyldum-os.vercel.app (Mats signs in as `tyldum@live.no`). Phase 0 is
+commit `a691074` on `main`. **Next up: Phase 1, the training module.**
 
 | Phase                        | State       |
 | ---------------------------- | ----------- |
@@ -72,21 +75,25 @@ commit per phase, reviewed between phases.
 
 ## Open items
 
-- [ ] **Mats's account**: `npm run user:create -- --email … --name "…"`, then add a passkey
-      on the account page, on the production address.
-- [ ] **Budget data from Saldo**: a one-off script copying Mats's finances, assets, values,
-      estimators and vehicles from Saldo's database, read-only on Saldo's side.
-- [ ] **Vegvesen key**: copy `VEGVESEN_API_KEY` from saldo-web's Vercel project.
+- [x] **Mats's account** `tyldum@live.no` created (2026-10-10). Add a passkey on the
+      account page at https://tyldum-os.vercel.app if not done yet.
+- [x] **Budget data from Saldo** copied with `npm run import:saldo` (2 assets, their
+      values, estimators and car details, and SSB's index). Saldo had no cash-flow months.
+- [x] **Vegvesen key** copied from saldo-web to all environments.
 - [ ] **Development database**: a Neon branch for Development, so local dev stops using
-      production. The e2e test account `e2e@tyldum-os.test` (password in the gitignored
-      `.env.e2e`) currently lives in production.
-- [ ] **Retire the old apps** once Tyldum OS has everything: saldo-web's and train-smart's
-      deployments, and the Supabase project (Mats decides when).
-- [ ] **Clerk-era claim code** (`server/accounts/claim.ts`) is Saldo history and can go.
+      production. Vercel → tyldum-os → Storage → tyldum-os → Connect Project → Advanced
+      Options. The e2e test account `e2e@tyldum-os.test` (password in the gitignored
+      `.env.e2e`) currently lives in production; delete it or move it once the branch exists.
+- [ ] **Retire the old apps** once Tyldum OS has everything (Mats decides when):
+      saldo-web's deployment, train-smart's deployment, the Supabase project.
+- [ ] **Clerk-era claim code** (`server/accounts/claim.ts`, used by `create-user.ts`) is
+      Saldo history and can go.
+- [ ] **Norwegian copy review**: skim the translated budget screens, especially SSB's
+      housing-type names ("Småhus", "Blokkleilighet").
 
 ## Phases
 
-### 0. Foundation — in progress
+### 0. Foundation — done, live
 
 - [x] Clone saldo-web; GitHub repo, Vercel project and a new Neon database.
 - [x] Budget code moved into `src/modules/budget` and `server/modules/budget`; API under
@@ -97,20 +104,101 @@ commit per phase, reviewed between phases.
 - [x] English and Norwegian throughout, language and theme on the account page. Asset
       types, SSB regions and form errors are translated; data from outside (fuel names
       from Vegvesen, passkey device names) stays as it comes.
-- [x] `npm run import:saldo` written (dry run by default).
-- [ ] First production deploy; Mats's account; budget data copied from Saldo.
+- [x] `npm run import:saldo` written and run.
+- [x] First production deploy; Mats's account; budget data copied from Saldo.
 
-### 1. Training module
+### 1. Training module (port from train-smart)
 
-Train-smart's program, workouts, exercises, check-ins and AI coach as React pages over
-Hono routes and Drizzle tables, with the AI SDK and OpenAI as today. A one-off script copies
-Mats's training data from Supabase into Neon and links it to his account here.
+Source: `~/Developer/train-smart` (Next.js 16 App Router, Drizzle on Supabase, Auth.js,
+AI SDK with OpenAI `gpt-5.6-terra`, routes under `src/app/[lang]/dashboard/*`, API under
+`src/app/api/*`, logic in `src/lib/programs/*` and `src/lib/ai/*`, about 2,000 lines of
+logic plus about 3,000 of pages). Port behaviour, not code: React pages over Hono routes.
 
-### 2–6. Golf
+- [ ] **Schema** `server/modules/training/schema.ts`, exported from `server/db/schema.ts`:
+      `exercises`, `programs`, `weeks`, `workouts`, `workout_exercises`, `logged_sets`,
+      `check_ins`, `chat_messages`. `user_id` is Better Auth's text id (as in the budget),
+      not train-smart's uuid users table. Train-smart's auth and invite tables are not
+      ported. Generate one migration with `npm run db:generate`.
+- [ ] **Repositories** in `server/modules/training/repositories/`, each taking `userId`;
+      ownership checks as in train-smart's `src/lib/api.ts` (`ownProgram`, `ownWorkout`, …),
+      answering 404 for another user's rows. Tests against PGlite like the budget's.
+- [ ] **Routes** `server/modules/training/routes.ts` mounted at `/api/training`: programs,
+      program by id, workouts (get, log a set, complete), logged sets, exercises, check-in,
+      coach chat, onboarding chat. Mirror train-smart's `src/app/api/*` handlers.
+- [ ] **AI**: add `ai` and `@ai-sdk/openai`; `OPENAI_API_KEY` to the tyldum-os Vercel
+      project (copy from train-smart's project, as with the Vegvesen key). Port
+      `src/lib/ai/*` and `src/lib/programs/{generate,plan,persist,coach,context,dates}.ts`
+      with their tests. Prompts take the locale, as train-smart's do.
+- [ ] **Frontend** `src/modules/training/`: `module.ts` (name Training/Trening, Dumbbell
+      icon), pages: this week (front page), program, workout, exercises, check-in, coach
+      chat, onboarding. Copy as `{ en, no }`; train-smart's `src/lib/i18n/translations.ts`
+      already has both languages to reuse. Mobile first: the workout logger is used at the
+      gym on a phone.
+- [ ] **Exercise library** seed from train-smart's `src/lib/constants/exercises.ts`.
+- [ ] **Data import** `scripts/import-train-smart.ts`, like `import-saldo.ts`: dry run by
+      default, `--apply` to write, read-only on Supabase (`TRAIN_SMART_DATABASE_URL`, from
+      train-smart's `.env.local`; it is a pooled Supabase URL, so use `postgres` or `pg`
+      rather than the Neon driver for the source). Map train-smart's user (by email) to
+      `tyldum@live.no` here; new ids, so re-point foreign keys as the Saldo import does.
+      Compare row counts afterwards.
+- [ ] Check every page on a phone in both languages; then commit, merge, deploy.
 
-Drill library and a fault finder with the slice first; swing video recording, slow
-motion, drawing and side-by-side; pose analysis with MediaPipe on the phone; AI feedback on
-a swing's measurements and keyframes; practice planner, round logging and slice trends.
+### 2. Golf: library and fault finder
+
+- [ ] `src/modules/golf/`, `server/modules/golf/`; module name Golf, icon e.g. `Flag`.
+- [ ] Drill library (driving, irons, short game, putting, bunker, mental): each drill with
+      goal, steps, common faults, difficulty, in both languages. Content as typed data in
+      the repo, not the database, so it is reviewed like code.
+- [ ] Fault finder: pick a symptom (slice first; then hook, fat, thin, shank, three-putts)
+      → likely causes → drills. Slice gets the most depth: face-to-path, over the top,
+      grip, alignment, ball position.
+- [ ] `golf_profile` table: handicap, main fault, handedness.
+
+### 3. Golf: swing video tools
+
+- [ ] Record with the phone camera (`<input type="file" accept="video/*" capture>`) or
+      upload. Videos stay on the device (IndexedDB); nothing large goes to the server.
+- [ ] Player: 0.25×/0.5×/1×, frame stepping, a scrubber that works with a thumb.
+- [ ] Drawing on the video: lines, angles, a circle, a head-position box, a plane line.
+- [ ] Side by side: two swings synced by a chosen frame (e.g. address or impact).
+
+### 4. Golf: pose analysis
+
+- [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
+- [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
+- [ ] Measurements: spine angle at address vs impact, hip and shoulder turn, head
+      movement, early extension; for the slice, over-the-top and shoulders open at impact.
+- [ ] Say plainly what video cannot measure (club face, true path); these are signs, not
+      launch-monitor numbers.
+- [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
+      keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
+
+### 5. Golf: AI swing coach
+
+- [ ] "Analyse my swing": measurements plus four keyframes to the same OpenAI model as the
+      training coach; feedback and recommended drills from the library, saved with the
+      analysis.
+- [ ] The training coach can see golf data (e.g. rotation and mobility work).
+
+### 6. Golf: practice and rounds
+
+- [ ] Practice planner: build a session from drills, with a timer; log it.
+- [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
+      penalties. Mulligan (`~/Developer/mulligan`) stays the scoring app for now.
+- [ ] Stats: trends over time, especially "drives missed right" for the slice.
+
+## Resuming
+
+```bash
+cd ~/Developer/tyldum-os
+npm install
+vercel env pull .env.local --yes
+npm test && npm run check
+vercel dev --listen 5299
+```
+
+Then start Phase 1 on a branch (`phase-1-training`), one commit per phase, and check each
+page on a phone-sized screen in both languages before merging. Pushing to `main` deploys.
 
 ## Saldo's history
 
