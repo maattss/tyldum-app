@@ -20,7 +20,7 @@ test.describe("signed out", () => {
  * The whole loop as a user does it: add an asset, value it for this month, see it on the
  * dashboard, delete it again.
  *
- * Signs in as a dedicated test user (E2E_USER_EMAIL), never a real account: Clerk's
+ * Signs in as a dedicated test user (E2E_USER_EMAIL in .env.e2e), never a real account: Clerk's
  * backend issues a one-time sign-in token, so no password is typed anywhere. Skipped when
  * no test user is configured. Everything it creates, it deletes.
  */

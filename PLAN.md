@@ -6,18 +6,18 @@ phases.
 
 ## Status — 2026-10-09
 
-| Phase               | State      | Commit    |
-| ------------------- | ---------- | --------- |
-| 0. Scaffold         | Done       | `45a0bc0` |
-| 1. Domain logic     | Done       | `373c874` |
-| 2. Database and API | Done, live | `8e97512` |
-| 3. Auth and shell   | Done, live | `bcd0a49` |
-| 4. Month screen     | Done, live | `3e553f9` |
-| 5. Assets           | Done, live | `faf8fcd` |
-| 6. Dashboard        | Done, live | `63e3221` |
-| 7. Deploy hardening | **Next**   |           |
+| Phase               | State       | Commit    |
+| ------------------- | ----------- | --------- |
+| 0. Scaffold         | Done        | `45a0bc0` |
+| 1. Domain logic     | Done        | `373c874` |
+| 2. Database and API | Done, live  | `8e97512` |
+| 3. Auth and shell   | Done, live  | `bcd0a49` |
+| 4. Month screen     | Done, live  | `3e553f9` |
+| 5. Assets           | Done, live  | `faf8fcd` |
+| 6. Dashboard        | Done, live  | `63e3221` |
+| 7. Deploy hardening | Mostly done | `64136f4` |
 
-123 tests passing (`npm test`); `npm run check` and `npm run build` clean.
+132 unit tests passing (`npm test`), Playwright smoke test (`npm run e2e`); `npm run check` and `npm run build` clean.
 
 **Live:** https://saldo-budget.vercel.app (also still https://saldo-web-two.vercel.app).
 Signed-out visitors are sent to Clerk's sign-in. Signed in: every screen of the Laravel app is
@@ -77,8 +77,10 @@ API routes (all require a signed-in user; another user's id answers 404):
   `vercel curl <path> --deployment <url>`.
 - **Neon** `saldo-db`, free plan, `fra1`. `DATABASE_URL` / `DATABASE_URL_UNPOOLED` are set
   for Production, Preview and Development, and pulled into `.env.local` (gitignored).
-- **Migrations** run in `vercel-build`, and only when `VERCEL_ENV=production`, because
-  previews currently share the production database.
+- **Migrations** run in `vercel-build` through `scripts/migrate.ts`: always in production;
+  in a preview only when its database host differs from `PRODUCTION_DATABASE_HOST` (set
+  for Preview), i.e. once Neon preview branching gives it its own branch. Until then
+  previews log "Skipping migrations" and share production's data.
 
 ## Gotchas found so far
 
@@ -105,9 +107,13 @@ API routes (all require a signed-in user; another user's id answers 404):
 
 - [x] **Marketplace agent skills** that `vercel integration add` dropped into the repo were
       deleted at Mats's request. Expect them again after any future `integration add`.
-- [ ] **Preview databases**: turn on Neon preview branching (Vercel dashboard → Storage →
-      saldo-db) so previews stop sharing production data, then let previews migrate their
-      own branch. Phase 7.
+- [ ] **Preview databases (Mats)**: Vercel → saldo-web → Storage → saldo-db → Connect
+      Project → Advanced Options → Deployments Configuration: turn on Preview (and
+      Development, so local dev and `db:seed` stop using production), plus "Resource must
+      be active before deployment". The build is already safe either way.
+- [ ] **E2E test user (Mats)**: create a Clerk user with a `+clerk_test` email, put
+      `E2E_USER_EMAIL=...` in `.env.e2e`, run `npm run e2e`. The signed-in test is skipped
+      until then.
 - [x] **`CLERK_AUTHORIZED_PARTIES`** is both production origins, comma-separated, in Production
       (unset in Preview/Development, whose origins vary).
 - [x] **Close sign-ups**: done by Mats on 2026-10-09.
@@ -159,12 +165,13 @@ API routes (all require a signed-in user; another user's id answers 404):
   columns, allocation bar from `Portfolio.allocation`, owned/owed lists, recent six months.
 - Port the remaining feature tests (dashboard isolation, carry-forward on screen).
 
-### 7. Deploy hardening — next
+### 7. Deploy hardening — mostly done
 
-- Neon preview branching; migrate previews against their own branch.
-- Seed script with demo data.
-- Playwright smoke test (sign in, record a month, see it on the dashboard).
-- Custom domain if wanted.
+- [x] Preview migrations guarded; they migrate their own branch once branching is on.
+- [x] `npm run db:seed -- --user <clerk id>`: 18 months of demo data, refuses users with data.
+- [x] `npm run e2e`: signed-out checks; signed-in journey with a Clerk test user.
+- [ ] Turn on Neon branching; create the E2E test user (both Mats, see open items).
+- [ ] Custom domain + Clerk production instance (deferred until Mats has a domain).
 
 ## Resuming
 
@@ -173,5 +180,6 @@ cd ~/Developer/saldo-web
 npm install
 vercel env pull .env.local --yes
 npm test
+npm run e2e        # signed-out checks; signed-in needs .env.e2e
 vercel dev
 ```

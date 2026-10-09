@@ -1,9 +1,12 @@
 import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-// The Clerk keys and E2E_USER_EMAIL, from `vercel env pull` plus your own additions.
-if (existsSync(".env.local")) {
-  process.loadEnvFile(".env.local");
+// Clerk keys from `vercel env pull` (.env.local), and E2E_USER_EMAIL from .env.e2e, kept
+// apart because `vercel env pull` rewrites .env.local. Both are gitignored.
+for (const file of [".env.local", ".env.e2e"]) {
+  if (existsSync(file)) {
+    process.loadEnvFile(file);
+  }
 }
 
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:5199";
