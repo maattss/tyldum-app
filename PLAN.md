@@ -13,15 +13,15 @@ phases.
 | 2. Database and API | Done, live  | `8e97512` |
 | 3. Auth and shell   | Done, live  | `bcd0a49` |
 | 4. Month screen     | Done, live  | `3e553f9` |
-| 5. Assets           | **Next**    |           |
-| 6. Dashboard        | Not started |           |
+| 5. Assets           | Done, live  | `faf8fcd` |
+| 6. Dashboard        | **Next**    |           |
 | 7. Deploy hardening | Not started |           |
 
-107 tests passing (`npm test`); `npm run check` and `npm run build` clean.
+116 tests passing (`npm test`); `npm run check` and `npm run build` clean.
 
 **Live:** https://saldo-budget.vercel.app (also still https://saldo-web-two.vercel.app).
-Signed-out visitors are sent to Clerk's sign-in. Signed in: the month screen works (cash
-flow and asset values); assets and dashboard are placeholders until phases 5 and 6.
+Signed-out visitors are sent to Clerk's sign-in. Signed in: the month screen and the assets
+pages work; the dashboard is a placeholder until phase 6.
 
 ## Decisions
 
@@ -94,6 +94,8 @@ API routes (all require a signed-in user; another user's id answers 404):
   paths with a file extension or a leading `@`. Local dev: `vercel dev` (API + SPA).
 - **Clerk's `<RedirectToSignIn>` nests its return URL under StrictMode**; the layout
   uses a router `<Navigate>` instead.
+- **Pages are lazy-loaded per route** (`src/router.tsx`) so Recharts stays out of the
+  sign-in bundle.
 - **The Clerk key is `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`** (Marketplace naming); Vite
   exposes it through `envPrefix`.
 - **`vercel-build` runs twice per deploy** (static output and function); the second
@@ -143,14 +145,14 @@ API routes (all require a signed-in user; another user's id answers 404):
   Prefill from `recordedValueIn`, never the carried-forward value. Blank deletes.
 - Thousands grouping while typing; `parseKroner` before sending; 422 messages per field.
 
-### 5. Assets — next
+### 5. Assets — done
 
 - List grouped owned/owed, current value via `valueAt`, sparkline per row, totals.
 - Add form, edit dialog (rename, re-type), delete with `AlertDialog`.
 - Detail page: value history chart and a table of recorded values with month-on-month change.
 - Per-type icons (lucide) and badge colours.
 
-### 6. Dashboard
+### 6. Dashboard — next
 
 - Tiles: net worth with latest change, this month's income/spending/savings vs last month.
 - Net worth area chart over 12 months (gaps for unrecorded months), income & spending
