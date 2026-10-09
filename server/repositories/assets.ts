@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { AssetInput, MonthValuesInput } from "../../src/lib/api/contract.js";
 import type { PortfolioAsset } from "../../src/lib/domain/portfolio.js";
 import type { YearMonth } from "../../src/lib/domain/year-month.js";
-import type { Database } from "../db/client.js";
+import type { Database } from "../db/database.js";
 import { assets, assetValues } from "../db/schema.js";
 
 const assetColumns = { id: assets.id, name: assets.name, type: assets.type };

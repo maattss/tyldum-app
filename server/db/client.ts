@@ -1,16 +1,8 @@
 import { Pool } from "@neondatabase/serverless";
 import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/neon-serverless";
-import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import type { Database } from "./database.js";
 import * as schema from "./schema.js";
-
-/**
- * Any Drizzle Postgres database with this schema: Neon in production, PGlite in tests.
- *
- * Repositories take this type rather than importing a client, the way a .NET repository
- * takes a DbContext from the container instead of newing one up.
- */
-export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 let database: Database | undefined;
 

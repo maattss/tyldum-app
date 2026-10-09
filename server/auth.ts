@@ -1,12 +1,5 @@
 import { createClerkClient } from "@clerk/backend";
-
-/**
- * Resolve the signed-in user's id from a request, or null if there is none.
- *
- * A plain function type so the app receives it as a dependency: production passes the
- * Clerk implementation below, tests pass a fake that reads a header.
- */
-export type Authenticate = (request: Request) => Promise<string | null>;
+import type { Authenticate } from "./app.js";
 
 /**
  * Verify the Clerk session token the SPA sends, as a cookie or a Bearer header.
@@ -16,7 +9,7 @@ export type Authenticate = (request: Request) => Promise<string | null>;
  */
 export function clerkAuthenticate(env: NodeJS.ProcessEnv = process.env): Authenticate {
   const secretKey = env.CLERK_SECRET_KEY;
-  const publishableKey = env.CLERK_PUBLISHABLE_KEY ?? env.VITE_CLERK_PUBLISHABLE_KEY;
+  const publishableKey = env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
   if (!secretKey || !publishableKey) {
     return async () => null;

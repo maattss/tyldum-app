@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { kr } from "../src/lib/domain/money.js";
 import { createApp } from "./app.js";
-import type { Database } from "./db/client.js";
+import type { Database } from "./db/database.js";
 import { createTestDatabase } from "./test/database.js";
 
 let app: ReturnType<typeof createApp>;

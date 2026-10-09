@@ -8,8 +8,7 @@ import {
   type ValidationErrorBody,
 } from "../src/lib/api/contract.js";
 import { isRealMonth, type YearMonth } from "../src/lib/domain/year-month.js";
-import type { Authenticate } from "./auth.js";
-import type { Database } from "./db/client.js";
+import type { Database } from "./db/database.js";
 import {
   createAsset,
   deleteAsset,
@@ -18,6 +17,14 @@ import {
   updateAsset,
 } from "./repositories/assets.js";
 import { listFinances, saveFinance } from "./repositories/finances.js";
+
+/**
+ * Resolve the signed-in user's id from a request, or null if there is none.
+ *
+ * A plain function type so the app receives it as a dependency: production passes the
+ * Clerk implementation in auth.ts, tests pass a fake that reads a header.
+ */
+export type Authenticate = (request: Request) => Promise<string | null>;
 
 type Dependencies = {
   database: () => Database;

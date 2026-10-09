@@ -5,6 +5,9 @@ import { defineConfig, lazyPlugins } from "vite-plus";
 
 // https://viteplus.dev/config/
 export default defineConfig({
+  // The Clerk Marketplace integration manages this key under its Next.js name. Exposing
+  // that one name beats keeping a VITE_ copy in sync by hand.
+  envPrefix: ["VITE_", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY"],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

@@ -1,7 +1,7 @@
 import { desc, eq, sql } from "drizzle-orm";
 import type { CashFlowInput, MonthlyFinance } from "../../src/lib/api/contract.js";
 import type { YearMonth } from "../../src/lib/domain/year-month.js";
-import type { Database } from "../db/client.js";
+import type { Database } from "../db/database.js";
 import { monthlyFinances } from "../db/schema.js";
 
 const columns = {

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { kr } from "../../src/lib/domain/money.js";
-import type { Database } from "../db/client.js";
+import type { Database } from "../db/database.js";
 import { createTestDatabase } from "../test/database.js";
 import { listFinances, saveFinance } from "./finances.js";
 

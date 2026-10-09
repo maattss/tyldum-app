@@ -6,6 +6,14 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Saldo</title>
+    <script>
+      // Apply the stored theme before first paint; src/lib/theme.tsx takes over after.
+      try {
+        const theme = localStorage.getItem("saldo-theme");
+        const dark = theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", dark);
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
