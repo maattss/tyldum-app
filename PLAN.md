@@ -12,16 +12,16 @@ phases.
 | 1. Domain logic     | Done        | `373c874` |
 | 2. Database and API | Done, live  | `8e97512` |
 | 3. Auth and shell   | Done, live  | `bcd0a49` |
-| 4. Month screen     | **Next**    |           |
-| 5. Assets           | Not started |           |
+| 4. Month screen     | Done, live  | `3e553f9` |
+| 5. Assets           | **Next**    |           |
 | 6. Dashboard        | Not started |           |
 | 7. Deploy hardening | Not started |           |
 
-82 tests passing (`npm test`); `npm run check` and `npm run build` clean.
+107 tests passing (`npm test`); `npm run check` and `npm run build` clean.
 
-**Live:** https://saldo-web-two.vercel.app. Signed-out visitors are sent to Clerk's
-sign-in; signed in, the sidebar shell shows placeholder pages for phases 4–6, and the
-dashboard placeholder reads asset and month counts from the API.
+**Live:** https://saldo-budget.vercel.app (also still https://saldo-web-two.vercel.app).
+Signed-out visitors are sent to Clerk's sign-in. Signed in: the month screen works (cash
+flow and asset values); assets and dashboard are placeholders until phases 5 and 6.
 
 ## Decisions
 
@@ -70,6 +70,8 @@ API routes (all require a signed-in user; another user's id answers 404):
 ## Infrastructure
 
 - **Vercel project** `saldo-web` in team `maattss-projects` (Hobby), functions in `fra1`.
+  Domains: `saldo-budget.vercel.app` (primary; `saldo.vercel.app` is taken) and
+  `saldo-web-two.vercel.app`.
   Connected to GitHub: a push to `main` deploys production, other branches deploy
   previews. Preview URLs sit behind Vercel Authentication; test them with
   `vercel curl <path> --deployment <url>`.
@@ -99,16 +101,18 @@ API routes (all require a signed-in user; another user's id answers 404):
 
 ## Open items
 
-- [ ] **Marketplace agent skills**: `vercel integration add` for Neon and Clerk installed
-      eight skills into `.claude/`, `.agents/` and `skills-lock.json`. Untracked and unused;
-      the Clerk ones are Next.js templates that fail `vp check`. Keep or delete?
+- [x] **Marketplace agent skills** that `vercel integration add` dropped into the repo were
+      deleted at Mats's request. Expect them again after any future `integration add`.
 - [ ] **Preview databases**: turn on Neon preview branching (Vercel dashboard → Storage →
       saldo-db) so previews stop sharing production data, then let previews migrate their
       own branch. Phase 7.
-- [x] **`CLERK_AUTHORIZED_PARTIES`** is `https://saldo-web-two.vercel.app` in Production
+- [x] **`CLERK_AUTHORIZED_PARTIES`** is both production origins, comma-separated, in Production
       (unset in Preview/Development, whose origins vary).
-- [ ] **Close sign-ups**: Mats signs up once, then sets Clerk's sign-up mode to Restricted.
+- [x] **Close sign-ups**: done by Mats on 2026-10-09.
 - [ ] **Clerk app name** shows as "saldo-auth" on the sign-in card; rename to "Saldo".
+- [ ] **Verification emails land in spam**: a Clerk development instance sends from
+      Clerk's shared domain. Fixed by the production instance below (mail from Saldo's own
+      domain, with SPF/DKIM). Until then: Google sign-in avoids email codes.
 - [ ] **Clerk production instance**: the integration made a development instance
       (`pk_test_`, "Development mode" label). A production instance needs a domain Mats
       owns. Phase 7.
@@ -117,7 +121,7 @@ API routes (all require a signed-in user; another user's id answers 404):
 
 ## Remaining phases
 
-### 3. Auth and shell — next
+### 3. Auth and shell — done
 
 - Add Clerk from the Marketplace (`vercel integration add clerk`). Expect a terms page in
   the browser again. Restrict sign-ups to Mats only (restricted mode or an allowlist).
@@ -131,7 +135,7 @@ API routes (all require a signed-in user; another user's id answers 404):
 - shadcn sidebar layout, light/dark toggle, Saldo mark in the header.
 - Set `CLERK_AUTHORIZED_PARTIES`; verify a signed-in request gets 200 from the live API.
 
-### 4. Month screen
+### 4. Month screen — done
 
 - `?year=&month=` in the URL, validated with `isRealMonth`, previous/next buttons.
 - Cash flow form (income, spending, derived savings) → `PUT /api/finances/:year/:month`.
@@ -139,7 +143,7 @@ API routes (all require a signed-in user; another user's id answers 404):
   Prefill from `recordedValueIn`, never the carried-forward value. Blank deletes.
 - Thousands grouping while typing; `parseKroner` before sending; 422 messages per field.
 
-### 5. Assets
+### 5. Assets — next
 
 - List grouped owned/owed, current value via `valueAt`, sparkline per row, totals.
 - Add form, edit dialog (rename, re-type), delete with `AlertDialog`.
