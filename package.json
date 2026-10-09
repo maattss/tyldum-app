@@ -11,9 +11,11 @@
     "check": "vp check",
     "lint": "vp lint",
     "fmt": "vp fmt",
-    "vercel-build": "if [ \"$VERCEL_ENV\" = production ]; then drizzle-kit migrate; fi && npm run build",
+    "vercel-build": "node scripts/migrate.ts && npm run build",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "dotenv -e .env.local -- drizzle-kit migrate"
+    "db:migrate": "dotenv -e .env.local -- drizzle-kit migrate",
+    "db:seed": "dotenv -e .env.local -- tsx scripts/seed.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@clerk/backend": "^3.23.1",
@@ -41,13 +43,16 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@clerk/testing": "^2.2.44",
     "@electric-sql/pglite": "^0.5.8",
+    "@playwright/test": "^1.64.0",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv-cli": "^11.0.0",
     "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.1.0",
     "vite-plus": "1.1.0"

@@ -12,6 +12,8 @@ export const router = createBrowserRouter([
   { path: "/sign-in/*", element: <SignInPage /> },
   {
     element: <AppLayout />,
+    // Shown while the first lazily loaded page arrives; the page's own skeletons take over.
+    HydrateFallback: () => null,
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
       {
