@@ -1,4 +1,5 @@
-import { Link, useParams } from "react-router";
+import { useEffect } from "react";
+import { Link, useLocation, useParams } from "react-router";
 import { AssetIcon } from "@/components/asset-icon";
 import { EstimateCard } from "@/components/estimate-card";
 import { Sparkline } from "@/components/sparkline";
@@ -67,6 +68,14 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
   const rows = historyRows(asset.values);
   const latest = rows[0];
   const now = portfolio.valuationOf(asset, currentYearMonth());
+  const { hash } = useLocation();
+
+  // React Router does not scroll to #fragments, so links to #estimate would land at the top.
+  useEffect(() => {
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [hash]);
 
   return (
     <div className="max-w-4xl">

@@ -120,6 +120,15 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
                       <div className="text-muted-foreground text-sm">
                         {assetType(asset.type).label}
                       </div>
+                      {/* The estimate settings live on the asset's page; point the way there. */}
+                      {(asset.type === "car" || asset.type === "property") && !asset.estimator && (
+                        <Link
+                          to={`/assets/${asset.id}#estimate`}
+                          className="text-primary text-sm underline-offset-4 hover:underline"
+                        >
+                          Set up automatic estimate →
+                        </Link>
+                      )}
                     </div>
                     <div className="hidden sm:block">
                       <Sparkline
