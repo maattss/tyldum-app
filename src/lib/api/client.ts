@@ -1,6 +1,4 @@
-import { useAuth } from "@clerk/react";
 import { hc } from "hono/client";
-import { useMemo } from "react";
 import type { AppType } from "../../../server/app.js";
 
 /**
@@ -8,27 +6,9 @@ import type { AppType } from "../../../server/app.js";
  *
  * Paths, request bodies and response shapes all come from `AppType`, so renaming a route
  * or changing a body on the server is a type error here rather than a 404 at runtime.
+ * The session cookie goes along automatically, since the API is on the same origin.
  */
-export function createApiClient(getToken: () => Promise<string | null>) {
-  return hc<AppType>("/", {
-    // Sent as a Bearer header rather than relying on Clerk's cookie, so the API never
-    // depends on cookie behaviour that differs between Clerk development and production.
-    headers: async (): Promise<Record<string, string>> => {
-      const token = await getToken();
-
-      return token === null ? {} : { Authorization: `Bearer ${token}` };
-    },
-  });
-}
-
-export type ApiClient = ReturnType<typeof createApiClient>;
-
-/** The API client for the signed-in user. */
-export function useApi(): ApiClient {
-  const { getToken } = useAuth();
-
-  return useMemo(() => createApiClient(() => getToken()), [getToken]);
-}
+export const api = hc<AppType>("/");
 
 /**
  * Throw on a non-2xx response, so TanStack Query treats it as an error.

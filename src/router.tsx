@@ -8,8 +8,7 @@ import { SignInPage } from "@/pages/sign-in";
  * draws a chart is opened, not as part of the sign-in screen.
  */
 export const router = createBrowserRouter([
-  // Clerk's sign-in flow has several steps, each on its own sub-path.
-  { path: "/sign-in/*", element: <SignInPage /> },
+  { path: "/sign-in", element: <SignInPage /> },
   {
     element: <AppLayout />,
     // Shown while the first lazily loaded page arrives; the page's own skeletons take over.
@@ -31,6 +30,10 @@ export const router = createBrowserRouter([
       {
         path: "assets/:id",
         lazy: async () => ({ Component: (await import("@/pages/asset")).AssetPage }),
+      },
+      {
+        path: "account",
+        lazy: async () => ({ Component: (await import("@/pages/account")).AccountPage }),
       },
       { path: "*", element: <NotFoundPage /> },
     ],

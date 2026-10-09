@@ -1,34 +1,118 @@
-import { createClerkClient } from "@clerk/backend";
+import { passkey } from "@better-auth/passkey";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { Authenticate } from "./app.js";
+import {
+  authAccounts,
+  authPasskeys,
+  authRateLimits,
+  authSessions,
+  authUsers,
+  authVerifications,
+} from "./db/auth-schema.js";
+import type { Database } from "./db/database.js";
+
+type AuthEnv = {
+  VERCEL_ENV?: string;
+  VERCEL_URL?: string;
+  VERCEL_BRANCH_URL?: string;
+  BETTER_AUTH_URL?: string;
+};
 
 /**
- * Verify the Clerk session token the SPA sends, as a cookie or a Bearer header.
+ * The address the app is served from, and every origin allowed to send it requests.
  *
- * Fails closed: without CLERK_SECRET_KEY every request is unauthenticated rather than
- * trusted. That is the state of a deployment before Clerk is provisioned.
+ * Better Auth refuses requests from any other origin (its CSRF protection), and a passkey
+ * belongs to exactly one domain, so production has one canonical address
+ * (BETTER_AUTH_URL; other aliases redirect to it in vercel.json). A preview is reached
+ * both by its deployment URL and by its branch URL, so both are trusted.
  */
-export function clerkAuthenticate(env: NodeJS.ProcessEnv = process.env): Authenticate {
-  const secretKey = env.CLERK_SECRET_KEY;
-  const publishableKey = env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+export function authOrigins(env: AuthEnv): { baseURL: string; trustedOrigins: string[] } {
+  if (env.VERCEL_ENV === "production") {
+    if (!env.BETTER_AUTH_URL) {
+      throw new Error("BETTER_AUTH_URL must be set in production");
+    }
 
-  if (!secretKey || !publishableKey) {
-    return async () => null;
+    return { baseURL: env.BETTER_AUTH_URL, trustedOrigins: [env.BETTER_AUTH_URL] };
   }
 
-  const clerk = createClerkClient({ secretKey, publishableKey });
+  if (env.VERCEL_ENV === "preview") {
+    const hosts = [env.VERCEL_BRANCH_URL, env.VERCEL_URL].filter((host) => host !== undefined);
+    const origins = hosts.map((host) => `https://${host}`);
+    const baseURL = origins[0];
 
-  // Only tokens minted for our own origins are accepted. Without this, a session token
-  // obtained by any other site using the same Clerk instance would be honoured here.
-  const authorizedParties = env.CLERK_AUTHORIZED_PARTIES?.split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+    if (baseURL === undefined) {
+      throw new Error("A preview deployment has no VERCEL_URL");
+    }
 
+    return { baseURL, trustedOrigins: origins };
+  }
+
+  const baseURL = env.BETTER_AUTH_URL ?? "http://localhost:5199";
+
+  return { baseURL, trustedOrigins: [baseURL] };
+}
+
+type AuthOptions = {
+  database: Database;
+  secret: string;
+  baseURL: string;
+  trustedOrigins: string[];
+  /** Only the create-user script turns this on; the deployed app never allows sign-up. */
+  allowSignUp?: boolean;
+};
+
+/**
+ * Better Auth for Saldo: email and password plus passkeys, users and sessions in our own
+ * Postgres. There is no sign-up page; the one account is created by
+ * scripts/create-user.ts, and with disableSignUp the endpoint refuses everyone else.
+ */
+export function createAuth({
+  database,
+  secret,
+  baseURL,
+  trustedOrigins,
+  allowSignUp = false,
+}: AuthOptions) {
+  return betterAuth({
+    appName: "Saldo",
+    secret,
+    baseURL,
+    basePath: "/api/auth",
+    trustedOrigins,
+    database: drizzleAdapter(database, {
+      provider: "pg",
+      schema: {
+        user: authUsers,
+        session: authSessions,
+        account: authAccounts,
+        verification: authVerifications,
+        passkey: authPasskeys,
+        rateLimit: authRateLimits,
+      },
+    }),
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: !allowSignUp,
+      minPasswordLength: 12,
+    },
+    // Counted in the database: function instances share nothing in memory.
+    rateLimit: { enabled: true, storage: "database" },
+    // Set explicitly because Better Auth switches its origin and CSRF checks off when it
+    // detects a test runner, which would let the tests pass without the protection that
+    // production has. With this, tests exercise exactly what is deployed.
+    advanced: { disableOriginCheck: false, disableCSRFCheck: false },
+    plugins: [passkey({ rpID: new URL(baseURL).hostname, rpName: "Saldo", origin: baseURL })],
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+
+/** The signed-in user's id from the session cookie, or null. */
+export function authenticateWith(auth: Auth): Authenticate {
   return async (request) => {
-    const state = await clerk.authenticateRequest(request, {
-      acceptsToken: "session_token",
-      authorizedParties,
-    });
+    const session = await auth.api.getSession({ headers: request.headers });
 
-    return state.isAuthenticated ? state.toAuth().userId : null;
+    return session?.user.id ?? null;
   };
 }

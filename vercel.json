@@ -3,6 +3,19 @@
   "framework": "vite",
   "devCommand": "vp dev --port $PORT",
   "regions": ["fra1"],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "saldo-web-two.vercel.app"
+        }
+      ],
+      "destination": "https://saldo-budget.vercel.app/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

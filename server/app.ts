@@ -22,13 +22,15 @@ import { listFinances, saveFinance } from "./repositories/finances.js";
  * Resolve the signed-in user's id from a request, or null if there is none.
  *
  * A plain function type so the app receives it as a dependency: production passes the
- * Clerk implementation in auth.ts, tests pass a fake that reads a header.
+ * Better Auth session check from auth.ts, tests can pass a fake that reads a header.
  */
 export type Authenticate = (request: Request) => Promise<string | null>;
 
 type Dependencies = {
   database: () => Database;
   authenticate: Authenticate;
+  /** Better Auth's own endpoints (sign-in, sign-out, passkeys) under /api/auth/*. */
+  authHandler: (request: Request) => Promise<Response>;
 };
 
 type Env = { Variables: { userId: string } };
@@ -68,17 +70,21 @@ function idFrom(param: string): number | null {
  * The whole API as one Hono app, served by the single function in api/index.ts.
  *
  * Dependencies are passed in rather than imported, so tests can run the real routes
- * against PGlite and a fake sign-in, with no HTTP server and no Clerk.
+ * against PGlite and a fake sign-in, with no HTTP server.
  *
  * Routes are chained so the app's type carries every route's input and output, which the
  * SPA's typed client (hono/client) reads instead of a hand-written API layer.
  */
-export function createApp({ database, authenticate }: Dependencies) {
+export function createApp({ database, authenticate, authHandler }: Dependencies) {
   return (
     new Hono<Env>()
       .basePath("/api")
 
-      // Every route needs a signed-in user; there are no public endpoints.
+      // Signing in happens here, so these are the only routes without a session check.
+      // Registered first: Hono runs matching handlers in order, and this one answers.
+      .on(["GET", "POST"], "/auth/*", (c) => authHandler(c.req.raw))
+
+      // Every other route needs a signed-in user.
       .use(async (c, next) => {
         const userId = await authenticate(c.req.raw);
 

@@ -1,13 +1,14 @@
-import { useAuth } from "@clerk/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { useSession } from "@/lib/auth-client";
 
 /**
- * Drop every cached response when the signed-in user changes, so nothing fetched for one
- * session is ever shown to the next.
+ * Drop every cached response when the signed-in user changes (including signing out), so
+ * nothing fetched for one session is ever shown to the next.
  */
 export function ClearCacheOnUserChange() {
-  const { userId } = useAuth();
+  const { data } = useSession();
+  const userId = data?.user.id ?? null;
   const client = useQueryClient();
   const previous = useRef(userId);
 

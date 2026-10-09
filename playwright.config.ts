@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
-// Clerk keys from `vercel env pull` (.env.local), and E2E_USER_EMAIL from .env.e2e, kept
-// apart because `vercel env pull` rewrites .env.local. Both are gitignored.
+// The test account from .env.e2e (E2E_USER_EMAIL, E2E_USER_PASSWORD), kept apart from
+// .env.local because `vercel env pull` rewrites that file. Both are gitignored.
 for (const file of [".env.local", ".env.e2e"]) {
   if (existsSync(file)) {
     process.loadEnvFile(file);
@@ -13,7 +13,6 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:5199";
 
 export default defineConfig({
   testDir: "e2e",
-  globalSetup: "./e2e/global-setup.ts",
   fullyParallel: false,
   retries: 0,
   reporter: "list",

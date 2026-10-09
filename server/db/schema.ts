@@ -35,8 +35,9 @@ export const assetTypeEnum = pgEnum("asset_type", ASSET_TYPES);
 /**
  * One row per user per month: what came in and what went out.
  *
- * `user_id` is Clerk's user id. Users live in Clerk, so there is no users table to
- * reference; every query filters on this column instead.
+ * `user_id` is the Better Auth user id (auth_users.id). It has no foreign key yet, since
+ * rows created under Clerk carried Clerk ids until scripts/create-user.ts moved them; every
+ * query filters on it instead.
  */
 export const monthlyFinances = pgTable(
   "monthly_finances",

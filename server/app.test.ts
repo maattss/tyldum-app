@@ -9,10 +9,12 @@ let app: ReturnType<typeof createApp>;
 beforeAll(async () => {
   const db: Database = await createTestDatabase();
 
-  // Stands in for Clerk: the signed-in user is whatever this header says.
+  // Stands in for the session check: the signed-in user is whatever this header says.
   app = createApp({
     database: () => db,
     authenticate: async (request) => request.headers.get("x-test-user"),
+    // Real sign-in is covered in auth.test.ts; these tests are about the data routes.
+    authHandler: async () => new Response(null, { status: 404 }),
   });
 });
 
