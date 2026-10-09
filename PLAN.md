@@ -6,22 +6,22 @@ phases.
 
 ## Status — 2026-10-09
 
-| Phase               | State       | Commit    |
-| ------------------- | ----------- | --------- |
-| 0. Scaffold         | Done        | `45a0bc0` |
-| 1. Domain logic     | Done        | `373c874` |
-| 2. Database and API | Done, live  | `8e97512` |
-| 3. Auth and shell   | Done, live  | `bcd0a49` |
-| 4. Month screen     | Done, live  | `3e553f9` |
-| 5. Assets           | Done, live  | `faf8fcd` |
-| 6. Dashboard        | **Next**    |           |
-| 7. Deploy hardening | Not started |           |
+| Phase               | State      | Commit    |
+| ------------------- | ---------- | --------- |
+| 0. Scaffold         | Done       | `45a0bc0` |
+| 1. Domain logic     | Done       | `373c874` |
+| 2. Database and API | Done, live | `8e97512` |
+| 3. Auth and shell   | Done, live | `bcd0a49` |
+| 4. Month screen     | Done, live | `3e553f9` |
+| 5. Assets           | Done, live | `faf8fcd` |
+| 6. Dashboard        | Done, live | `63e3221` |
+| 7. Deploy hardening | **Next**   |           |
 
-116 tests passing (`npm test`); `npm run check` and `npm run build` clean.
+123 tests passing (`npm test`); `npm run check` and `npm run build` clean.
 
 **Live:** https://saldo-budget.vercel.app (also still https://saldo-web-two.vercel.app).
-Signed-out visitors are sent to Clerk's sign-in. Signed in: the month screen and the assets
-pages work; the dashboard is a placeholder until phase 6.
+Signed-out visitors are sent to Clerk's sign-in. Signed in: every screen of the Laravel app is
+ported (dashboard, month, assets list and detail).
 
 ## Decisions
 
@@ -152,14 +152,14 @@ API routes (all require a signed-in user; another user's id answers 404):
 - Detail page: value history chart and a table of recorded values with month-on-month change.
 - Per-type icons (lucide) and badge colours.
 
-### 6. Dashboard — next
+### 6. Dashboard — done
 
 - Tiles: net worth with latest change, this month's income/spending/savings vs last month.
 - Net worth area chart over 12 months (gaps for unrecorded months), income & spending
   columns, allocation bar from `Portfolio.allocation`, owned/owed lists, recent six months.
 - Port the remaining feature tests (dashboard isolation, carry-forward on screen).
 
-### 7. Deploy hardening
+### 7. Deploy hardening — next
 
 - Neon preview branching; migrate previews against their own branch.
 - Seed script with demo data.
