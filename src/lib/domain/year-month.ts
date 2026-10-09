@@ -72,3 +72,14 @@ export function currentYearMonth(now: Date = new Date()): YearMonth {
 export function monthWindow(end: YearMonth, count: number): YearMonth[] {
   return Array.from({ length: count }, (_, index) => addMonths(end, index - (count - 1)));
 }
+
+/**
+ * A month as a heading: "October 2026". Fixed to English, like the rest of the interface.
+ */
+export function monthLabel({ year, month }: YearMonth): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(Date.UTC(year, month - 1, 1));
+}

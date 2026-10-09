@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 import { ClearCacheOnUserChange } from "@/components/clear-cache-on-user-change";
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { clerkAppearance } from "@/lib/clerk-appearance";
 import { ThemeProvider } from "@/lib/theme/provider";
@@ -37,6 +38,7 @@ createRoot(document.getElementById("root")!).render(
           <ClearCacheOnUserChange />
           <TooltipProvider>
             <RouterProvider router={router} />
+            <Toaster />
           </TooltipProvider>
         </QueryClientProvider>
       </ClerkProvider>

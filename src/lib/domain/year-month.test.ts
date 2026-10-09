@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vite-plus/test";
-import { addMonths, currentYearMonth, isRealMonth, monthKey, monthWindow } from "./year-month.js";
+import {
+  addMonths,
+  currentYearMonth,
+  isRealMonth,
+  monthKey,
+  monthLabel,
+  monthWindow,
+} from "./year-month.js";
 
 describe("monthKey", () => {
   test("orders across a year boundary", () => {
@@ -48,5 +55,12 @@ describe("monthWindow", () => {
       { year: 2026, month: 1 },
       { year: 2026, month: 2 },
     ]);
+  });
+});
+
+describe("monthLabel", () => {
+  test("names the month in full, whatever the machine's time zone", () => {
+    expect(monthLabel({ year: 2026, month: 1 })).toBe("January 2026");
+    expect(monthLabel({ year: 2025, month: 12 })).toBe("December 2025");
   });
 });
