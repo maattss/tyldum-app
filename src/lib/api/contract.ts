@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { ASSET_TYPES } from "../domain/asset-type.js";
-import type { Ore } from "../domain/money.js";
-import type { YearMonth } from "../domain/year-month.js";
+import type { MonthCashFlow } from "../domain/cash-flow.js";
 
 /**
  * The request bodies the API accepts, shared by the SPA's forms and the server.
@@ -43,7 +42,7 @@ export type CashFlowInput = z.infer<typeof cashFlowInput>;
 export type AssetInput = z.infer<typeof assetInput>;
 export type MonthValuesInput = z.infer<typeof monthValuesInput>;
 
-export type MonthlyFinance = YearMonth & { incomeOre: Ore; spendingOre: Ore };
+export type MonthlyFinance = MonthCashFlow;
 
 /** The body of every 422: one or more messages per field, keyed by field path. */
 export type ValidationErrorBody = {

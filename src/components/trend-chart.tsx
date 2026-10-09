@@ -8,34 +8,40 @@ import {
 import { niceDomain, ticks } from "@/lib/domain/chart";
 import { formatCompact, formatKr, type Ore } from "@/lib/domain/money";
 
-export type ValuePoint = { label: string; ore: Ore };
+/** One point of the series; null means "not recorded", drawn as a gap, never as zero. */
+export type TrendPoint = { label: string; ore: Ore | null };
 
-type ValueHistoryChartProps = {
-  points: readonly ValuePoint[];
+type TrendChartProps = {
+  points: readonly TrendPoint[];
   /** The series colour, a CSS variable reference such as var(--viz-2). */
   color: string;
-  /** Names the series in the tooltip and for screen readers. */
+  /** Names the series in the tooltip. */
   name: string;
+  /** Describes the chart for screen readers. */
+  description: string;
 };
 
 /**
- * One series over time as a line with a light area wash, for an asset's value history.
+ * One series over time as a line with a light area wash: an asset's history, net worth.
  *
  * The y-axis always includes zero and ends on round numbers (niceDomain), so the area
- * reads as measured from zero rather than from an arbitrary floor. Hovering shows the
- * exact value; the recorded-values table below the chart is the accessible view of the
- * same numbers.
+ * reads as measured from zero, and net worth may dip below it. A null breaks the line:
+ * "not measured" is a different claim from "worth nothing", and drawing it as zero would
+ * show a plunge that never happened. Hovering gives exact values; each page also shows
+ * the same numbers as text.
  */
-export function ValueHistoryChart({ points, color, name }: ValueHistoryChartProps) {
+export function TrendChart({ points, color, name, description }: TrendChartProps) {
   const domain = niceDomain(points.map((point) => point.ore));
   const config = { ore: { label: name, color } } satisfies ChartConfig;
 
+  // A recorded month with gaps on both sides has no line to draw, so it gets a dot.
+  const isolated = (index: number) =>
+    points[index]?.ore !== null &&
+    (points[index - 1]?.ore ?? null) === null &&
+    (points[index + 1]?.ore ?? null) === null;
+
   return (
-    <ChartContainer
-      config={config}
-      className="aspect-auto h-64 w-full"
-      aria-label={`${name} value history`}
-    >
+    <ChartContainer config={config} className="aspect-auto h-64 w-full" aria-label={description}>
       <AreaChart data={[...points]} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--viz-grid)" />
         <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} />
@@ -66,12 +72,18 @@ export function ValueHistoryChart({ points, color, name }: ValueHistoryChartProp
         <Area
           dataKey="ore"
           type="linear"
+          connectNulls={false}
           stroke="var(--color-ore)"
           strokeWidth={2}
           fill="var(--color-ore)"
           fillOpacity={0.12}
-          // A single recorded value has no line to draw, so it gets a visible dot instead.
-          dot={points.length === 1 ? { r: 4, fill: "var(--color-ore)", strokeWidth: 0 } : false}
+          dot={({ index, cx, cy }) =>
+            isolated(index) ? (
+              <circle key={index} cx={cx} cy={cy} r={4} fill="var(--color-ore)" />
+            ) : (
+              <g key={index} />
+            )
+          }
           activeDot={{ r: 4, stroke: "var(--card)", strokeWidth: 2 }}
           isAnimationActive={false}
         />

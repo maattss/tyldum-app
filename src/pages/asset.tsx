@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 import { AssetIcon } from "@/components/asset-icon";
 import { Sparkline } from "@/components/sparkline";
 import { StatTile } from "@/components/stat-tile";
+import { TrendChart } from "@/components/trend-chart";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -19,7 +20,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ValueHistoryChart } from "@/components/value-history-chart";
 import { useAssets } from "@/lib/api/queries";
 import { assetType } from "@/lib/domain/asset-type";
 import { chronological, historyRows, isGoodChange } from "@/lib/domain/history";
@@ -29,8 +29,8 @@ import { monthLabel } from "@/lib/domain/year-month";
 import { cn } from "@/lib/utils";
 import { NotFoundPage } from "@/pages/not-found";
 
-/** "Oct 26", short enough for an axis tick. */
-const shortMonth = new Intl.DateTimeFormat("en-GB", {
+/** "Oct 26", short enough for an axis tick. en-US because en-GB writes "Sept". */
+const shortMonth = new Intl.DateTimeFormat("en-US", {
   month: "short",
   year: "2-digit",
   timeZone: "UTC",
@@ -131,8 +131,9 @@ function AssetDetail({ asset }: { asset: PortfolioAsset }) {
           </p>
         ) : (
           <div className="mt-4">
-            <ValueHistoryChart
+            <TrendChart
               name={asset.name}
+              description={`${asset.name} value history`}
               color={color}
               points={values.map((value) => ({
                 label: shortMonth.format(Date.UTC(value.year, value.month - 1, 1)),
