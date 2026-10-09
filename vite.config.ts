@@ -29,9 +29,13 @@ export default defineConfig({
     },
     overrides: [
       {
-        // shadcn components export their cva variants next to the component.
+        // Generated shadcn components: they export cva variants next to the component and
+        // interpolate Recharts' loosely typed keys. Not worth diverging from upstream for.
         files: ["src/components/ui/**"],
-        rules: { "react/only-export-components": "off" },
+        rules: {
+          "react/only-export-components": "off",
+          "typescript/restrict-template-expressions": "off",
+        },
       },
     ],
     options: {

@@ -1,11 +1,12 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { AppLayout } from "@/components/app-layout";
-import { AssetsPage } from "@/pages/assets";
-import { DashboardPage } from "@/pages/dashboard";
-import { MonthPage } from "@/pages/month";
 import { NotFoundPage } from "@/pages/not-found";
 import { SignInPage } from "@/pages/sign-in";
 
+/**
+ * Pages load on demand, so the charting library is only downloaded once a page that
+ * draws a chart is opened, not as part of the sign-in screen.
+ */
 export const router = createBrowserRouter([
   // Clerk's sign-in flow has several steps, each on its own sub-path.
   { path: "/sign-in/*", element: <SignInPage /> },
@@ -13,9 +14,22 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
-      { path: "dashboard", element: <DashboardPage /> },
-      { path: "month", element: <MonthPage /> },
-      { path: "assets", element: <AssetsPage /> },
+      {
+        path: "dashboard",
+        lazy: async () => ({ Component: (await import("@/pages/dashboard")).DashboardPage }),
+      },
+      {
+        path: "month",
+        lazy: async () => ({ Component: (await import("@/pages/month")).MonthPage }),
+      },
+      {
+        path: "assets",
+        lazy: async () => ({ Component: (await import("@/pages/assets")).AssetsPage }),
+      },
+      {
+        path: "assets/:id",
+        lazy: async () => ({ Component: (await import("@/pages/asset")).AssetPage }),
+      },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

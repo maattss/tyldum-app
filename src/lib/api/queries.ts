@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { YearMonth } from "@/lib/domain/year-month";
 import { ok, useApi } from "./client";
-import type { CashFlowInput, MonthValuesInput } from "./contract";
+import type { AssetInput, CashFlowInput, MonthValuesInput } from "./contract";
 
 /**
  * Query keys in one place, so a mutation can invalidate exactly what it changed.
@@ -61,6 +61,41 @@ export function useSaveMonthValues(at: YearMonth) {
           json: input,
         }),
       ),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}
+
+/** Add an asset or liability. */
+export function useCreateAsset() {
+  const api = useApi();
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: AssetInput) => ok(api.api.assets.$post({ json: input })),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}
+
+/** Rename or re-type an asset; its recorded values are kept. */
+export function useUpdateAsset() {
+  const api = useApi();
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, input }: { id: number; input: AssetInput }) =>
+      ok(api.api.assets[":id"].$patch({ param: { id: String(id) }, json: input })),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}
+
+/** Delete an asset and every value recorded against it. */
+export function useDeleteAsset() {
+  const api = useApi();
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: number) =>
+      ok(api.api.assets[":id"].$delete({ param: { id: String(id) } })),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
   });
 }

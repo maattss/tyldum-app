@@ -218,7 +218,12 @@ function AssetValuesForm({ at, assets }: { at: YearMonth; assets: PortfolioAsset
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <AssetIcon type={asset.type} size="sm" />
                   <div className="min-w-0">
-                    <div className="truncate font-medium">{asset.name}</div>
+                    <Link
+                      to={`/assets/${asset.id}`}
+                      className="block truncate font-medium hover:underline"
+                    >
+                      {asset.name}
+                    </Link>
                     <div className="text-muted-foreground text-sm">
                       {assetType(asset.type).label}
                     </div>
