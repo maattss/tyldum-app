@@ -17,8 +17,9 @@ phases.
 | 6. Dashboard           | Done, live  | `63e3221`                 |
 | 7. Deploy hardening    | Mostly done | `64136f4`                 |
 | 8. Clerk → Better Auth | Done        | branch `feat/better-auth` |
+| 9. Automatic estimates | Done, live  | `db6a3f1`                 |
 
-148 unit tests passing (`npm test`), Playwright smoke test (`npm run e2e`); `npm run check`
+182 unit tests passing (`npm test`), Playwright smoke test (`npm run e2e`); `npm run check`
 and `npm run build` clean.
 
 **Live:** https://saldo-budget.vercel.app. `saldo-web-two.vercel.app` redirects there.
@@ -116,6 +117,8 @@ API routes (all but `/api/auth/*` require a signed-in user; another user's id an
   paths with a file extension or a leading `@`. Local dev: `vercel dev` (API + SPA).
 - **`vercel-build` runs twice per deploy** (static output and function); the second
   migration run is a no-op.
+- **SSB publishes the house price index quarterly**, weeks after the quarter ends, so
+  a home's estimate moves in quarterly steps and lags the market slightly.
 - **`vercel integration add` drops agent skills into the repo** (`.claude/`, `.agents/`,
   `skills-lock.json`). Delete them unless wanted.
 
@@ -164,6 +167,17 @@ assets list and detail, dashboard. See the commits listed under Status.
       foreign origin refused, throttling).
 - [x] Merged to `main` and live; Clerk removed.
 - [x] Account created; feat/better-auth merged and deleted; README and repo description added.
+
+### 9. Automatic estimates — done
+
+- [x] Homes follow SSB's price index for used homes (table 07221) by region and housing
+      type; cars (or anything) lose a set share a year. Estimates start from the last
+      recorded value, are computed when shown and never stored, and are labelled.
+- [x] Car lookup by registration in Statens vegvesen's register (`VEGVESEN_API_KEY`).
+- [x] SSB's index cached in `house_price_indexes`, refreshed by a daily Vercel cron
+      (`/api/cron/house-price-index`, `CRON_SECRET`) or `npm run index:refresh`.
+- [ ] Per-address or per-car market values would need paid APIs (Prognosesenteret,
+      Eiendomsverdi; Bilpriser.no, car.info); not planned.
 
 ## Resuming
 
