@@ -1,10 +1,8 @@
-import { inArray, notInArray } from "drizzle-orm";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
+import { claimData, orphanedUserIds } from "../server/accounts/claim.js";
 import { authOrigins, createAuth } from "../server/auth.js";
-import { authUsers } from "../server/db/auth-schema.js";
 import { getDatabase } from "../server/db/client.js";
-import { assets, monthlyFinances } from "../server/db/schema.js";
 
 /**
  * Create the account, since the app itself has no sign-up:
@@ -31,81 +29,25 @@ if (!secret) {
   process.exit(1);
 }
 
-const db = getDatabase();
-const password = await ask("Password (at least 12 characters): ", { hidden: true });
-
-if ((await ask("Repeat the password: ", { hidden: true })) !== password) {
-  console.error("The passwords do not match. Nothing was created.");
-  process.exit(1);
-}
-
-const auth = createAuth({ database: db, secret, allowSignUp: true, ...authOrigins({}) });
-const { user } = await auth.api.signUpEmail({
-  body: { email: values.email, name: values.name, password },
-});
-
-console.log(`Created ${user.email}.`);
-
-// Rows recorded under Clerk carry a user id that no Better Auth account has.
-const accountIds = db.select({ id: authUsers.id }).from(authUsers);
-const orphans = [
-  ...new Set(
-    [
-      ...(await db
-        .selectDistinct({ userId: assets.userId })
-        .from(assets)
-        .where(notInArray(assets.userId, accountIds))),
-      ...(await db
-        .selectDistinct({ userId: monthlyFinances.userId })
-        .from(monthlyFinances)
-        .where(notInArray(monthlyFinances.userId, accountIds))),
-    ].map((row) => row.userId),
-  ),
-];
-
-if (orphans.length === 0) {
-  process.exit(0);
-}
-
-console.log(`\nFound data from ${orphans.length} earlier sign-in(s): ${orphans.join(", ")}`);
-
-if ((await ask(`Move it all to ${user.email}? [y/N] `)).trim().toLowerCase() !== "y") {
-  console.log("Left as it was.");
-  process.exit(0);
-}
-
-await db.transaction(async (tx) => {
-  await tx.update(assets).set({ userId: user.id }).where(inArray(assets.userId, orphans));
-  await tx
-    .update(monthlyFinances)
-    .set({ userId: user.id })
-    .where(inArray(monthlyFinances.userId, orphans));
-});
-
-console.log("Moved. It is all there when you sign in.");
-process.exit(0);
-
-/** Read one line from the terminal, optionally without echoing what is typed. */
-function ask(question: string, { hidden = false } = {}): Promise<string> {
-  const terminal = createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-
-  if (hidden) {
-    // readline echoes through _writeToOutput; printing nothing but the prompt hides input.
-    const output = terminal as unknown as { _writeToOutput: (text: string) => void };
-    output._writeToOutput = (text) => {
-      if (text.includes(question)) {
-        process.stdout.write(question);
-      }
-    };
+// One reader for every question: separate ones on the same stdin can swallow each other's
+// input. While a hidden question is open, typed characters are not echoed.
+const terminal = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+let hideInput = false;
+const echo = terminal as unknown as { _writeToOutput: (text: string) => void };
+const writeToOutput = echo._writeToOutput.bind(terminal);
+echo._writeToOutput = (text) => {
+  if (!hideInput) {
+    writeToOutput(text);
   }
+};
+
+function ask(question: string, { hidden = false } = {}): Promise<string> {
+  process.stdout.write(question);
+  hideInput = hidden;
 
   return new Promise((resolve) =>
-    terminal.question(question, (answer) => {
-      terminal.close();
+    terminal.question("", (answer) => {
+      hideInput = false;
 
       if (hidden) {
         process.stdout.write("\n");
@@ -115,3 +57,44 @@ function ask(question: string, { hidden = false } = {}): Promise<string> {
     }),
   );
 }
+
+const db = getDatabase();
+const password = await ask("Password (at least 12 characters): ", { hidden: true });
+
+if ((await ask("Repeat the password: ", { hidden: true })) !== password) {
+  console.error("The passwords do not match. Nothing was created.");
+  process.exit(1);
+}
+
+const auth = createAuth({ database: db, secret, allowSignUp: true, ...authOrigins({}) });
+
+let userId: string;
+
+try {
+  const { user } = await auth.api.signUpEmail({
+    body: { email: values.email, name: values.name, password },
+  });
+
+  userId = user.id;
+  console.log(`Created ${user.email}.`);
+} catch (error) {
+  // Too short a password, or an email that already has an account.
+  console.error(`Not created: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
+
+const orphans = await orphanedUserIds(db);
+
+if (orphans.length > 0) {
+  console.log(`\nFound data recorded before this account: ${orphans.join(", ")}`);
+
+  if ((await ask(`Move it all to ${values.email}? [y/N] `)).trim().toLowerCase() === "y") {
+    await claimData(db, orphans, userId);
+    console.log("Moved. It is all there when you sign in.");
+  } else {
+    console.log("Left as it was.");
+  }
+}
+
+terminal.close();
+process.exit(0);
