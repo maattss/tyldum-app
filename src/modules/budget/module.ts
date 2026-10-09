@@ -1,0 +1,38 @@
+import { CalendarDays, LayoutDashboard, PiggyBank, Wallet } from "lucide-react";
+import type { AppModule } from "../types";
+
+export const budgetModule: AppModule = {
+  id: "budget",
+  path: "/budget",
+  icon: PiggyBank,
+  name: { en: "Budget", no: "Budsjett" },
+  description: {
+    en: "Income and spending per month, what you own and owe, and net worth over time.",
+    no: "Inntekter og utgifter per måned, hva du eier og skylder, og formue over tid.",
+  },
+  nav: [
+    { path: "", label: { en: "Overview", no: "Oversikt" }, icon: LayoutDashboard },
+    { path: "/month", label: { en: "Month", no: "Måned" }, icon: CalendarDays },
+    { path: "/assets", label: { en: "Assets", no: "Eiendeler" }, icon: Wallet },
+  ],
+  // Pages load on demand, so the charting library is only downloaded once a page that
+  // draws a chart is opened.
+  routes: [
+    {
+      index: true,
+      lazy: async () => ({ Component: (await import("./pages/dashboard")).DashboardPage }),
+    },
+    {
+      path: "month",
+      lazy: async () => ({ Component: (await import("./pages/month")).MonthPage }),
+    },
+    {
+      path: "assets",
+      lazy: async () => ({ Component: (await import("./pages/assets")).AssetsPage }),
+    },
+    {
+      path: "assets/:id",
+      lazy: async () => ({ Component: (await import("./pages/asset")).AssetPage }),
+    },
+  ],
+};

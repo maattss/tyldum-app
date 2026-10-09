@@ -6,13 +6,43 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient, useSession } from "@/lib/auth-client";
+import { useMessages } from "@/lib/i18n/context";
+import { shellMessages } from "@/lib/i18n/shell";
 import { safeRedirect } from "@/lib/redirect";
+
+const en = {
+  title: "Sign in",
+  description: "With your passkey, or your email and password.",
+  withPasskey: "Sign in with a passkey",
+  or: "or",
+  email: "Email",
+  password: "Password",
+  submit: "Sign in",
+  tooManyAttempts: "Too many attempts. Wait a minute and try again.",
+  wrongPassword: "That email and password do not match.",
+  passkeyFailed: "Signing in with a passkey did not work. Try again, or use your password.",
+};
+
+const no: typeof en = {
+  title: "Logg inn",
+  description: "Med passnøkkel, eller med e-post og passord.",
+  withPasskey: "Logg inn med passnøkkel",
+  or: "eller",
+  email: "E-post",
+  password: "Passord",
+  submit: "Logg inn",
+  tooManyAttempts: "For mange forsøk. Vent et minutt og prøv igjen.",
+  wrongPassword: "E-posten og passordet stemmer ikke.",
+  passkeyFailed: "Innlogging med passnøkkel virket ikke. Prøv igjen, eller bruk passordet ditt.",
+};
 
 export function SignInPage() {
   const { data: session, isPending } = useSession();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const destination = safeRedirect(params.get("redirect"));
+  const t = useMessages({ en, no });
+  const shell = useMessages(shellMessages);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -59,11 +89,7 @@ export function SignInPage() {
 
     if (error) {
       // One message whatever went wrong, so the form never reveals whether an email exists.
-      setError(
-        error.status === 429
-          ? "Too many attempts. Wait a minute and try again."
-          : "That email and password do not match.",
-      );
+      setError(error.status === 429 ? t.tooManyAttempts : t.wrongPassword);
       return;
     }
 
@@ -75,7 +101,7 @@ export function SignInPage() {
     const result = await authClient.signIn.passkey();
 
     if (result?.error) {
-      setError("Signing in with a passkey did not work. Try again, or use your password.");
+      setError(t.passkeyFailed);
       return;
     }
 
@@ -86,29 +112,29 @@ export function SignInPage() {
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-4">
       <div className="flex items-center gap-2">
         <img src="/favicon.svg" alt="" className="size-8" />
-        <span className="text-xl font-semibold">Saldo</span>
+        <span className="text-xl font-semibold">{shell.appName}</span>
       </div>
 
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>Sign in</CardTitle>
-          <CardDescription>With your passkey, or your email and password.</CardDescription>
+          <CardTitle>{t.title}</CardTitle>
+          <CardDescription>{t.description}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <Button variant="outline" className="w-full" onClick={signInWithPasskey}>
             <KeyRound />
-            Sign in with a passkey
+            {t.withPasskey}
           </Button>
 
           <div className="text-muted-foreground flex items-center gap-3 text-xs">
             <span className="bg-border h-px flex-1" />
-            or
+            {t.or}
             <span className="bg-border h-px flex-1" />
           </div>
 
           <form onSubmit={signInWithPassword} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t.email}</Label>
               <Input
                 id="email"
                 type="email"
@@ -120,7 +146,7 @@ export function SignInPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t.password}</Label>
               <Input
                 id="password"
                 type="password"
@@ -136,7 +162,7 @@ export function SignInPage() {
               </p>
             )}
             <Button type="submit" className="w-full" disabled={busy}>
-              Sign in
+              {t.submit}
             </Button>
           </form>
         </CardContent>

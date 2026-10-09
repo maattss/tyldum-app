@@ -1,0 +1,77 @@
+import type { Locale } from "@/lib/i18n/context";
+import { MESSAGES } from "@/modules/budget/forms/month";
+
+/** Copy that several budget pages and components share. */
+const en = {
+  netWorth: "Net worth",
+  income: "Income",
+  spending: "Spending",
+  saved: "Saved",
+  assets: "Assets",
+  liabilities: "Liabilities",
+  total: "Total",
+  save: "Save",
+  cancel: "Cancel",
+  savedToast: "Saved",
+  saveFailed: "Could not save. Try again.",
+  estimated: "estimated",
+};
+
+const no: typeof en = {
+  netWorth: "Formue",
+  income: "Inntekt",
+  spending: "Utgifter",
+  saved: "Spart",
+  assets: "Eiendeler",
+  liabilities: "Gjeld",
+  total: "Sum",
+  save: "Lagre",
+  cancel: "Avbryt",
+  savedToast: "Lagret",
+  saveFailed: "Kunne ikke lagre. Prøv igjen.",
+  estimated: "estimert",
+};
+
+export const budgetMessages = { en, no };
+
+/** "Oct", for axis ticks. en-US because en-GB abbreviates September to "Sept". */
+export function tickMonthFormat(locale: Locale, withYear = false): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(locale === "no" ? "nb-NO" : "en-US", {
+    month: "short",
+    ...(withYear ? { year: "2-digit" } : {}),
+    timeZone: "UTC",
+  });
+}
+
+/**
+ * Validation messages in Norwegian, keyed by the English text that produces them.
+ *
+ * The zod schemas in contract.ts are shared with the server and keep their English
+ * messages; the browser translates them only when showing them.
+ */
+const ERROR_TRANSLATIONS: Record<string, string> = {
+  // contract.ts
+  "Enter an amount.": "Skriv inn et beløp.",
+  "Amounts are whole øre.": "Beløp må være hele øre.",
+  "Amounts cannot be negative.": "Beløp kan ikke være negative.",
+  "That amount is too large.": "Det beløpet er for stort.",
+  "Give it a name.": "Gi den et navn.",
+  "Keep the name under 255 characters.": "Navnet må være kortere enn 255 tegn.",
+  "Choose a type.": "Velg en type.",
+  "Each asset may appear only once.": "Hver eiendel kan bare være med én gang.",
+  "Use 0 % or more.": "Bruk 0 % eller mer.",
+  "Use at most 50 %.": "Bruk høyst 50 %.",
+  "Enter the registration number.": "Skriv inn registreringsnummeret.",
+  // queries.ts
+  "No vehicle has that registration number.": "Ingen kjøretøy har det registreringsnummeret.",
+  "That is not a Norwegian registration number.": "Det er ikke et norsk registreringsnummer.",
+  // forms/month.ts
+  [MESSAGES.notANumber]: "Skriv inn et beløp, for eksempel 45 000.",
+  [MESSAGES.blankOrNumber]: "Skriv inn et beløp, eller la feltet stå tomt.",
+  [MESSAGES.negative]: "Et beløp kan ikke være negativt.",
+};
+
+/** A validation message in the given language, or as it came if there is no translation. */
+export function localizeError(message: string, locale: Locale): string {
+  return locale === "no" ? (ERROR_TRANSLATIONS[message] ?? message) : message;
+}

@@ -1,98 +1,45 @@
-# Saldo rewrite plan
+# Tyldum OS plan
 
-A React/TypeScript rewrite of the Laravel/Livewire app in `maattss/budget-app`, which
-stays untouched as the reference implementation. One commit per phase, reviewed between
-phases.
+One personal app for budget, training and golf, built as modules on Saldo's stack. One
+commit per phase, reviewed between phases.
 
 ## Status — 2026-10-09
 
-| Phase                  | State       | Commit                    |
-| ---------------------- | ----------- | ------------------------- |
-| 0. Scaffold            | Done        | `45a0bc0`                 |
-| 1. Domain logic        | Done        | `373c874`                 |
-| 2. Database and API    | Done, live  | `8e97512`                 |
-| 3. Auth and shell      | Done, live  | `bcd0a49`                 |
-| 4. Month screen        | Done, live  | `3e553f9`                 |
-| 5. Assets              | Done, live  | `faf8fcd`                 |
-| 6. Dashboard           | Done, live  | `63e3221`                 |
-| 7. Deploy hardening    | Mostly done | `64136f4`                 |
-| 8. Clerk → Better Auth | Done        | branch `feat/better-auth` |
-| 9. Automatic estimates | Done, live  | `db6a3f1`                 |
-
-182 unit tests passing (`npm test`), Playwright smoke test (`npm run e2e`); `npm run check`
-and `npm run build` clean.
-
-**Live:** https://saldo-budget.vercel.app. `saldo-web-two.vercel.app` redirects there.
-Signed-out visitors get Saldo's own sign-in page (passkey, or email and password). Every
-screen of the Laravel app is ported.
+| Phase                        | State       |
+| ---------------------------- | ----------- |
+| 0. Foundation                | In progress |
+| 1. Training module (port)    | Planned     |
+| 2. Golf: library and faults  | Planned     |
+| 3. Golf: swing video tools   | Planned     |
+| 4. Golf: pose analysis       | Planned     |
+| 5. Golf: AI swing coach      | Planned     |
+| 6. Golf: practice and rounds | Planned     |
 
 ## Decisions
 
-| Area       | Choice                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------- |
-| Toolchain  | Vite+ (`vp`): Vite dev/build, Vitest, Oxlint, Oxfmt, type checks via `vp check`                               |
-| App shape  | React SPA served as static files, plus one Vercel Function (`api/index.ts`) running a Hono app                |
-| Routing    | React Router 8, pages lazy-loaded per route                                                                   |
-| Data       | TanStack Query over a `hono/client` client typed by the server's `AppType`                                    |
-| UI         | Tailwind v4, shadcn/ui (Radix), light/dark toggle                                                             |
-| Charts     | shadcn charts (Recharts). Unrecorded months render as gaps, never as zero                                     |
-| Database   | Neon Postgres via the Vercel Marketplace, Drizzle ORM and drizzle-kit migrations                              |
-| Auth       | Better Auth in the Hono app: email + password and passkeys, sessions in an HttpOnly cookie, users in Postgres |
-| Sign-up    | None. The one account is made with `npm run user:create`; the API refuses sign-up                             |
-| Money      | Integer øre everywhere (`bigint` columns, `number` in TS), not decimals                                       |
-| Validation | zod schemas in `src/lib/api/contract.ts`, shared by the SPA forms and the API                                 |
-| Tests      | Vitest: domain logic as unit tests; API, repositories and Better Auth against PGlite. Playwright smoke test   |
-
-The stack changed twice: phase 0 was first scaffolded with Next.js (`7b3b7fe`), replaced by
-Vite+; and auth started on Clerk (phases 3–7), replaced by Better Auth because Mats did not
-want a third party, Clerk's "Development mode" instance, or its verification emails landing
-in spam.
-
-## Layout
-
-```
-api/index.ts             the single Vercel Function; wires Better Auth and hands /api/* to Hono
-server/app.ts            createApp({ database, authenticate, authHandler }): every route
-server/auth.ts           Better Auth config, allowed origins, the session check
-server/db/               Drizzle schema (app + auth), Neon client, generated SQL migrations
-server/repositories/     every data access function, each taking userId
-server/test/database.ts  PGlite test database, migrated with the production SQL
-src/lib/domain/          year-month, asset-type, money, portfolio, history, cash-flow, chart
-src/lib/api/             contract (zod), typed client, TanStack Query hooks
-src/lib/auth-client.ts   Better Auth's browser client (with passkeys)
-scripts/                 migrate (vercel-build), create-user, seed, demo data
-e2e/                     Playwright smoke test
-```
-
-API routes (all but `/api/auth/*` require a signed-in user; another user's id answers 404):
-
-| Method   | Path                             | Body                                     |
-| -------- | -------------------------------- | ---------------------------------------- |
-| GET/POST | `/api/auth/*`                    | Better Auth: sign-in, sign-out, passkeys |
-| GET      | `/api/finances`                  |                                          |
-| PUT      | `/api/finances/:year/:month`     | `{ incomeOre, spendingOre }`             |
-| GET      | `/api/assets`                    | (assets with full value history)         |
-| POST     | `/api/assets`                    | `{ name, type }`                         |
-| PATCH    | `/api/assets/:id`                | `{ name, type }`                         |
-| DELETE   | `/api/assets/:id`                |                                          |
-| PUT      | `/api/asset-values/:year/:month` | `{ values: [{ assetId, ore \| null }] }` |
+| Area      | Choice                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------- |
+| Base      | A clone of saldo-web with its history; Saldo keeps running untouched until Tyldum OS replaces it        |
+| Stack     | Saldo's: Vite+ SPA, React Router, TanStack Query, shadcn/ui, Hono in one Vercel Function, Drizzle       |
+| Database  | A new Neon database (`tyldum-os`, free, `fra1`), not Saldo's and not Supabase                           |
+| Auth      | Better Auth, password and passkeys, no sign-up                                                          |
+| Modules   | `src/modules/<id>` and `server/modules/<id>`; the shell is built from `src/modules/index.ts`            |
+| API       | Each module under `/api/<id>`; the budget cron stays at `/api/cron/house-price-index`                   |
+| Languages | English and Norwegian Bokmål, copy next to the code as `{ en, no }`, chosen in the account page         |
+| Phone     | Bottom tab bar (home, one tab per module, account) and a row of the module's pages instead of a sidebar |
+| Training  | Ported from train-smart (Next.js, Supabase, Auth.js); its data copied out of Supabase once              |
+| Golf      | New. Swing videos stay on the phone; only measurements, keyframes and notes reach the database          |
 
 ## Infrastructure
 
-- **Vercel project** `saldo-web` in team `maattss-projects` (Hobby), functions in `fra1`.
-  Canonical domain `saldo-budget.vercel.app` (`saldo.vercel.app` is taken); the old
-  `saldo-web-two.vercel.app` alias redirects to it, since passkeys belong to one domain.
-  A push to `main` deploys production, other branches deploy previews. Preview URLs sit
-  behind Vercel Authentication; test them with `vercel curl <path> --deployment <url>`.
-- **Neon** `saldo-db`, free plan, `fra1`. `DATABASE_URL` / `DATABASE_URL_UNPOOLED` are set
-  for Production, Preview and Development, and pulled into `.env.local` (gitignored).
-- **Auth env:** `BETTER_AUTH_SECRET` (all environments, generated, never printed) and
-  `BETTER_AUTH_URL=https://saldo-budget.vercel.app` (Production). Without the secret the
-  API fails closed: sign-in answers 503 and every data route 401.
-- **Migrations** run in `vercel-build` through `scripts/migrate.ts`: always in production;
-  in a preview only when its database host differs from `PRODUCTION_DATABASE_HOST` (set
-  for Preview), i.e. once Neon preview branching gives it its own branch. Until then
-  previews log "Skipping migrations", share production's data, and cannot sign in.
+- **Vercel project** `tyldum-os` in team `maattss-projects` (Hobby), functions in `fra1`,
+  connected to `maattss/tyldum-os`. Production address `https://tyldum-os.vercel.app`.
+- **Neon** `tyldum-os`, free plan, `fra1`, created through the Vercel Marketplace and
+  connected to Production, Preview and Development, so local dev uses the production
+  database until a development branch exists.
+- **Env:** `BETTER_AUTH_SECRET` (all environments, generated, never printed),
+  `BETTER_AUTH_URL=https://tyldum-os.vercel.app` and `CRON_SECRET` (Production).
+  `VEGVESEN_API_KEY` is not set yet, so the car lookup answers 503 until it is.
 
 ## Gotchas found so far
 
@@ -114,7 +61,8 @@ API routes (all but `/api/auth/*` require a signed-in user; another user's id an
   `app.ts`).
 - **A project's first Vercel deployment goes to production** even from `vercel deploy`.
 - **`vercel dev` applies rewrites to Vite's module requests**, so the SPA rewrite skips
-  paths with a file extension or a leading `@`. Local dev: `vercel dev` (API + SPA).
+  paths with a file extension or a leading `@`. Local dev: `vercel dev --listen 5299`
+  (5299 rather than Saldo's 5199, so both can run side by side).
 - **`vercel-build` runs twice per deploy** (static output and function); the second
   migration run is a no-op.
 - **SSB publishes the house price index quarterly**, weeks after the quarter ends, so
@@ -124,68 +72,47 @@ API routes (all but `/api/auth/*` require a signed-in user; another user's id an
 
 ## Open items
 
-- [x] **Account created** (2026-10-09): `tyldum@live.no`, with a passkey. A placeholder
-      account from a mistyped first run and the Clerk-era test data were deleted on request.
-- [x] **Clerk removed** (2026-10-09): application, integration and env vars deleted.
-- [ ] **Preview databases (Mats)**: Vercel → saldo-web → Storage → saldo-db → Connect
-      Project → Advanced Options → Deployments Configuration: turn on Preview (and
-      Development, so local dev and `db:seed` stop using production), plus "Resource must
-      be active before deployment". The build is already safe either way.
-- [ ] **E2E test account**: `npm run user:create` a separate test account (ideally once
-      the Development branch exists), put `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` in
-      `.env.e2e`, run `npm run e2e`. The signed-in test is skipped until then.
-- [ ] **Foreign key from data to users**: `user_id` on assets and monthly_finances has no
-      FK to `auth_users`. No Clerk-era rows remain, so it can now be added, making a
-      deleted account take its data with it.
-- [ ] **Custom domain**: optional now that auth no longer needs one; it would only give a
-      nicer address.
+- [ ] **Mats's account**: `npm run user:create -- --email … --name "…"`, then add a passkey
+      on the account page, on the production address.
+- [ ] **Budget data from Saldo**: a one-off script copying Mats's finances, assets, values,
+      estimators and vehicles from Saldo's database, read-only on Saldo's side.
+- [ ] **Vegvesen key**: copy `VEGVESEN_API_KEY` from saldo-web's Vercel project.
+- [ ] **Development database**: a Neon branch for Development, so local dev stops using
+      production. The e2e test account `e2e@tyldum-os.test` (password in the gitignored
+      `.env.e2e`) currently lives in production.
+- [ ] **Retire the old apps** once Tyldum OS has everything: saldo-web's and train-smart's
+      deployments, and the Supabase project (Mats decides when).
+- [ ] **Clerk-era claim code** (`server/accounts/claim.ts`) is Saldo history and can go.
 
 ## Phases
 
-### 0–6. Scaffold to dashboard — done
+### 0. Foundation — in progress
 
-Vite+ SPA, domain logic in øre, Drizzle/Neon/Hono API, React Router shell, month screen,
-assets list and detail, dashboard. See the commits listed under Status.
+- [x] Clone saldo-web; GitHub repo, Vercel project and a new Neon database.
+- [x] Budget code moved into `src/modules/budget` and `server/modules/budget`; API under
+      `/api/budget`, pages under `/budget`.
+- [x] Module registry; home page with a card per module; sidebar grouped by module; phone
+      tab bar and module sub-navigation.
+- [x] Renamed to Tyldum OS: titles, sign-in, passkey name, icon.
+- [x] English and Norwegian throughout, language and theme on the account page. Asset
+      types, SSB regions and form errors are translated; data from outside (fuel names
+      from Vegvesen, passkey device names) stays as it comes.
+- [x] `npm run import:saldo` written (dry run by default).
+- [ ] First production deploy; Mats's account; budget data copied from Saldo.
 
-### 7. Deploy hardening — mostly done
+### 1. Training module
 
-- [x] Preview migrations guarded; they migrate their own branch once branching is on.
-- [x] `npm run db:seed -- --email <account>`: 18 months of demo data, refuses accounts with data.
-- [x] `npm run e2e`: signed-out checks; signed-in journey through the real sign-in form.
-- [ ] Turn on Neon branching; create the E2E test account (see open items).
+Train-smart's program, workouts, exercises, check-ins and AI coach as React pages over
+Hono routes and Drizzle tables, with the AI SDK and OpenAI as today. A one-off script copies
+Mats's training data from Supabase into Neon and links it to his account here.
 
-### 8. Clerk → Better Auth — done
+### 2–6. Golf
 
-- [x] Better Auth in the Hono app at `/api/auth/*`; tables in Postgres, written by hand
-      from better-auth 1.7's model definitions.
-- [x] Email + password (min 12 characters) and passkeys; no sign-up endpoint.
-- [x] Own sign-in page (with passkey autofill), account page (passkeys, password change,
-      sign out other devices), user menu in the sidebar.
-- [x] Safe `?redirect=` after sign-in (no open redirect), tested.
-- [x] `scripts/create-user.ts` creates the account and moves Clerk-era data.
-- [x] Tests: real Better Auth against PGlite (sign-in, wrong password, no sign-up,
-      foreign origin refused, throttling).
-- [x] Merged to `main` and live; Clerk removed.
-- [x] Account created; feat/better-auth merged and deleted; README and repo description added.
+Drill library and a fault finder with the slice first; swing video recording, slow
+motion, drawing and side-by-side; pose analysis with MediaPipe on the phone; AI feedback on
+a swing's measurements and keyframes; practice planner, round logging and slice trends.
 
-### 9. Automatic estimates — done
+## Saldo's history
 
-- [x] Homes follow SSB's price index for used homes (table 07221) by region and housing
-      type; cars (or anything) lose a set share a year. Estimates start from the last
-      recorded value, are computed when shown and never stored, and are labelled.
-- [x] Car lookup by registration in Statens vegvesen's register (`VEGVESEN_API_KEY`).
-- [x] SSB's index cached in `house_price_indexes`, refreshed by a daily Vercel cron
-      (`/api/cron/house-price-index`, `CRON_SECRET`) or `npm run index:refresh`.
-- [ ] Per-address or per-car market values would need paid APIs (Prognosesenteret,
-      Eiendomsverdi; Bilpriser.no, car.info); not planned.
-
-## Resuming
-
-```bash
-cd ~/Developer/saldo-web
-npm install
-vercel env pull .env.local --yes
-npm test
-npm run e2e        # signed-out checks; signed-in needs .env.e2e
-vercel dev
-```
+Phases 0–9 of the Saldo rewrite (scaffold to automatic estimates) are in this repo's
+history up to `39cbd66`; saldo-web's PLAN.md tells that story.

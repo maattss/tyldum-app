@@ -5,7 +5,7 @@
  * browsers as other hosts, so a value is used only if it is a single-slash path; anything
  * else would turn the sign-in page into an open redirect for phishing links.
  */
-export function safeRedirect(value: string | null, fallback = "/dashboard"): string {
+export function safeRedirect(value: string | null, fallback = "/"): string {
   if (value === null || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
     return fallback;
   }

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
-import { kr } from "../src/lib/domain/money.js";
+import { kr } from "../src/modules/budget/domain/money.js";
 import { createApp } from "./app.js";
 import type { Database } from "./db/database.js";
 import { createTestDatabase } from "./test/database.js";
@@ -41,10 +41,10 @@ function call(user: string | null, method: string, path: string, body?: unknown)
 describe("authentication", () => {
   test("every route refuses a request without a signed-in user", async () => {
     for (const [method, path] of [
-      ["GET", "/api/assets"],
-      ["GET", "/api/finances"],
-      ["POST", "/api/assets"],
-      ["PUT", "/api/asset-values/2026/8"],
+      ["GET", "/api/budget/assets"],
+      ["GET", "/api/budget/finances"],
+      ["POST", "/api/budget/assets"],
+      ["PUT", "/api/budget/asset-values/2026/8"],
     ] as const) {
       const response = await call(null, method, path, method === "GET" ? undefined : {});
 
@@ -57,7 +57,7 @@ describe("assets", () => {
   test("can be created, listed, renamed and deleted", async () => {
     const user = newUser();
 
-    const created = await call(user, "POST", "/api/assets", {
+    const created = await call(user, "POST", "/api/budget/assets", {
       name: "  Huset  ",
       type: "property",
     });
@@ -66,20 +66,27 @@ describe("assets", () => {
     expect(asset.name).toBe("Huset"); // trimmed
 
     expect(
-      (await call(user, "PATCH", `/api/assets/${asset.id}`, { name: "Hytta", type: "property" }))
-        .status,
+      (
+        await call(user, "PATCH", `/api/budget/assets/${asset.id}`, {
+          name: "Hytta",
+          type: "property",
+        })
+      ).status,
     ).toBe(204);
 
-    const listed = (await (await call(user, "GET", "/api/assets")).json()) as {
+    const listed = (await (await call(user, "GET", "/api/budget/assets")).json()) as {
       assets: { name: string }[];
     };
     expect(listed.assets.map((a) => a.name)).toEqual(["Hytta"]);
 
-    expect((await call(user, "DELETE", `/api/assets/${asset.id}`)).status).toBe(204);
+    expect((await call(user, "DELETE", `/api/budget/assets/${asset.id}`)).status).toBe(204);
   });
 
   test("invalid input is a 422 naming the field, not a 500", async () => {
-    const response = await call(newUser(), "POST", "/api/assets", { name: "", type: "yacht" });
+    const response = await call(newUser(), "POST", "/api/budget/assets", {
+      name: "",
+      type: "yacht",
+    });
 
     expect(response.status).toBe(422);
     const body = (await response.json()) as { fields: Record<string, string[]> };
@@ -88,30 +95,33 @@ describe("assets", () => {
 
   test("another user's asset is a 404, the same as one that does not exist", async () => {
     const owner = newUser();
-    const created = await call(owner, "POST", "/api/assets", { name: "Huset", type: "property" });
+    const created = await call(owner, "POST", "/api/budget/assets", {
+      name: "Huset",
+      type: "property",
+    });
     const { asset } = (await created.json()) as { asset: { id: number } };
 
-    expect((await call(newUser(), "DELETE", `/api/assets/${asset.id}`)).status).toBe(404);
-    expect((await call(owner, "DELETE", "/api/assets/999999")).status).toBe(404);
-    expect((await call(owner, "DELETE", "/api/assets/not-a-number")).status).toBe(404);
+    expect((await call(newUser(), "DELETE", `/api/budget/assets/${asset.id}`)).status).toBe(404);
+    expect((await call(owner, "DELETE", "/api/budget/assets/999999")).status).toBe(404);
+    expect((await call(owner, "DELETE", "/api/budget/assets/not-a-number")).status).toBe(404);
   });
 });
 
 describe("month values", () => {
   test("are saved and come back with the asset", async () => {
     const user = newUser();
-    const created = await call(user, "POST", "/api/assets", {
+    const created = await call(user, "POST", "/api/budget/assets", {
       name: "Konto",
       type: "bank_account",
     });
     const { asset } = (await created.json()) as { asset: { id: number } };
 
-    const saved = await call(user, "PUT", "/api/asset-values/2026/8", {
+    const saved = await call(user, "PUT", "/api/budget/asset-values/2026/8", {
       values: [{ assetId: asset.id, ore: kr(25_000) }],
     });
     expect(saved.status).toBe(204);
 
-    const listed = (await (await call(user, "GET", "/api/assets")).json()) as {
+    const listed = (await (await call(user, "GET", "/api/budget/assets")).json()) as {
       assets: { values: unknown[] }[];
     };
     expect(listed.assets[0]?.values).toEqual([{ year: 2026, month: 8, ore: kr(25_000) }]);
@@ -119,13 +129,15 @@ describe("month values", () => {
 
   test("a month that does not exist is a 404", async () => {
     // ?month=99 once overflowed into a different year; here it never reaches the database.
-    const response = await call(newUser(), "PUT", "/api/asset-values/2026/13", { values: [] });
+    const response = await call(newUser(), "PUT", "/api/budget/asset-values/2026/13", {
+      values: [],
+    });
 
     expect(response.status).toBe(404);
   });
 
   test("fractions of an øre and negative amounts are refused", async () => {
-    const response = await call(newUser(), "PUT", "/api/asset-values/2026/8", {
+    const response = await call(newUser(), "PUT", "/api/budget/asset-values/2026/8", {
       values: [
         { assetId: 1, ore: 10.5 },
         { assetId: 2, ore: -100 },
@@ -138,7 +150,7 @@ describe("month values", () => {
   });
 
   test("the same asset twice in one save is refused", async () => {
-    const response = await call(newUser(), "PUT", "/api/asset-values/2026/8", {
+    const response = await call(newUser(), "PUT", "/api/budget/asset-values/2026/8", {
       values: [
         { assetId: 1, ore: 100 },
         { assetId: 1, ore: 200 },
@@ -153,13 +165,13 @@ describe("finances", () => {
   test("a month's cash flow is saved and listed", async () => {
     const user = newUser();
 
-    const saved = await call(user, "PUT", "/api/finances/2026/8", {
+    const saved = await call(user, "PUT", "/api/budget/finances/2026/8", {
       incomeOre: kr(50_000),
       spendingOre: kr(32_000),
     });
     expect(saved.status).toBe(200);
 
-    const listed = (await (await call(user, "GET", "/api/finances")).json()) as {
+    const listed = (await (await call(user, "GET", "/api/budget/finances")).json()) as {
       finances: unknown[];
     };
     expect(listed.finances).toEqual([
@@ -168,7 +180,9 @@ describe("finances", () => {
   });
 
   test("both amounts are required", async () => {
-    const response = await call(newUser(), "PUT", "/api/finances/2026/8", { incomeOre: 100 });
+    const response = await call(newUser(), "PUT", "/api/budget/finances/2026/8", {
+      incomeOre: 100,
+    });
 
     expect(response.status).toBe(422);
   });

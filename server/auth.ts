@@ -48,7 +48,7 @@ export function authOrigins(env: AuthEnv): { baseURL: string; trustedOrigins: st
     return { baseURL, trustedOrigins: origins };
   }
 
-  const baseURL = env.BETTER_AUTH_URL ?? "http://localhost:5199";
+  const baseURL = env.BETTER_AUTH_URL ?? "http://localhost:5299";
 
   return { baseURL, trustedOrigins: [baseURL] };
 }
@@ -75,7 +75,7 @@ export function createAuth({
   allowSignUp = false,
 }: AuthOptions) {
   return betterAuth({
-    appName: "Saldo",
+    appName: "Tyldum OS",
     secret,
     baseURL,
     basePath: "/api/auth",
@@ -102,7 +102,7 @@ export function createAuth({
     // detects a test runner, which would let the tests pass without the protection that
     // production has. With this, tests exercise exactly what is deployed.
     advanced: { disableOriginCheck: false, disableCSRFCheck: false },
-    plugins: [passkey({ rpID: new URL(baseURL).hostname, rpName: "Saldo", origin: baseURL })],
+    plugins: [passkey({ rpID: new URL(baseURL).hostname, rpName: "Tyldum OS", origin: baseURL })],
   });
 }
 

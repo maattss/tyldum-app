@@ -1,7 +1,7 @@
 import { inArray, notInArray } from "drizzle-orm";
 import { authUsers } from "../db/auth-schema.js";
 import type { Database } from "../db/database.js";
-import { assets, monthlyFinances } from "../db/schema.js";
+import { assets, monthlyFinances } from "../modules/budget/schema.js";
 
 /**
  * The user ids that own data but belong to no account: rows recorded under Clerk, whose

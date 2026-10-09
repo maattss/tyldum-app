@@ -1,6 +1,6 @@
-import type { AssetInput, CashFlowInput } from "../src/lib/api/contract.js";
-import { kr } from "../src/lib/domain/money.js";
-import { addMonths, type YearMonth } from "../src/lib/domain/year-month.js";
+import type { AssetInput, CashFlowInput } from "../src/modules/budget/contract.js";
+import { kr } from "../src/modules/budget/domain/money.js";
+import { addMonths, type YearMonth } from "../src/modules/budget/domain/year-month.js";
 
 export type DemoAsset = AssetInput & {
   /** Value per month, oldest first; null leaves the month unrecorded. */

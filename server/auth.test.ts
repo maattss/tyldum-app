@@ -29,7 +29,7 @@ describe("authOrigins", () => {
   });
 
   test("local development defaults to vercel dev's address", () => {
-    expect(authOrigins({}).baseURL).toBe("http://localhost:5199");
+    expect(authOrigins({}).baseURL).toBe("http://localhost:5299");
   });
 });
 
@@ -38,7 +38,7 @@ describe("authOrigins", () => {
  * session check are exercised end to end, with nothing faked.
  */
 describe("signing in", () => {
-  const origin = "http://localhost:5199";
+  const origin = "http://localhost:5299";
   const secret = "test-secret-that-is-at-least-32-characters-long";
   const email = "owner@saldo.test";
   const password = "a-long-test-password";
@@ -82,7 +82,7 @@ describe("signing in", () => {
     const cookie = signIn.headers.get("set-cookie");
     expect(cookie).toContain("HttpOnly");
 
-    const assets = await app.request("/api/assets", { headers: { cookie: cookie ?? "" } });
+    const assets = await app.request("/api/budget/assets", { headers: { cookie: cookie ?? "" } });
     expect(assets.status).toBe(200);
   });
 
@@ -125,6 +125,6 @@ describe("signing in", () => {
   });
 
   test("data routes refuse a request without a session", async () => {
-    expect((await app.request("/api/assets")).status).toBe(401);
+    expect((await app.request("/api/budget/assets")).status).toBe(401);
   });
 });

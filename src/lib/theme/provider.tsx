@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { type Theme, ThemeContext } from "./context";
 
 /** localStorage key, also read by the inline script in index.html. */
-const STORAGE_KEY = "saldo-theme";
+const STORAGE_KEY = "tyldum-theme";
 
 function storedTheme(): Theme {
   try {

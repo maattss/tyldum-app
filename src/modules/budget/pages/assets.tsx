@@ -1,0 +1,431 @@
+import { Pencil, Trash2 } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
+import { toast } from "sonner";
+import { AssetIcon } from "@/modules/budget/components/asset-icon";
+import { AssetTypeSelect } from "@/modules/budget/components/asset-type-select";
+import { PageHeader } from "@/components/page-header";
+import { Sparkline } from "@/modules/budget/components/sparkline";
+import { StatTile } from "@/modules/budget/components/stat-tile";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  useAssets,
+  useCreateAsset,
+  useDeleteAsset,
+  useUpdateAsset,
+} from "@/modules/budget/queries";
+import { assetType } from "@/modules/budget/domain/asset-type";
+import { recordedSince } from "@/modules/budget/domain/history";
+import { formatKr } from "@/modules/budget/domain/money";
+import type { Portfolio, PortfolioAsset } from "@/modules/budget/domain/portfolio";
+import { addMonths, currentYearMonth } from "@/modules/budget/domain/year-month";
+import { type AssetDraft, type AssetErrors, readAsset } from "@/modules/budget/forms/asset";
+import { budgetMessages, localizeError } from "@/modules/budget/messages";
+import { useLocale, useMessages } from "@/lib/i18n/context";
+
+/** How many months of recorded values each row's sparkline covers. */
+const SPARKLINE_MONTHS = 12;
+
+const en = {
+  title: "Assets & liabilities",
+  intro: "What you own and what you owe. Values are entered per month.",
+  loadFailed: "Could not load your assets. Try reloading.",
+  latestValue: "latest recorded value",
+  latestValueSomeEstimated: "latest recorded value, some estimated",
+  assetsMinusLiabilities: "assets minus liabilities",
+  nothingOwned: "Nothing owned recorded yet.",
+  nothingOwed: "Nothing owed recorded yet.",
+  setUpEstimate: "Set up automatic estimate →",
+  noValues: "no values",
+  months: (count: number) => `${count} ${count === 1 ? "month" : "months"}`,
+  estimatedSuffix: " · estimated",
+  name: "Name",
+  type: "Type",
+  added: (name: string) => `Added ${name}`,
+  addFailed: "Could not add it. Try again.",
+  addSomething: "Add something",
+  add: "Add",
+  editNamed: (name: string) => `Edit ${name}`,
+  edit: "Edit",
+  editHint: "Renaming or re-typing keeps every value already recorded against it.",
+  deleteNamed: (name: string) => `Delete ${name}`,
+  deleteTitle: (name: string) => `Delete ${name}?`,
+  deleteBody: (count: number) =>
+    `This also deletes all ${count} recorded ${count === 1 ? "value" : "values"}. It cannot be undone.`,
+  deleted: (name: string) => `Deleted ${name}`,
+  deleteFailed: "Could not delete it. Try again.",
+  delete: "Delete",
+};
+
+const no: typeof en = {
+  title: "Eiendeler og gjeld",
+  intro: "Hva du eier og hva du skylder. Verdier registreres per måned.",
+  loadFailed: "Kunne ikke hente eiendelene dine. Prøv å laste inn siden på nytt.",
+  latestValue: "siste registrerte verdi",
+  latestValueSomeEstimated: "siste registrerte verdi, noen estimert",
+  assetsMinusLiabilities: "eiendeler minus gjeld",
+  nothingOwned: "Ingen eiendeler registrert ennå.",
+  nothingOwed: "Ingen gjeld registrert ennå.",
+  setUpEstimate: "Sett opp automatisk estimat →",
+  noValues: "ingen verdier",
+  months: (count: number) => `${count} ${count === 1 ? "måned" : "måneder"}`,
+  estimatedSuffix: " · estimert",
+  name: "Navn",
+  type: "Type",
+  added: (name: string) => `La til ${name}`,
+  addFailed: "Kunne ikke legge den til. Prøv igjen.",
+  addSomething: "Legg til noe",
+  add: "Legg til",
+  editNamed: (name: string) => `Rediger ${name}`,
+  edit: "Rediger",
+  editHint: "Nytt navn eller ny type beholder alle verdiene som allerede er registrert.",
+  deleteNamed: (name: string) => `Slett ${name}`,
+  deleteTitle: (name: string) => `Slette ${name}?`,
+  deleteBody: (count: number) =>
+    `Dette sletter også ${count === 1 ? "den ene registrerte verdien" : `alle ${count} registrerte verdier`}. Det kan ikke angres.`,
+  deleted: (name: string) => `Slettet ${name}`,
+  deleteFailed: "Kunne ikke slette den. Prøv igjen.",
+  delete: "Slett",
+};
+
+const messages = { en, no };
+
+export function AssetsPage() {
+  const assets = useAssets();
+  const t = useMessages(messages);
+
+  return (
+    <div className="max-w-4xl">
+      <PageHeader title={t.title} />
+      <p className="text-muted-foreground -mt-4 mb-6 text-sm">{t.intro}</p>
+
+      {assets.isPending ? (
+        <Skeleton className="h-64" />
+      ) : assets.isError ? (
+        <p className="text-destructive text-sm">{t.loadFailed}</p>
+      ) : (
+        <AssetsOverview portfolio={assets.data.portfolio} />
+      )}
+    </div>
+  );
+}
+
+function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
+  const now = currentYearMonth();
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+  const common = useMessages(budgetMessages);
+  const caption = (group: PortfolioAsset[]) =>
+    portfolio.includesEstimates(group, now) ? t.latestValueSomeEstimated : t.latestValue;
+  const sparklineFrom = addMonths(now, -(SPARKLINE_MONTHS - 1));
+
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {/* Current values carry the last recorded one forward, so an asset valued months
+            ago still counts. Reading only this month once understated net worth. */}
+        <StatTile
+          label={common.assets}
+          ore={portfolio.ownedTotal(now)}
+          caption={caption(portfolio.owned())}
+        />
+        <StatTile
+          label={common.liabilities}
+          ore={portfolio.owedTotal(now)}
+          caption={caption(portfolio.owed())}
+        />
+        <StatTile
+          label={common.netWorth}
+          ore={portfolio.netWorth(now)}
+          caption={t.assetsMinusLiabilities}
+        />
+      </div>
+
+      <AddAssetForm />
+
+      <div className="mt-8 space-y-8">
+        {[
+          { heading: common.assets, group: portfolio.owned(), empty: t.nothingOwned },
+          { heading: common.liabilities, group: portfolio.owed(), empty: t.nothingOwed },
+        ].map(({ heading, group, empty }) => (
+          <section key={heading}>
+            <h2 className="mb-3 font-medium">{heading}</h2>
+            {group.length === 0 ? (
+              <p className="text-muted-foreground text-sm">{empty}</p>
+            ) : (
+              <div className="bg-card divide-y overflow-hidden rounded-xl border">
+                {group.map((asset) => (
+                  <div key={asset.id} className="group flex items-center gap-4 p-4">
+                    <AssetIcon type={asset.type} />
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        to={`/budget/assets/${asset.id}`}
+                        className="block truncate font-medium hover:underline"
+                      >
+                        {asset.name}
+                      </Link>
+                      <div className="text-muted-foreground text-sm">
+                        {assetType(asset.type).label[locale]}
+                      </div>
+                      {/* The estimate settings live on the asset's page; point the way there. */}
+                      {(asset.type === "car" || asset.type === "property") && !asset.estimator && (
+                        <Link
+                          to={`/budget/assets/${asset.id}#estimate`}
+                          className="text-primary text-sm underline-offset-4 hover:underline"
+                        >
+                          {t.setUpEstimate}
+                        </Link>
+                      )}
+                    </div>
+                    <div className="hidden sm:block">
+                      <Sparkline
+                        values={recordedSince(asset.values, sparklineFrom).map(
+                          (value) => value.ore,
+                        )}
+                        color={`var(--viz-${assetType(asset.type).seriesSlot})`}
+                      />
+                    </div>
+                    {/* shrink-0, or the amount is squeezed and spills over the name instead
+                        of the name truncating. */}
+                    <div className="shrink-0 text-right">
+                      <div className="font-medium tabular-nums">
+                        {formatKr(portfolio.valuationOf(asset, now).ore)}
+                      </div>
+                      <div className="text-muted-foreground text-sm">
+                        {asset.values.length === 0 ? t.noValues : t.months(asset.values.length)}
+                        {portfolio.valuationOf(asset, now).source === "estimated" &&
+                          t.estimatedSuffix}
+                      </div>
+                    </div>
+                    <div className="flex opacity-40 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                      <EditAssetDialog asset={asset} />
+                      <DeleteAssetButton asset={asset} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function AssetFields({
+  draft,
+  onChange,
+  errors,
+  idPrefix,
+}: {
+  draft: AssetDraft;
+  onChange: (draft: AssetDraft) => void;
+  errors: AssetErrors;
+  idPrefix: string;
+}) {
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+
+  return (
+    <>
+      <div className="min-w-48 flex-1 space-y-2">
+        <Label htmlFor={`${idPrefix}-name`}>{t.name}</Label>
+        <Input
+          id={`${idPrefix}-name`}
+          value={draft.name}
+          onChange={(event) => onChange({ ...draft, name: event.target.value })}
+          aria-invalid={errors.name !== undefined}
+          autoComplete="off"
+        />
+        {errors.name && (
+          <p className="text-destructive text-sm">{localizeError(errors.name, locale)}</p>
+        )}
+      </div>
+      <div className="w-full space-y-2 sm:w-56">
+        <Label htmlFor={`${idPrefix}-type`}>{t.type}</Label>
+        <AssetTypeSelect
+          id={`${idPrefix}-type`}
+          value={draft.type}
+          onValueChange={(type) => onChange({ ...draft, type })}
+          invalid={errors.type !== undefined}
+        />
+        {errors.type && (
+          <p className="text-destructive text-sm">{localizeError(errors.type, locale)}</p>
+        )}
+      </div>
+    </>
+  );
+}
+
+function AddAssetForm() {
+  const empty: AssetDraft = { name: "", type: "" };
+  const [draft, setDraft] = useState<AssetDraft>(empty);
+  const [errors, setErrors] = useState<AssetErrors>({});
+  const create = useCreateAsset();
+  const t = useMessages(messages);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const result = readAsset(draft);
+
+    if (!result.ok) {
+      setErrors(result.errors);
+      return;
+    }
+
+    setErrors({});
+    create.mutate(result.input, {
+      onSuccess: () => {
+        toast.success(t.added(result.input.name));
+        setDraft(empty);
+      },
+      onError: () => toast.error(t.addFailed),
+    });
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="bg-card mt-8 rounded-xl border p-5">
+      <h2 className="mb-3 font-medium">{t.addSomething}</h2>
+      <div className="flex flex-wrap items-start gap-3">
+        <AssetFields draft={draft} onChange={setDraft} errors={errors} idPrefix="new-asset" />
+        <Button type="submit" className="mt-[1.375rem]" disabled={create.isPending}>
+          {t.add}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function EditAssetDialog({ asset }: { asset: PortfolioAsset }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<AssetDraft>({ name: asset.name, type: asset.type });
+  const [errors, setErrors] = useState<AssetErrors>({});
+  const update = useUpdateAsset();
+  const t = useMessages(messages);
+  const common = useMessages(budgetMessages);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const result = readAsset(draft);
+
+    if (!result.ok) {
+      setErrors(result.errors);
+      return;
+    }
+
+    update.mutate(
+      { id: asset.id, input: result.input },
+      {
+        onSuccess: () => {
+          toast.success(common.savedToast);
+          setOpen(false);
+        },
+        onError: () => toast.error(common.saveFailed),
+      },
+    );
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // Start from the current values each time, not from an abandoned edit.
+        if (next) {
+          setDraft({ name: asset.name, type: asset.type });
+          setErrors({});
+        }
+        setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t.editNamed(asset.name)}>
+          <Pencil />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={submit} noValidate className="space-y-6">
+          <DialogHeader>
+            <DialogTitle>{t.edit}</DialogTitle>
+            <DialogDescription>{t.editHint}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4">
+            <AssetFields
+              draft={draft}
+              onChange={setDraft}
+              errors={errors}
+              idPrefix={`edit-${asset.id}`}
+            />
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">{common.cancel}</Button>
+            </DialogClose>
+            <Button type="submit" disabled={update.isPending}>
+              {common.save}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteAssetButton({ asset }: { asset: PortfolioAsset }) {
+  const remove = useDeleteAsset();
+  const t = useMessages(messages);
+  const common = useMessages(budgetMessages);
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t.deleteNamed(asset.name)}>
+          <Trash2 />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t.deleteTitle(asset.name)}</AlertDialogTitle>
+          <AlertDialogDescription>{t.deleteBody(asset.values.length)}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() =>
+              remove.mutate(asset.id, {
+                onSuccess: () => toast.success(t.deleted(asset.name)),
+                onError: () => toast.error(t.deleteFailed),
+              })
+            }
+          >
+            {t.delete}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

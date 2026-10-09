@@ -5,8 +5,8 @@ import { handle } from "hono/vercel";
 import { createApp } from "../server/app.js";
 import { authenticateWith, authOrigins, createAuth } from "../server/auth.js";
 import { getDatabase } from "../server/db/client.js";
-import { fetchHousePriceIndex } from "../server/integrations/ssb.js";
-import { vegvesenLookup } from "../server/integrations/vegvesen.js";
+import { fetchHousePriceIndex } from "../server/modules/budget/integrations/ssb.js";
+import { vegvesenLookup } from "../server/modules/budget/integrations/vegvesen.js";
 
 /**
  * The one Vercel Function behind /api. vercel.json rewrites every /api/* path here and

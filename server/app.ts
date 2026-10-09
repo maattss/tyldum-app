@@ -1,34 +1,10 @@
-import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
-import type { z } from "zod";
-import {
-  assetInput,
-  cashFlowInput,
-  estimatorInput,
-  monthValuesInput,
-  type ValidationErrorBody,
-  vehicleInput,
-} from "../src/lib/api/contract.js";
-import { isRealMonth, type YearMonth } from "../src/lib/domain/year-month.js";
 import type { Database } from "./db/database.js";
-import type { IndexRow } from "./integrations/ssb.js";
-import { normaliseRegistration, type VehicleLookup } from "./integrations/vegvesen.js";
-import {
-  createAsset,
-  deleteAsset,
-  listPortfolio,
-  saveMonthValues,
-  updateAsset,
-} from "./repositories/assets.js";
-import {
-  clearEstimator,
-  detailsFor,
-  indexSeriesFor,
-  saveHousePriceIndex,
-  saveVehicle,
-  setEstimator,
-} from "./repositories/estimators.js";
-import { listFinances, saveFinance } from "./repositories/finances.js";
+import type { AppEnv } from "./http.js";
+import type { IndexRow } from "./modules/budget/integrations/ssb.js";
+import type { VehicleLookup } from "./modules/budget/integrations/vegvesen.js";
+import { saveHousePriceIndex } from "./modules/budget/repositories/estimators.js";
+import { budgetRoutes } from "./modules/budget/routes.js";
 
 /**
  * Resolve the signed-in user's id from a request, or null if there is none.
@@ -51,41 +27,6 @@ type Dependencies = {
   cronSecret: string | null;
 };
 
-type Env = { Variables: { userId: string } };
-
-/**
- * Validate a JSON body, answering 422 with per-field messages when it does not fit.
- */
-const json = <Schema extends z.ZodType>(schema: Schema) =>
-  zValidator("json", schema, (result, c) => {
-    // `"error" in result` rather than `!result.success`: Vercel type-checks this file
-    // without strictNullChecks, where the discriminated union does not narrow.
-    if ("error" in result && result.error) {
-      const fields: Record<string, string[]> = {};
-
-      for (const issue of result.error.issues) {
-        const path = issue.path.join(".") || "_";
-        (fields[path] ??= []).push(issue.message);
-      }
-
-      return c.json({ error: "invalid", fields } satisfies ValidationErrorBody, 422);
-    }
-  });
-
-/** A year and month from the path, or null if they do not name a real month. */
-function monthFrom(params: { year: string; month: string }): YearMonth | null {
-  const at = { year: Number(params.year), month: Number(params.month) };
-
-  return isRealMonth(at) ? at : null;
-}
-
-/** A positive integer id from the path, or null. */
-function idFrom(param: string): number | null {
-  const id = Number(param);
-
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
 /**
  * The whole API as one Hono app, served by the single function in api/index.ts.
  *
@@ -104,7 +45,7 @@ export function createApp({
   cronSecret,
 }: Dependencies) {
   return (
-    new Hono<Env>()
+    new Hono<AppEnv>()
       .basePath("/api")
 
       // Signing in happens here, so these are the only routes without a session check.
@@ -136,138 +77,7 @@ export function createApp({
         await next();
       })
 
-      .get("/finances", async (c) => {
-        return c.json({ finances: await listFinances(database(), c.get("userId")) });
-      })
-
-      .put("/finances/:year/:month", json(cashFlowInput), async (c) => {
-        const at = monthFrom(c.req.param());
-
-        if (at === null) {
-          return c.json({ error: "not_found" }, 404);
-        }
-
-        const finance = await saveFinance(database(), c.get("userId"), at, c.req.valid("json"));
-
-        return c.json({ finance });
-      })
-
-      // Assets with their history, estimate settings and vehicle details, plus the index
-      // series those estimates need: everything the pages compute values from.
-      .get("/assets", async (c) => {
-        const db = database();
-        const portfolio = await listPortfolio(db, c.get("userId"));
-        const { estimators, vehicles } = await detailsFor(
-          db,
-          portfolio.map((asset) => asset.id),
-        );
-
-        return c.json({
-          assets: portfolio.map((asset) => ({
-            ...asset,
-            estimator: estimators.get(asset.id) ?? null,
-            vehicle: vehicles.get(asset.id) ?? null,
-          })),
-          indexes: await indexSeriesFor(db, estimators.values()),
-        });
-      })
-
-      .put("/assets/:id/estimator", json(estimatorInput), async (c) => {
-        const id = idFrom(c.req.param("id"));
-        const result =
-          id === null
-            ? "not_found"
-            : await setEstimator(database(), c.get("userId"), id, c.req.valid("json"));
-
-        return result === "saved"
-          ? c.body(null, 204)
-          : result === "wrong_type"
-            ? c.json({ error: "wrong_type" }, 422)
-            : c.json({ error: "not_found" }, 404);
-      })
-
-      .delete("/assets/:id/estimator", async (c) => {
-        const id = idFrom(c.req.param("id"));
-        const cleared = id !== null && (await clearEstimator(database(), c.get("userId"), id));
-
-        return cleared ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
-      })
-
-      // Look a car up in Statens vegvesen's register by registration and remember it.
-      .post("/assets/:id/vehicle", json(vehicleInput), async (c) => {
-        const id = idFrom(c.req.param("id"));
-        const registration = normaliseRegistration(c.req.valid("json").registration);
-
-        if (id === null) {
-          return c.json({ error: "not_found" }, 404);
-        }
-
-        if (registration === null) {
-          return c.json(
-            {
-              error: "invalid",
-              fields: { registration: ["That is not a Norwegian registration number."] },
-            } satisfies ValidationErrorBody,
-            422,
-          );
-        }
-
-        if (lookupVehicle === null) {
-          return c.json({ error: "lookup_unavailable" }, 503);
-        }
-
-        const result = await lookupVehicle(registration);
-
-        if (!result.found) {
-          return c.json({ error: "vehicle_not_found" }, 404);
-        }
-
-        const saved = await saveVehicle(database(), c.get("userId"), id, result.vehicle);
-
-        return saved === "saved"
-          ? c.json({ vehicle: result.vehicle })
-          : saved === "wrong_type"
-            ? c.json({ error: "wrong_type" }, 422)
-            : c.json({ error: "not_found" }, 404);
-      })
-
-      .post("/assets", json(assetInput), async (c) => {
-        const asset = await createAsset(database(), c.get("userId"), c.req.valid("json"));
-
-        return c.json({ asset }, 201);
-      })
-
-      .patch("/assets/:id", json(assetInput), async (c) => {
-        const id = idFrom(c.req.param("id"));
-        const updated =
-          id !== null && (await updateAsset(database(), c.get("userId"), id, c.req.valid("json")));
-
-        return updated ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
-      })
-
-      .delete("/assets/:id", async (c) => {
-        const id = idFrom(c.req.param("id"));
-        const deleted = id !== null && (await deleteAsset(database(), c.get("userId"), id));
-
-        return deleted ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
-      })
-
-      .put("/asset-values/:year/:month", json(monthValuesInput), async (c) => {
-        const at = monthFrom(c.req.param());
-
-        if (at === null) {
-          return c.json({ error: "not_found" }, 404);
-        }
-
-        const result = await saveMonthValues(
-          database(),
-          c.get("userId"),
-          at,
-          c.req.valid("json").values,
-        );
-
-        return result === "saved" ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
-      })
+      .route("/budget", budgetRoutes({ database, lookupVehicle }))
   );
 }
 

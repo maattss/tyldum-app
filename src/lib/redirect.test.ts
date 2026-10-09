@@ -7,8 +7,8 @@ describe("safeRedirect", () => {
   });
 
   test("falls back to the dashboard when there is nothing", () => {
-    expect(safeRedirect(null)).toBe("/dashboard");
-    expect(safeRedirect("")).toBe("/dashboard");
+    expect(safeRedirect(null)).toBe("/");
+    expect(safeRedirect("")).toBe("/");
   });
 
   test("refuses anything that leaves the site", () => {
@@ -19,7 +19,7 @@ describe("safeRedirect", () => {
       "javascript:alert(1)",
       "evil.example",
     ]) {
-      expect(safeRedirect(value), value).toBe("/dashboard");
+      expect(safeRedirect(value), value).toBe("/");
     }
   });
 });

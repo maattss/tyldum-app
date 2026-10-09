@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test";
-import { kr } from "../../src/lib/domain/money.js";
+import { kr } from "../../src/modules/budget/domain/money.js";
 import { createAuth } from "../auth.js";
 import type { Database } from "../db/database.js";
-import { createAsset, listPortfolio, saveMonthValues } from "../repositories/assets.js";
-import { listFinances, saveFinance } from "../repositories/finances.js";
+import {
+  createAsset,
+  listPortfolio,
+  saveMonthValues,
+} from "../modules/budget/repositories/assets.js";
+import { listFinances, saveFinance } from "../modules/budget/repositories/finances.js";
 import { createTestDatabase } from "../test/database.js";
 import { claimData, orphanedUserIds } from "./claim.js";
 
@@ -16,8 +20,8 @@ beforeEach(async () => {
   const { user } = await createAuth({
     database: db,
     secret: "test-secret-that-is-at-least-32-characters-long",
-    baseURL: "http://localhost:5199",
-    trustedOrigins: ["http://localhost:5199"],
+    baseURL: "http://localhost:5299",
+    trustedOrigins: ["http://localhost:5299"],
     allowSignUp: true,
   }).api.signUpEmail({
     body: { name: "Owner", email: "owner@saldo.test", password: "a-long-test-password" },

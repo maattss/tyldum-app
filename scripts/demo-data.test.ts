@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { assetInput, cashFlowInput } from "../src/lib/api/contract.js";
+import { assetInput, cashFlowInput } from "../src/modules/budget/contract.js";
 import { demoData } from "./demo-data.ts";
 
 describe("demoData", () => {

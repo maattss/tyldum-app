@@ -1,6 +1,6 @@
 import { getDatabase } from "../server/db/client.js";
-import { fetchHousePriceIndex } from "../server/integrations/ssb.js";
-import { saveHousePriceIndex } from "../server/repositories/estimators.js";
+import { fetchHousePriceIndex } from "../server/modules/budget/integrations/ssb.js";
+import { saveHousePriceIndex } from "../server/modules/budget/repositories/estimators.js";
 
 /**
  * Load SSB's house price index now, rather than waiting for the daily cron:

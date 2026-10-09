@@ -9,19 +9,6 @@
       "schedule": "0 5 * * *"
     }
   ],
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "saldo-web-two.vercel.app"
-        }
-      ],
-      "destination": "https://saldo-budget.vercel.app/:path*",
-      "permanent": true
-    }
-  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

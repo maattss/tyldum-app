@@ -9,7 +9,7 @@ for (const file of [".env.local", ".env.e2e"]) {
   }
 }
 
-const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:5199";
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:5299";
 
 export default defineConfig({
   testDir: "e2e",
@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: "vercel dev --listen 5199 --yes",
+        command: "vercel dev --listen 5299 --yes",
         url: baseURL,
         reuseExistingServer: true,
         timeout: 120_000,

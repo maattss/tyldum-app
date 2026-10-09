@@ -1,0 +1,263 @@
+import { useEffect } from "react";
+import { Link, useLocation, useParams } from "react-router";
+import { AssetIcon } from "@/modules/budget/components/asset-icon";
+import { EstimateCard } from "@/modules/budget/components/estimate-card";
+import { Sparkline } from "@/modules/budget/components/sparkline";
+import { StatTile } from "@/modules/budget/components/stat-tile";
+import { TrendChart } from "@/modules/budget/components/trend-chart";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { type AssetWithDetails, useAssets } from "@/modules/budget/queries";
+import { assetType } from "@/modules/budget/domain/asset-type";
+import { chronological, historyRows, isGoodChange } from "@/modules/budget/domain/history";
+import { formatKr } from "@/modules/budget/domain/money";
+import type { Portfolio } from "@/modules/budget/domain/portfolio";
+import { currentYearMonth, monthLabel } from "@/modules/budget/domain/year-month";
+import { budgetMessages, tickMonthFormat } from "@/modules/budget/messages";
+import { useLocale, useMessages } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { NotFoundPage } from "@/pages/not-found";
+
+const en = {
+  loadFailed: "Could not load this asset. Try reloading.",
+  countsAgainst: "Counts against net worth",
+  valueNow: "Value now",
+  estimatedSince: (month: string) => `estimated since ${month}`,
+  latestValue: "Latest value",
+  vsPrevious: "vs previous recorded month",
+  monthsRecorded: "Months recorded",
+  latest: (month: string) => `Latest ${month}`,
+  trend: "Trend",
+  valueHistory: "Value history",
+  valueHistoryHint: "Every month you have recorded a value for this asset.",
+  noValues: "No values recorded yet.",
+  enterOne: "Enter one for this month.",
+  historyDescription: (name: string) => `${name} value history`,
+  recordedValues: "Recorded values",
+  month: "Month",
+  value: "Value",
+  change: "Change",
+};
+
+const no: typeof en = {
+  loadFailed: "Kunne ikke hente denne eiendelen. Prøv å laste inn siden på nytt.",
+  countsAgainst: "Trekker fra formuen",
+  valueNow: "Verdi nå",
+  estimatedSince: (month: string) => `estimert siden ${month.toLowerCase()}`,
+  latestValue: "Siste verdi",
+  vsPrevious: "mot forrige registrerte måned",
+  monthsRecorded: "Måneder registrert",
+  latest: (month: string) => `Sist ${month.toLowerCase()}`,
+  trend: "Trend",
+  valueHistory: "Verdihistorikk",
+  valueHistoryHint: "Hver måned du har registrert en verdi for denne eiendelen.",
+  noValues: "Ingen verdier registrert ennå.",
+  enterOne: "Fyll inn en for denne måneden.",
+  historyDescription: (name: string) => `Verdihistorikk for ${name}`,
+  recordedValues: "Registrerte verdier",
+  month: "Måned",
+  value: "Verdi",
+  change: "Endring",
+};
+
+const messages = { en, no };
+
+export function AssetPage() {
+  const { id } = useParams();
+  const assets = useAssets();
+  const t = useMessages(messages);
+
+  if (assets.isPending) {
+    return <Skeleton className="h-96 max-w-4xl" />;
+  }
+
+  if (assets.isError) {
+    return <p className="text-destructive text-sm">{t.loadFailed}</p>;
+  }
+
+  // The list is already cached from the assets page, so this needs no request of its own.
+  // An id that is not one of the user's assets is simply not found, like any bad URL.
+  const asset = assets.data.assets.find((candidate) => String(candidate.id) === id);
+
+  return asset === undefined ? (
+    <NotFoundPage />
+  ) : (
+    <AssetDetail asset={asset} portfolio={assets.data.portfolio} />
+  );
+}
+
+function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio: Portfolio }) {
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+  const common = useMessages(budgetMessages);
+  const shortMonth = tickMonthFormat(locale, true);
+  const { label, isLiability, seriesSlot } = assetType(asset.type);
+  const color = `var(--viz-${seriesSlot})`;
+  const values = chronological(asset.values);
+  const rows = historyRows(asset.values);
+  const latest = rows[0];
+  const now = portfolio.valuationOf(asset, currentYearMonth());
+  const { hash } = useLocation();
+
+  // React Router does not scroll to #fragments, so links to #estimate would land at the top.
+  useEffect(() => {
+    if (hash) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [hash]);
+
+  return (
+    <div className="max-w-4xl">
+      <Breadcrumb className="mb-4">
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link to="/budget/assets">{common.assets}</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>{asset.name}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <div className="flex items-start gap-4">
+        <AssetIcon type={asset.type} size="lg" />
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-semibold tracking-tight">{asset.name}</h1>
+          <p className="text-muted-foreground text-sm">
+            {label[locale]}
+            {isLiability && (
+              <>
+                {" · "}
+                <span className="text-bad">{t.countsAgainst}</span>
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        {now.source === "estimated" && latest ? (
+          <StatTile
+            label={t.valueNow}
+            ore={now.ore}
+            delta={now.ore - latest.ore}
+            deltaLabel={t.estimatedSince(monthLabel(latest, locale))}
+            upIsGood={!isLiability}
+          />
+        ) : (
+          <StatTile
+            label={t.latestValue}
+            ore={latest?.ore ?? 0}
+            delta={latest?.change ?? null}
+            deltaLabel={t.vsPrevious}
+            upIsGood={!isLiability}
+          />
+        )}
+        <div className="bg-card rounded-xl border p-4">
+          <div className="text-muted-foreground text-sm">{t.monthsRecorded}</div>
+          <div className="mt-1 text-2xl font-semibold">{values.length}</div>
+          {latest && (
+            <div className="text-muted-foreground mt-1.5 text-sm">
+              {t.latest(monthLabel(latest, locale))}
+            </div>
+          )}
+        </div>
+        <div className="bg-card rounded-xl border p-4">
+          <div className="text-muted-foreground text-sm">{t.trend}</div>
+          <div className="mt-2">
+            <Sparkline values={values.map((value) => value.ore)} color={color} />
+          </div>
+        </div>
+      </div>
+
+      <EstimateCard asset={asset} portfolio={portfolio} />
+
+      <section className="bg-card mt-6 rounded-xl border p-5">
+        <h2 className="font-medium">{t.valueHistory}</h2>
+        <p className="text-muted-foreground text-sm">{t.valueHistoryHint}</p>
+        {values.length === 0 ? (
+          <p className="mt-4 text-sm">
+            {t.noValues}{" "}
+            <Link to="/budget/month" className="underline underline-offset-4">
+              {t.enterOne}
+            </Link>
+          </p>
+        ) : (
+          <div className="mt-4">
+            <TrendChart
+              name={asset.name}
+              description={t.historyDescription(asset.name)}
+              color={color}
+              points={values.map((value) => ({
+                label: shortMonth.format(Date.UTC(value.year, value.month - 1, 1)),
+                ore: value.ore,
+              }))}
+            />
+          </div>
+        )}
+      </section>
+
+      {rows.length > 0 && (
+        <section className="bg-card mt-6 rounded-xl border p-5">
+          <h2 className="mb-3 font-medium">{t.recordedValues}</h2>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t.month}</TableHead>
+                <TableHead className="text-right">{t.value}</TableHead>
+                <TableHead className="text-right">{t.change}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => {
+                const good = isGoodChange(row.change, isLiability);
+
+                return (
+                  <TableRow key={`${row.year}-${row.month}`}>
+                    <TableCell className="font-medium">
+                      <Link
+                        to={`/budget/month?year=${row.year}&month=${row.month}`}
+                        className="hover:underline"
+                      >
+                        {monthLabel(row, locale)}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{formatKr(row.ore)}</TableCell>
+                    <TableCell
+                      className={cn(
+                        "text-right tabular-nums",
+                        good === null ? "text-muted-foreground" : good ? "text-good" : "text-bad",
+                      )}
+                    >
+                      {row.change === null
+                        ? "—"
+                        : `${row.change > 0 ? "+" : row.change < 0 ? "−" : ""}${formatKr(Math.abs(row.change))}`}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </section>
+      )}
+    </div>
+  );
+}

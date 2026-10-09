@@ -1,12 +1,6 @@
-import {
-  CalendarDays,
-  ChevronsUpDown,
-  LayoutDashboard,
-  LogOut,
-  UserRound,
-  Wallet,
-} from "lucide-react";
+import { ChevronsUpDown, Home, LogOut, UserRound } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router";
+import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
   DropdownMenu,
@@ -22,29 +16,29 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { signOut } from "@/lib/auth-client";
-
-const NAVIGATION = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/month", label: "Month", icon: CalendarDays },
-  { to: "/assets", label: "Assets", icon: Wallet },
-] as const;
+import { useLocale, useMessages } from "@/lib/i18n/context";
+import { shellMessages } from "@/lib/i18n/shell";
+import { isCurrent, modules } from "@/modules";
 
 export function AppSidebar({ user }: { user: { name: string; email: string } }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { locale } = useLocale();
+  const t = useMessages(shellMessages);
 
   return (
     <Sidebar>
       <SidebarHeader>
-        <NavLink to="/dashboard" className="flex items-center gap-2 px-2 py-1.5">
+        <NavLink to="/" className="flex items-center gap-2 px-2 py-1.5">
           <img src="/favicon.svg" alt="" className="size-6" />
-          <span className="text-base font-semibold">Saldo</span>
+          <span className="text-base font-semibold">{t.appName}</span>
         </NavLink>
       </SidebarHeader>
 
@@ -52,20 +46,41 @@ export function AppSidebar({ user }: { user: { name: string; email: string } }) 
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAVIGATION.map(({ to, label, icon: Icon }) => (
-                <SidebarMenuItem key={to}>
-                  {/* Prefix match, so /assets/12 still highlights Assets. */}
-                  <SidebarMenuButton asChild isActive={pathname.startsWith(to)}>
-                    <NavLink to={to}>
-                      <Icon />
-                      <span>{label}</span>
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={pathname === "/"}>
+                  <NavLink to="/">
+                    <Home />
+                    <span>{t.home}</span>
+                  </NavLink>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {modules.map((module) => (
+          <SidebarGroup key={module.id}>
+            <SidebarGroupLabel>{module.name[locale]}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {module.nav.map(({ path, label, icon: Icon }) => {
+                  const to = module.path + path;
+
+                  return (
+                    <SidebarMenuItem key={to}>
+                      <SidebarMenuButton asChild isActive={isCurrent(pathname, to, path === "")}>
+                        <NavLink to={to} end={path === ""}>
+                          <Icon />
+                          <span>{label[locale]}</span>
+                        </NavLink>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
 
       <SidebarFooter>
@@ -88,7 +103,7 @@ export function AppSidebar({ user }: { user: { name: string; email: string } }) 
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => navigate("/account")}>
                 <UserRound />
-                Account
+                {t.account}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={async () => {
@@ -97,10 +112,11 @@ export function AppSidebar({ user }: { user: { name: string; email: string } }) 
                 }}
               >
                 <LogOut />
-                Sign out
+                {t.signOut}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <LanguageToggle />
           <ThemeToggle />
         </div>
       </SidebarFooter>

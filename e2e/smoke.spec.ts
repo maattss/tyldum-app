@@ -2,14 +2,14 @@ import { expect, test } from "@playwright/test";
 
 test.describe("signed out", () => {
   test("pages send you to sign-in and come back afterwards", async ({ page }) => {
-    await page.goto("/assets");
+    await page.goto("/budget/assets");
 
     await expect(page).toHaveURL(/\/sign-in\?redirect=%2Fassets/);
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   });
 
   test("the API refuses to answer", async ({ request }) => {
-    const response = await request.get("/api/assets");
+    const response = await request.get("/api/budget/assets");
 
     expect(response.status()).toBe(401);
   });
@@ -33,7 +33,7 @@ test.describe("signed in", () => {
     const name = `E2E konto ${Date.now()}`;
 
     // Back to /assets after signing in, which is also part of what is being tested.
-    await page.goto("/assets");
+    await page.goto("/budget/assets");
     await page.getByLabel("Email").fill(email!);
     await page.getByLabel("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -45,7 +45,7 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "Add" }).click();
     await expect(page.getByRole("link", { name })).toBeVisible();
 
-    await page.goto("/month");
+    await page.goto("/budget/month");
     const field = page.getByLabel(`Value of ${name} this month`);
     await field.fill("12345");
     // Grouped while typing, without losing the number.
@@ -53,11 +53,11 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "Save values" }).click();
     await expect(page.getByText("Values saved")).toBeVisible();
 
-    await page.goto("/dashboard");
+    await page.goto("/budget");
     const row = page.getByRole("link", { name }).locator("xpath=ancestor::div[2]");
     await expect(row).toContainText("12 345 kr");
 
-    await page.goto("/assets");
+    await page.goto("/budget/assets");
     await page.getByRole("button", { name: `Delete ${name}` }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
     await expect(page.getByRole("link", { name })).toHaveCount(0);

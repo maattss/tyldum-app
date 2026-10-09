@@ -17,25 +17,119 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient, useSession } from "@/lib/auth-client";
+import {
+  intlLocale,
+  LANGUAGE_NAMES,
+  type Locale,
+  LOCALES,
+  useLocale,
+  useMessages,
+} from "@/lib/i18n/context";
+import { shellMessages } from "@/lib/i18n/shell";
+import { type Theme, useTheme } from "@/lib/theme/context";
 
 const passkeysKey = ["passkeys"] as const;
 
 /** Must match minPasswordLength in server/auth.ts. */
 const MIN_PASSWORD_LENGTH = 12;
 
+const THEMES: readonly Theme[] = ["light", "dark", "system"];
+
+const en = {
+  preferences: "Preferences",
+  preferencesHint: "How Tyldum OS looks on this device.",
+  passkeys: "Passkeys",
+  passkeysHint: "Sign in with Face ID, Touch ID or a security key instead of your password.",
+  addPasskey: "Add a passkey",
+  passkeyAdded: "Passkey added",
+  passkeyNotAdded: "The passkey was not added.",
+  passkeyRemoved: "Passkey removed",
+  removeFailed: "Could not remove it. Try again.",
+  loadFailed: "Could not load your passkeys.",
+  noPasskeys: "No passkeys yet.",
+  passkey: "Passkey",
+  added: (date: string) => `Added ${date}`,
+  removeNamed: (name: string) => `Remove ${name}`,
+  removeTitle: "Remove this passkey?",
+  removeBody: "That device can no longer sign in without your password.",
+  cancel: "Cancel",
+  remove: "Remove",
+  password: "Password",
+  currentPassword: "Current password",
+  newPassword: "New password",
+  repeatPassword: "Repeat new password",
+  tooShort: (min: number) => `Use at least ${min} characters.`,
+  mismatch: "The new passwords do not match.",
+  wrongCurrent: "Your current password is not right.",
+  passwordChanged: "Password changed. Other devices have been signed out.",
+  changePassword: "Change password",
+  otherDevices: "Other devices",
+  otherDevicesHint: "Sign out every other browser and device that is signed in as you.",
+  signOutOthers: "Sign out other devices",
+  signedOutOthers: "Signed out everywhere else",
+  signOutOthersFailed: "Could not sign out other devices. Try again.",
+};
+
+const no: typeof en = {
+  preferences: "Innstillinger",
+  preferencesHint: "Hvordan Tyldum OS ser ut på denne enheten.",
+  passkeys: "Passnøkler",
+  passkeysHint: "Logg inn med Face ID, Touch ID eller en sikkerhetsnøkkel i stedet for passord.",
+  addPasskey: "Legg til passnøkkel",
+  passkeyAdded: "Passnøkkel lagt til",
+  passkeyNotAdded: "Passnøkkelen ble ikke lagt til.",
+  passkeyRemoved: "Passnøkkel fjernet",
+  removeFailed: "Kunne ikke fjerne den. Prøv igjen.",
+  loadFailed: "Kunne ikke hente passnøklene dine.",
+  noPasskeys: "Ingen passnøkler ennå.",
+  passkey: "Passnøkkel",
+  added: (date: string) => `Lagt til ${date}`,
+  removeNamed: (name: string) => `Fjern ${name}`,
+  removeTitle: "Fjerne denne passnøkkelen?",
+  removeBody: "Den enheten kan ikke lenger logge inn uten passordet ditt.",
+  cancel: "Avbryt",
+  remove: "Fjern",
+  password: "Passord",
+  currentPassword: "Nåværende passord",
+  newPassword: "Nytt passord",
+  repeatPassword: "Gjenta nytt passord",
+  tooShort: (min: number) => `Bruk minst ${min} tegn.`,
+  mismatch: "De nye passordene er ikke like.",
+  wrongCurrent: "Det nåværende passordet er feil.",
+  passwordChanged: "Passordet er endret. Andre enheter er logget ut.",
+  changePassword: "Endre passord",
+  otherDevices: "Andre enheter",
+  otherDevicesHint: "Logg ut alle andre nettlesere og enheter som er logget inn som deg.",
+  signOutOthers: "Logg ut andre enheter",
+  signedOutOthers: "Logget ut alle andre steder",
+  signOutOthersFailed: "Kunne ikke logge ut andre enheter. Prøv igjen.",
+};
+
+const messages = { en, no };
+
 export function AccountPage() {
   const { data: session } = useSession();
+  const shell = useMessages(shellMessages);
 
   return (
     <div className="max-w-2xl space-y-6">
-      <PageHeader title="Account" />
+      <PageHeader title={shell.account} />
 
       <section className="bg-card rounded-xl border p-5">
         <h2 className="font-medium">{session?.user.name}</h2>
         <p className="text-muted-foreground text-sm">{session?.user.email}</p>
       </section>
+
+      <Preferences />
 
       <Passkeys />
       <ChangePassword />
@@ -44,8 +138,57 @@ export function AccountPage() {
   );
 }
 
+/** Language and theme. Phones have no sidebar, so this is where they get changed. */
+function Preferences() {
+  const { locale, setLocale } = useLocale();
+  const { theme, setTheme } = useTheme();
+  const t = useMessages(messages);
+  const shell = useMessages(shellMessages);
+
+  return (
+    <section className="bg-card rounded-xl border p-5">
+      <h2 className="font-medium">{t.preferences}</h2>
+      <p className="text-muted-foreground text-sm">{t.preferencesHint}</p>
+      <div className="mt-4 grid max-w-sm gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="language">{shell.language}</Label>
+          <Select value={locale} onValueChange={(value) => setLocale(value as Locale)}>
+            <SelectTrigger id="language" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LOCALES.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {LANGUAGE_NAMES[value]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="theme">{shell.theme}</Label>
+          <Select value={theme} onValueChange={(value) => setTheme(value as Theme)}>
+            <SelectTrigger id="theme" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {THEMES.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {shell.themes[value]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Passkeys() {
   const client = useQueryClient();
+  const { locale } = useLocale();
+  const t = useMessages(messages);
   const passkeys = useQuery({
     queryKey: passkeysKey,
     queryFn: async () => {
@@ -69,10 +212,10 @@ function Passkeys() {
       }
     },
     onSuccess: () => {
-      toast.success("Passkey added");
+      toast.success(t.passkeyAdded);
       void client.invalidateQueries({ queryKey: passkeysKey });
     },
-    onError: () => toast.error("The passkey was not added."),
+    onError: () => toast.error(t.passkeyNotAdded),
   });
 
   const remove = useMutation({
@@ -84,24 +227,22 @@ function Passkeys() {
       }
     },
     onSuccess: () => {
-      toast.success("Passkey removed");
+      toast.success(t.passkeyRemoved);
       void client.invalidateQueries({ queryKey: passkeysKey });
     },
-    onError: () => toast.error("Could not remove it. Try again."),
+    onError: () => toast.error(t.removeFailed),
   });
 
   return (
     <section className="bg-card rounded-xl border p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-medium">Passkeys</h2>
-          <p className="text-muted-foreground text-sm">
-            Sign in with Face ID, Touch ID or a security key instead of your password.
-          </p>
+          <h2 className="font-medium">{t.passkeys}</h2>
+          <p className="text-muted-foreground text-sm">{t.passkeysHint}</p>
         </div>
         <Button size="sm" onClick={() => add.mutate()} disabled={add.isPending}>
           <KeyRound />
-          Add a passkey
+          {t.addPasskey}
         </Button>
       </div>
 
@@ -109,18 +250,18 @@ function Passkeys() {
         {passkeys.isPending ? (
           <Skeleton className="h-10" />
         ) : passkeys.isError ? (
-          <p className="text-destructive text-sm">Could not load your passkeys.</p>
+          <p className="text-destructive text-sm">{t.loadFailed}</p>
         ) : passkeys.data.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No passkeys yet.</p>
+          <p className="text-muted-foreground text-sm">{t.noPasskeys}</p>
         ) : (
           <ul className="divide-y rounded-lg border">
             {passkeys.data.map((key) => (
               <li key={key.id} className="flex items-center gap-3 px-3 py-2">
                 <KeyRound className="text-muted-foreground size-4" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{key.name ?? "Passkey"}</div>
+                  <div className="truncate text-sm font-medium">{key.name ?? t.passkey}</div>
                   <div className="text-muted-foreground text-xs">
-                    Added {new Date(key.createdAt).toLocaleDateString("en-GB")}
+                    {t.added(new Date(key.createdAt).toLocaleDateString(intlLocale(locale)))}
                   </div>
                 </div>
                 <AlertDialog>
@@ -128,25 +269,23 @@ function Passkeys() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Remove ${key.name ?? "passkey"}`}
+                      aria-label={t.removeNamed(key.name ?? t.passkey.toLowerCase())}
                     >
                       <Trash2 />
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Remove this passkey?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        That device can no longer sign in without your password.
-                      </AlertDialogDescription>
+                      <AlertDialogTitle>{t.removeTitle}</AlertDialogTitle>
+                      <AlertDialogDescription>{t.removeBody}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
                       <AlertDialogAction
                         variant="destructive"
                         onClick={() => remove.mutate(key.id)}
                       >
-                        Remove
+                        {t.remove}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
@@ -166,17 +305,18 @@ function ChangePassword() {
   const [repeat, setRepeat] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const t = useMessages(messages);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
 
     if (next.length < MIN_PASSWORD_LENGTH) {
-      setError(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setError(t.tooShort(MIN_PASSWORD_LENGTH));
       return;
     }
 
     if (next !== repeat) {
-      setError("The new passwords do not match.");
+      setError(t.mismatch);
       return;
     }
 
@@ -191,27 +331,27 @@ function ChangePassword() {
     setBusy(false);
 
     if (error) {
-      setError("Your current password is not right.");
+      setError(t.wrongCurrent);
       return;
     }
 
     setCurrent("");
     setNext("");
     setRepeat("");
-    toast.success("Password changed. Other devices have been signed out.");
+    toast.success(t.passwordChanged);
   }
 
   return (
     <section className="bg-card rounded-xl border p-5">
-      <h2 className="font-medium">Password</h2>
+      <h2 className="font-medium">{t.password}</h2>
       <form onSubmit={submit} className="mt-4 max-w-sm space-y-4">
         {/* Lets password managers file the change under the right account. */}
         <input type="hidden" autoComplete="username" />
         {(
           [
-            ["current-password", "Current password", current, setCurrent, "current-password"],
-            ["new-password", "New password", next, setNext, "new-password"],
-            ["repeat-password", "Repeat new password", repeat, setRepeat, "new-password"],
+            ["current-password", t.currentPassword, current, setCurrent, "current-password"],
+            ["new-password", t.newPassword, next, setNext, "new-password"],
+            ["repeat-password", t.repeatPassword, repeat, setRepeat, "new-password"],
           ] as const
         ).map(([id, label, value, setValue, autoComplete]) => (
           <div key={id} className="space-y-2">
@@ -232,7 +372,7 @@ function ChangePassword() {
           </p>
         )}
         <Button type="submit" disabled={busy}>
-          Change password
+          {t.changePassword}
         </Button>
       </form>
     </section>
@@ -240,6 +380,7 @@ function ChangePassword() {
 }
 
 function OtherSessions() {
+  const t = useMessages(messages);
   const signOutOthers = useMutation({
     mutationFn: async () => {
       const { error } = await authClient.revokeOtherSessions();
@@ -248,23 +389,21 @@ function OtherSessions() {
         throw new Error(error.message);
       }
     },
-    onSuccess: () => toast.success("Signed out everywhere else"),
-    onError: () => toast.error("Could not sign out other devices. Try again."),
+    onSuccess: () => toast.success(t.signedOutOthers),
+    onError: () => toast.error(t.signOutOthersFailed),
   });
 
   return (
     <section className="bg-card rounded-xl border p-5">
-      <h2 className="font-medium">Other devices</h2>
-      <p className="text-muted-foreground text-sm">
-        Sign out every other browser and device that is signed in as you.
-      </p>
+      <h2 className="font-medium">{t.otherDevices}</h2>
+      <p className="text-muted-foreground text-sm">{t.otherDevicesHint}</p>
       <Button
         variant="outline"
         className="mt-4"
         onClick={() => signOutOthers.mutate()}
         disabled={signOutOthers.isPending}
       >
-        Sign out other devices
+        {t.signOutOthers}
       </Button>
     </section>
   );

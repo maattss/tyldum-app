@@ -1,10 +1,14 @@
 import { eq } from "drizzle-orm";
 import { parseArgs } from "node:util";
-import { currentYearMonth } from "../src/lib/domain/year-month.js";
+import { currentYearMonth } from "../src/modules/budget/domain/year-month.js";
 import { authUsers } from "../server/db/auth-schema.js";
 import { getDatabase } from "../server/db/client.js";
-import { createAsset, listPortfolio, saveMonthValues } from "../server/repositories/assets.js";
-import { listFinances, saveFinance } from "../server/repositories/finances.js";
+import {
+  createAsset,
+  listPortfolio,
+  saveMonthValues,
+} from "../server/modules/budget/repositories/assets.js";
+import { listFinances, saveFinance } from "../server/modules/budget/repositories/finances.js";
 import { demoData } from "./demo-data.ts";
 
 /**

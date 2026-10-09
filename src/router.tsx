@@ -1,11 +1,12 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter } from "react-router";
 import { AppLayout } from "@/components/app-layout";
+import { modules } from "@/modules";
 import { NotFoundPage } from "@/pages/not-found";
 import { SignInPage } from "@/pages/sign-in";
 
 /**
- * Pages load on demand, so the charting library is only downloaded once a page that
- * draws a chart is opened, not as part of the sign-in screen.
+ * The shell's own pages plus every module's routes, mounted under the module's path.
+ * Pages load on demand, so a module's code is only downloaded once it is opened.
  */
 export const router = createBrowserRouter([
   { path: "/sign-in", element: <SignInPage /> },
@@ -14,23 +15,11 @@ export const router = createBrowserRouter([
     // Shown while the first lazily loaded page arrives; the page's own skeletons take over.
     HydrateFallback: () => null,
     children: [
-      { index: true, element: <Navigate to="/dashboard" replace /> },
       {
-        path: "dashboard",
-        lazy: async () => ({ Component: (await import("@/pages/dashboard")).DashboardPage }),
+        index: true,
+        lazy: async () => ({ Component: (await import("@/pages/home")).HomePage }),
       },
-      {
-        path: "month",
-        lazy: async () => ({ Component: (await import("@/pages/month")).MonthPage }),
-      },
-      {
-        path: "assets",
-        lazy: async () => ({ Component: (await import("@/pages/assets")).AssetsPage }),
-      },
-      {
-        path: "assets/:id",
-        lazy: async () => ({ Component: (await import("@/pages/asset")).AssetPage }),
-      },
+      ...modules.map((module) => ({ path: module.path.slice(1), children: module.routes })),
       {
         path: "account",
         lazy: async () => ({ Component: (await import("@/pages/account")).AccountPage }),
