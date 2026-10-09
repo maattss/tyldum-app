@@ -1,3 +1,6 @@
+// Vercel type-checks this entry with its own settings, not tsconfig.server.json, so it
+// needs Node's types (for process.env) named explicitly.
+/// <reference types="node" />
 import { handle } from "hono/vercel";
 import { createApp } from "../server/app.js";
 import { authenticateWith, authOrigins, createAuth } from "../server/auth.js";
