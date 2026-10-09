@@ -20,12 +20,13 @@ import {
 import {
   SSB_HOUSING_TYPES,
   SSB_REGIONS,
+  seriesKey,
   type SsbHousingType,
   type SsbRegion,
 } from "@/lib/domain/estimate";
 import { formatKr } from "@/lib/domain/money";
 import type { Portfolio } from "@/lib/domain/portfolio";
-import { currentYearMonth, monthLabel } from "@/lib/domain/year-month";
+import { addMonths, currentYearMonth, monthLabel } from "@/lib/domain/year-month";
 
 /** The default yearly depreciation offered for a car. */
 const DEFAULT_CAR_RATE_PERCENT = 12;
@@ -81,6 +82,8 @@ export function EstimateCard({
         </p>
       )}
 
+      {asset.estimator && <EstimateStatus asset={asset} portfolio={portfolio} />}
+
       {asset.type === "property" ? (
         <HouseIndexSettings asset={asset} />
       ) : (
@@ -90,6 +93,42 @@ export function EstimateCard({
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * When an estimate has nothing to show yet, say why and when it will, rather than leaving
+ * the user to wonder whether it is working.
+ */
+function EstimateStatus({ asset, portfolio }: { asset: AssetWithDetails; portfolio: Portfolio }) {
+  const now = currentYearMonth();
+  const valuation = portfolio.valuationOf(asset, now);
+  const estimator = asset.estimator;
+
+  if (estimator === null || valuation.source === "estimated" || valuation.source === "none") {
+    return null;
+  }
+
+  if (estimator.kind === "depreciation") {
+    return (
+      <p className="text-muted-foreground text-sm">
+        Your value for {monthLabel(now)} is the starting point. Estimates begin in{" "}
+        {monthLabel(addMonths(now, 1))}.
+      </p>
+    );
+  }
+
+  const series = portfolio.indexes.get(seriesKey(estimator.region, estimator.housingType)) ?? [];
+  const published = series.at(-1);
+
+  return (
+    <p className="text-muted-foreground text-sm">
+      {published
+        ? `SSB has published figures up to Q${published.quarter} ${published.year}. `
+        : "SSB's figures for this region have not been loaded yet. "}
+      The estimate moves once SSB publishes a quarter after the one your latest value was recorded
+      in; SSB publishes a few weeks after each quarter ends.
+    </p>
   );
 }
 

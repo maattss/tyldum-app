@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { AssetIcon } from "@/components/asset-icon";
@@ -11,9 +11,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { MonthlyFinance } from "@/lib/api/contract";
 import { useAssets, useFinances, useSaveCashFlow, useSaveMonthValues } from "@/lib/api/queries";
 import { assetType } from "@/lib/domain/asset-type";
-import { formatKr, MINUS_SIGN, type Ore } from "@/lib/domain/money";
+import type { Valuation } from "@/lib/domain/estimate";
+import { formatKr, formatNumber, MINUS_SIGN, type Ore } from "@/lib/domain/money";
 import { toInputValue } from "@/lib/domain/money-input";
-import { Portfolio, type PortfolioAsset, recordedValueIn } from "@/lib/domain/portfolio";
+import { type Portfolio, type PortfolioAsset, recordedValueIn } from "@/lib/domain/portfolio";
 import {
   addMonths,
   currentYearMonth,
@@ -82,7 +83,10 @@ export function MonthPage() {
 
       <section className="mt-12">
         <h2 className="font-medium">Asset values</h2>
-        <p className="text-muted-foreground mb-4 text-sm">What each asset was worth this month.</p>
+        <p className="text-muted-foreground mb-4 text-sm">
+          What each asset was worth this month. A faded ≈ figure is what Saldo assumes if you leave
+          a field empty: your last value, or its automatic estimate. It is not saved.
+        </p>
         {assets.isPending ? (
           <Skeleton className="h-40" />
         ) : assets.isError ? (
@@ -99,6 +103,7 @@ export function MonthPage() {
             key={`${monthKey(at)}:${assets.data.assets.map((asset) => asset.id).join(",")}`}
             at={at}
             assets={assets.data.assets}
+            portfolio={assets.data.portfolio}
           />
         )}
       </section>
@@ -160,9 +165,15 @@ function CashFlowForm({ at, saved }: { at: YearMonth; saved: MonthlyFinance | un
   );
 }
 
-function AssetValuesForm({ at, assets }: { at: YearMonth; assets: PortfolioAsset[] }) {
-  const portfolio = useMemo(() => new Portfolio(assets), [assets]);
-
+function AssetValuesForm({
+  at,
+  assets,
+  portfolio,
+}: {
+  at: YearMonth;
+  assets: PortfolioAsset[];
+  portfolio: Portfolio;
+}) {
   // Prefilled with what was recorded for this month only, never a carried-forward value:
   // saving would write a figure the user never typed back as though they had.
   const [drafts, setDrafts] = useState<Record<number, string>>(() =>
@@ -235,6 +246,8 @@ function AssetValuesForm({ at, assets }: { at: YearMonth; assets: PortfolioAsset
                     onValueChange={(value) =>
                       setDrafts((current) => ({ ...current, [asset.id]: value }))
                     }
+                    // What Saldo assumes for an empty field, shown but never saved.
+                    placeholder={assumedPlaceholder(portfolio.valuationOf(asset, at))}
                     aria-label={`Value of ${asset.name} this month`}
                     aria-invalid={errors[asset.id] !== undefined}
                   />
@@ -263,6 +276,17 @@ function AssetValuesForm({ at, assets }: { at: YearMonth; assets: PortfolioAsset
       </div>
     </form>
   );
+}
+
+/**
+ * The figure Saldo uses for a month the user left empty: the last value carried forward,
+ * or an estimate. Shown faded in the empty field so the user can see it, but as a
+ * placeholder it is never submitted, so leaving the field empty still records nothing.
+ */
+function assumedPlaceholder(valuation: Valuation): string | undefined {
+  return valuation.source === "carried" || valuation.source === "estimated"
+    ? `≈ ${formatNumber(valuation.ore)}`
+    : undefined;
 }
 
 /** An amount, in the warning colour when negative. */
