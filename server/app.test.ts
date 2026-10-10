@@ -18,6 +18,7 @@ beforeAll(async () => {
     lookupVehicle: null,
     fetchHousePriceIndex: async () => [],
     cronSecret: null,
+    trainingModel: "unused/in-these-tests",
   });
 });
 

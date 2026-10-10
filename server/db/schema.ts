@@ -5,3 +5,4 @@
  * gathers them. Better Auth's tables stay apart in auth-schema.ts.
  */
 export * from "../modules/budget/schema.js";
+export * from "../modules/training/schema.js";
