@@ -43,8 +43,10 @@ commit `a691074` on `main`. **Next up: Phase 1, the training module.**
   connected to Production, Preview and Development. Each preview deployment gets its own
   Neon branch (reconnected 2026-10-10 with Deployments Configuration → Preview on), and
   `PRODUCTION_DATABASE_HOST` (Preview) lets a preview build prove it is not on production
-  before migrating. Development still gets production's database until a development
-  branch exists.
+  before migrating. Local development uses the Neon branch `development` (made from
+  `main` on 2026-10-10) through `DEVELOPMENT_DATABASE_URL`, set in Vercel's Development
+  environment only; `server/db/url.ts` prefers it and derives the direct host for
+  migrations.
 - **CI:** `.github/workflows/ci.yml` runs check, test and build on Node 24 for every push
   to `main` and every pull request. Vercel deploys regardless, so merge only when it is
   green.
@@ -78,6 +80,8 @@ commit `a691074` on `main`. **Next up: Phase 1, the training module.**
   migration run is a no-op.
 - **SSB publishes the house price index quarterly**, weeks after the quarter ends, so
   a home's estimate moves in quarterly steps and lags the market slightly.
+- **Neon's integration shares one `DATABASE_URL` across all three environments**, so a
+  Development-only database needs its own variable (`DEVELOPMENT_DATABASE_URL`).
 - **`vercel integration add` drops agent skills into the repo** (`.claude/`, `.agents/`,
   `skills-lock.json`). Delete them unless wanted.
 
@@ -90,9 +94,9 @@ commit `a691074` on `main`. **Next up: Phase 1, the training module.**
       values, estimators and car details, and SSB's index). Saldo had no cash-flow months.
 - [x] **Vegvesen key** copied from saldo-web to all environments.
 - [x] **Preview databases**: a Neon branch per preview deployment (2026-10-10).
-- [ ] **Development database**: a fixed Neon branch `development` (Open in Neon → Branches →
-      New branch, from `main`), its URL set as `DATABASE_URL` for Development only. The e2e test account `e2e@tyldum-os.test` (password in the gitignored
-      `.env.e2e`) currently lives in production; delete it or move it once the branch exists.
+- [x] **Development database**: Neon branch `development`, as `DEVELOPMENT_DATABASE_URL`
+      (2026-10-10). It was copied from `main`, so it holds a copy of the real data. The e2e test account `e2e@tyldum-os.test` (password in the gitignored
+      `.env.e2e`) is in both; delete it from production, where it is no longer needed.
 - [ ] **Retire the old apps** once Tyldum Space has everything (Mats decides when):
       saldo-web's deployment, train-smart's deployment, the Supabase project.
 - [x] **Clerk-era claim code** removed; `create-user.ts` only creates the account now.
