@@ -6,18 +6,18 @@ commit per phase, reviewed between phases.
 ## Status — 2026-10-10
 
 **Live:** https://tyldum.space (Mats signs in as `tyldum@live.no`). Phase 0 is
-commit `a691074` on `main`. **Phase 1 (training) is on `phase-1-training`, in review**;
-left: paid AI credits, then the train-smart import.
+commit `a691074` on `main`. **Phase 1 (training) is live too** (`f611f0f`); left: buy AI Gateway credits
+and switch the model back to Terra. **Next: Phase 2, golf.**
 
-| Phase                        | State     |
-| ---------------------------- | --------- |
-| 0. Foundation                | Done      |
-| 1. Training module (port)    | In review |
-| 2. Golf: library and faults  | Planned   |
-| 3. Golf: swing video tools   | Planned   |
-| 4. Golf: pose analysis       | Planned   |
-| 5. Golf: AI swing coach      | Planned   |
-| 6. Golf: practice and rounds | Planned   |
+| Phase                        | State   |
+| ---------------------------- | ------- |
+| 0. Foundation                | Done    |
+| 1. Training module (port)    | Done    |
+| 2. Golf: library and faults  | Planned |
+| 3. Golf: swing video tools   | Planned |
+| 4. Golf: pose analysis       | Planned |
+| 5. Golf: AI swing coach      | Planned |
+| 6. Golf: practice and rounds | Planned |
 
 ## Decisions
 
@@ -99,7 +99,8 @@ left: paid AI credits, then the train-smart import.
       (2026-10-10). It was copied from `main`, so it holds a copy of the real data. The e2e test account `e2e@tyldum-os.test` (password in the gitignored
       `.env.e2e`) is in both; delete it from production, where it is no longer needed.
 - [ ] **Retire the old apps** once Tyldum Space has everything (Mats decides when):
-      saldo-web's deployment, train-smart's deployment, the Supabase project.
+      saldo-web's deployment and train-smart's deployment. train-smart's Supabase project
+      (org "Train Smart") holds nothing worth keeping and can be deleted.
 - [x] **Clerk-era claim code** removed; `create-user.ts` only creates the account now.
 - [ ] **Norwegian copy review**: skim the translated budget screens, especially SSB's
       housing-type names ("Småhus", "Blokkleilighet").
@@ -158,12 +159,9 @@ logic plus about 3,000 of pages). Port behaviour, not code: React pages over Hon
       since AI Gateway's free tier refuses `openai/gpt-5.6-terra`. It is limited to five
       requests a minute and is often briefly unavailable; a program takes about 35 s. Buy
       AI Gateway credits, set a budget, and switch back to Terra.
-- [ ] **Data import** `npm run import:train-smart -- --email tyldum@live.no` (dry run;
-      `--apply` copies), written. It could not reach train-smart's Supabase project: its
-      pooler answers "tenant/user not found", which usually means the project is paused.
-      Restore it in Supabase, run the dry run, compare the counts, then `--apply` against
-      production.
-- [ ] Merge the pull request when CI is green.
+- [x] **No data import** (decided 2026-10-10): train-smart's data was only test data, so
+      training starts afresh here. The import script was removed unused.
+- [x] Merged as `f611f0f` and deployed.
 
 Not ported, on purpose: train-smart's own sign-in, registration and invite codes (Better
 Auth covers them), and its `/api/user`. Fixed on the way: program generation offered the
