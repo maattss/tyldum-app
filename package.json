@@ -18,8 +18,7 @@
     "e2e": "playwright test",
     "user:create": "dotenv -e .env.local -- tsx scripts/create-user.ts",
     "import:saldo": "dotenv -e .env.local -- tsx scripts/import-saldo.ts",
-    "index:refresh": "dotenv -e .env.local -- tsx scripts/refresh-house-price-index.ts",
-    "import:train-smart": "dotenv -e .env.local -- tsx scripts/import-train-smart.ts"
+    "index:refresh": "dotenv -e .env.local -- tsx scripts/refresh-house-price-index.ts"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.7",
@@ -55,7 +54,6 @@
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv-cli": "^11.0.0",
     "drizzle-kit": "^0.31.11",
-    "postgres": "^3.4.9",
     "shadcn": "^4.21.4",
     "tsx": "^4.23.15",
     "typescript": "~6.0.2",
