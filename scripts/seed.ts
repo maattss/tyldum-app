@@ -18,7 +18,7 @@ import { demoData } from "./demo-data.ts";
  *
  * Refuses to touch an account that already
  * has any data, so it can never mix invented numbers into real ones, whichever database
- * DATABASE_URL points at.
+ * database it is pointed at.
  */
 const { values } = parseArgs({ options: { email: { type: "string" } } });
 
