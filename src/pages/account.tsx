@@ -46,7 +46,7 @@ const THEMES: readonly Theme[] = ["light", "dark", "system"];
 
 const en = {
   preferences: "Preferences",
-  preferencesHint: "How Tyldum OS looks on this device.",
+  preferencesHint: "How Tyldum Space looks on this device.",
   passkeys: "Passkeys",
   passkeysHint: "Sign in with Face ID, Touch ID or a security key instead of your password.",
   addPasskey: "Add a passkey",
@@ -81,7 +81,7 @@ const en = {
 
 const no: typeof en = {
   preferences: "Innstillinger",
-  preferencesHint: "Hvordan Tyldum OS ser ut på denne enheten.",
+  preferencesHint: "Hvordan Tyldum Space ser ut på denne enheten.",
   passkeys: "Passnøkler",
   passkeysHint: "Logg inn med Face ID, Touch ID eller en sikkerhetsnøkkel i stedet for passord.",
   addPasskey: "Legg til passnøkkel",

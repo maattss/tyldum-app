@@ -9,6 +9,14 @@
       "schedule": "0 5 * * *"
     }
   ],
+  "redirects": [
+    {
+      "source": "/((?!api/cron/).*)",
+      "has": [{ "type": "host", "value": "tyldum-os.vercel.app" }],
+      "destination": "https://tyldum.space/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",

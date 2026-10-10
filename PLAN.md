@@ -1,28 +1,28 @@
-# Tyldum OS plan
+# Tyldum Space plan
 
 One personal app for budget, training and golf, built as modules on Saldo's stack. One
 commit per phase, reviewed between phases.
 
 ## Status — 2026-10-10
 
-**Live:** https://tyldum-os.vercel.app (Mats signs in as `tyldum@live.no`). Phase 0 is
+**Live:** https://tyldum.space (Mats signs in as `tyldum@live.no`). Phase 0 is
 commit `a691074` on `main`. **Next up: Phase 1, the training module.**
 
-| Phase                        | State       |
-| ---------------------------- | ----------- |
-| 0. Foundation                | In progress |
-| 1. Training module (port)    | Planned     |
-| 2. Golf: library and faults  | Planned     |
-| 3. Golf: swing video tools   | Planned     |
-| 4. Golf: pose analysis       | Planned     |
-| 5. Golf: AI swing coach      | Planned     |
-| 6. Golf: practice and rounds | Planned     |
+| Phase                        | State   |
+| ---------------------------- | ------- |
+| 0. Foundation                | Done    |
+| 1. Training module (port)    | Planned |
+| 2. Golf: library and faults  | Planned |
+| 3. Golf: swing video tools   | Planned |
+| 4. Golf: pose analysis       | Planned |
+| 5. Golf: AI swing coach      | Planned |
+| 6. Golf: practice and rounds | Planned |
 
 ## Decisions
 
 | Area      | Choice                                                                                                  |
 | --------- | ------------------------------------------------------------------------------------------------------- |
-| Base      | A clone of saldo-web with its history; Saldo keeps running untouched until Tyldum OS replaces it        |
+| Base      | A clone of saldo-web with its history; Saldo keeps running untouched until Tyldum Space replaces it     |
 | Stack     | Saldo's: Vite+ SPA, React Router, TanStack Query, shadcn/ui, Hono in one Vercel Function, Drizzle       |
 | Database  | A new Neon database (`tyldum-os`, free, `fra1`), not Saldo's and not Supabase                           |
 | Auth      | Better Auth, password and passkeys, no sign-up                                                          |
@@ -36,12 +36,14 @@ commit `a691074` on `main`. **Next up: Phase 1, the training module.**
 ## Infrastructure
 
 - **Vercel project** `tyldum-os` in team `maattss-projects` (Hobby), functions in `fra1`,
-  connected to `maattss/tyldum-os`. Production address `https://tyldum-os.vercel.app`.
+  connected to `maattss/tyldum-os`. Production address `https://tyldum.space` (bought
+  through Vercel, renews 2027-10-10); `tyldum-os.vercel.app` redirects there, except
+  `/api/cron/*`, and `www` redirects to the apex.
 - **Neon** `tyldum-os`, free plan, `fra1`, created through the Vercel Marketplace and
   connected to Production, Preview and Development, so local dev uses the production
   database until a development branch exists.
 - **Env:** `BETTER_AUTH_SECRET` (all environments, generated, never printed),
-  `BETTER_AUTH_URL=https://tyldum-os.vercel.app` and `CRON_SECRET` (Production).
+  `BETTER_AUTH_URL=https://tyldum.space` and `CRON_SECRET` (Production).
   `VEGVESEN_API_KEY` is not set yet, so the car lookup answers 503 until it is.
 
 ## Gotchas found so far
@@ -76,7 +78,8 @@ commit `a691074` on `main`. **Next up: Phase 1, the training module.**
 ## Open items
 
 - [x] **Mats's account** `tyldum@live.no` created (2026-10-10). Add a passkey on the
-      account page at https://tyldum-os.vercel.app if not done yet.
+      account page at https://tyldum.space (passkeys made on tyldum-os.vercel.app
+      stopped working with the move to the new domain).
 - [x] **Budget data from Saldo** copied with `npm run import:saldo` (2 assets, their
       values, estimators and car details, and SSB's index). Saldo had no cash-flow months.
 - [x] **Vegvesen key** copied from saldo-web to all environments.
@@ -84,7 +87,7 @@ commit `a691074` on `main`. **Next up: Phase 1, the training module.**
       production. Vercel → tyldum-os → Storage → tyldum-os → Connect Project → Advanced
       Options. The e2e test account `e2e@tyldum-os.test` (password in the gitignored
       `.env.e2e`) currently lives in production; delete it or move it once the branch exists.
-- [ ] **Retire the old apps** once Tyldum OS has everything (Mats decides when):
+- [ ] **Retire the old apps** once Tyldum Space has everything (Mats decides when):
       saldo-web's deployment, train-smart's deployment, the Supabase project.
 - [ ] **Clerk-era claim code** (`server/accounts/claim.ts`, used by `create-user.ts`) is
       Saldo history and can go.
@@ -100,7 +103,8 @@ commit `a691074` on `main`. **Next up: Phase 1, the training module.**
       `/api/budget`, pages under `/budget`.
 - [x] Module registry; home page with a card per module; sidebar grouped by module; phone
       tab bar and module sub-navigation.
-- [x] Renamed to Tyldum OS: titles, sign-in, passkey name, icon.
+- [x] Renamed to Tyldum OS: titles, sign-in, passkey name, icon. Later Tyldum Space, on
+      `tyldum.space`; the repo, Vercel project and folder keep the name `tyldum-os`.
 - [x] English and Norwegian throughout, language and theme on the account page. Asset
       types, SSB regions and form errors are translated; data from outside (fuel names
       from Vegvesen, passkey device names) stays as it comes.
