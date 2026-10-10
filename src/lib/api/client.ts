@@ -1,4 +1,4 @@
-import { hc } from "hono/client";
+import { type ClientResponse, hc } from "hono/client";
 import type { AppType } from "../../../server/app.js";
 
 /**
@@ -21,6 +21,24 @@ export async function ok<T extends Response>(response: Promise<T>): Promise<T> {
   }
 
   return resolved;
+}
+
+/** The body of a route's 2xx answers, without the error bodies its other answers carry. */
+type SuccessBody<R> =
+  R extends ClientResponse<infer Body, infer Status, string>
+    ? Status extends 200 | 201
+      ? Body
+      : never
+    : never;
+
+/**
+ * The JSON body of a successful response, typed as the 2xx answer only, so a route that
+ * can also answer 404 still reads as its success shape here. Throws like `ok` otherwise.
+ */
+export async function okJson<R extends ClientResponse<unknown, number, string>>(
+  response: Promise<R>,
+): Promise<SuccessBody<R>> {
+  return (await ok(response)).json() as Promise<SuccessBody<R>>;
 }
 
 export class ApiError extends Error {

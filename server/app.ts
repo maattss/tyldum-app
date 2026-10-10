@@ -1,3 +1,4 @@
+import type { LanguageModel } from "ai";
 import { Hono } from "hono";
 import type { Database } from "./db/database.js";
 import type { AppEnv } from "./http.js";
@@ -5,6 +6,7 @@ import type { IndexRow } from "./modules/budget/integrations/ssb.js";
 import type { VehicleLookup } from "./modules/budget/integrations/vegvesen.js";
 import { saveHousePriceIndex } from "./modules/budget/repositories/estimators.js";
 import { budgetRoutes } from "./modules/budget/routes.js";
+import { trainingRoutes } from "./modules/training/routes.js";
 
 /**
  * Resolve the signed-in user's id from a request, or null if there is none.
@@ -25,6 +27,8 @@ type Dependencies = {
   fetchHousePriceIndex: () => Promise<IndexRow[]>;
   /** Vercel sends this as a Bearer token to cron routes; null disables them. */
   cronSecret: string | null;
+  /** The model behind the training module's AI: AI Gateway in production, a fake in tests. */
+  trainingModel: LanguageModel;
 };
 
 /**
@@ -43,6 +47,7 @@ export function createApp({
   lookupVehicle,
   fetchHousePriceIndex,
   cronSecret,
+  trainingModel,
 }: Dependencies) {
   return (
     new Hono<AppEnv>()
@@ -78,6 +83,7 @@ export function createApp({
       })
 
       .route("/budget", budgetRoutes({ database, lookupVehicle }))
+      .route("/training", trainingRoutes({ database, model: trainingModel }))
   );
 }
 

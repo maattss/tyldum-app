@@ -1,0 +1,118 @@
+import { LoaderCircle, SendHorizontal } from "lucide-react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+
+/** The conversation, newest at the bottom, scrolled there whenever it grows. */
+export function ChatLog({
+  turns,
+  thinking,
+  thinkingLabel,
+  children,
+}: {
+  turns: ChatTurn[];
+  thinking: boolean;
+  thinkingLabel: string;
+  /** Shown after the last message, e.g. a proposal to accept. */
+  children?: ReactNode;
+}) {
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [turns.length, thinking, children]);
+
+  return (
+    <div className="space-y-3" aria-live="polite">
+      {turns.map((turn, index) => (
+        <div
+          key={index}
+          className={cn("flex", turn.role === "user" ? "justify-end" : "justify-start")}
+        >
+          <p
+            className={cn(
+              "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap",
+              turn.role === "user"
+                ? "bg-primary text-primary-foreground rounded-br-md"
+                : "bg-muted rounded-bl-md",
+            )}
+          >
+            {turn.content}
+          </p>
+        </div>
+      ))}
+      {thinking && (
+        <div className="text-muted-foreground flex items-center gap-2 text-sm">
+          <LoaderCircle className="size-4 animate-spin" />
+          {thinkingLabel}
+        </div>
+      )}
+      {children}
+      <div ref={end} />
+    </div>
+  );
+}
+
+/**
+ * Where the user writes. Enter sends and Shift+Enter makes a new line, except on a phone,
+ * whose keyboard has no Shift worth reaching for: there the send button sends.
+ */
+export function ChatComposer({
+  placeholder,
+  sendLabel,
+  disabled,
+  onSend,
+}: {
+  placeholder: string;
+  sendLabel: string;
+  disabled: boolean;
+  onSend: (message: string) => void;
+}) {
+  const [text, setText] = useState("");
+
+  function submit(event?: FormEvent) {
+    event?.preventDefault();
+    const message = text.trim();
+
+    if (message === "" || disabled) {
+      return;
+    }
+
+    onSend(message);
+    setText("");
+  }
+
+  return (
+    <form onSubmit={submit} className="bg-background flex items-end gap-2 rounded-2xl border p-2">
+      <textarea
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            window.matchMedia("(pointer: fine)").matches
+          ) {
+            event.preventDefault();
+            submit();
+          }
+        }}
+        placeholder={placeholder}
+        rows={1}
+        maxLength={2000}
+        className="placeholder:text-muted-foreground max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-base outline-none md:text-sm"
+        style={{ fieldSizing: "content" } as React.CSSProperties}
+      />
+      <Button
+        type="submit"
+        size="icon"
+        aria-label={sendLabel}
+        disabled={disabled || text.trim() === ""}
+      >
+        <SendHorizontal />
+      </Button>
+    </form>
+  );
+}

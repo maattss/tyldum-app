@@ -65,6 +65,7 @@ describe("signing in", () => {
       lookupVehicle: null,
       fetchHousePriceIndex: async () => [],
       cronSecret: null,
+      trainingModel: "unused/in-these-tests",
     });
   });
 

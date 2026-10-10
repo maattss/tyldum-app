@@ -22,6 +22,20 @@
       "when": 1791580719345,
       "tag": "0002_estimators",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791662592464,
+      "tag": "0003_training",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791662592817,
+      "tag": "0004_training_exercise_library",
+      "breakpoints": true
     }
   ]
 }
