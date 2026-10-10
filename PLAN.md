@@ -7,17 +7,17 @@ commit per phase, reviewed between phases.
 
 **Live:** https://tyldum.space (Mats signs in as `tyldum@live.no`). Phase 0 is
 commit `a691074` on `main`. **Phase 1 (training) is live too** (`f611f0f`); left: buy AI Gateway credits
-and switch the model back to Terra. **Next: Phase 2, golf.**
+and switch the model back to Terra. **Phase 2 (golf library and fault finder) is in review.**
 
-| Phase                        | State   |
-| ---------------------------- | ------- |
-| 0. Foundation                | Done    |
-| 1. Training module (port)    | Done    |
-| 2. Golf: library and faults  | Planned |
-| 3. Golf: swing video tools   | Planned |
-| 4. Golf: pose analysis       | Planned |
-| 5. Golf: AI swing coach      | Planned |
-| 6. Golf: practice and rounds | Planned |
+| Phase                        | State     |
+| ---------------------------- | --------- |
+| 0. Foundation                | Done      |
+| 1. Training module (port)    | Done      |
+| 2. Golf: library and faults  | In review |
+| 3. Golf: swing video tools   | Planned   |
+| 4. Golf: pose analysis       | Planned   |
+| 5. Golf: AI swing coach      | Planned   |
+| 6. Golf: practice and rounds | Planned   |
 
 ## Decisions
 
@@ -170,14 +170,20 @@ than week number.
 
 ### 2. Golf: library and fault finder
 
-- [ ] `src/modules/golf/`, `server/modules/golf/`; module name Golf, icon e.g. `Flag`.
-- [ ] Drill library (driving, irons, short game, putting, bunker, mental): each drill with
-      goal, steps, common faults, difficulty, in both languages. Content as typed data in
-      the repo, not the database, so it is reviewed like code.
-- [ ] Fault finder: pick a symptom (slice first; then hook, fat, thin, shank, three-putts)
-      → likely causes → drills. Slice gets the most depth: face-to-path, over the top,
-      grip, alignment, ball position.
-- [ ] `golf_profile` table: handicap, main fault, handedness.
+- [x] `src/modules/golf/`, `server/modules/golf/`; module Golf, icon `Flag`; pages fault finder
+      (front page), fault, drills, drill, profile.
+- [x] **Drill library** in `src/modules/golf/content/drills.ts`: 30 drills in seven categories
+      (setup, driving, irons, short game, putting, bunker, mental), each with goal, equipment,
+      steps, what to watch out for, difficulty and minutes, in both languages.
+- [x] **Fault finder** in `src/modules/golf/content/faults.ts`: slice, hook, fat, thin,
+      shank and three-putts, each with the basics to understand first and its causes, most
+      common first, each cause with how to tell, why, the fix and drills. The slice has five
+      causes: face open to path, over the top, weak grip, aiming left, ball too far forward.
+- [x] **`golf_profiles`**: handicap (a plus handicap stored negative) and main fault, which
+      the fault finder puts first. No handedness: Mats is right-handed, so the copy simply
+      says left and right for a right-hander.
+- [x] Tests: the content's links and both languages (`content.test.ts`), the profile API,
+      handicap parsing. Checked on a phone-sized screen in Norwegian.
 
 ### 3. Golf: swing video tools
 
