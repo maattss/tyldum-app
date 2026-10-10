@@ -1,99 +1,105 @@
-import { weekStartDate } from "../../../../src/modules/training/domain/dates.js";
 import type { CheckIn } from "../repositories/check-ins.js";
-import type { ProgramTree } from "../repositories/programs.js";
+import type { ProgramTree, SessionTree } from "../repositories/programs.js";
 
-const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-type Week = ProgramTree["weeks"][number];
+type RecentWorkout = {
+  label: string;
+  name: string;
+  performedOn: string;
+  state: string;
+  perceivedExertion: number | null;
+  sets: { exercise: string; reps: number | null; weightKg: number | null }[];
+};
 
 /**
- * The program as plain text for the coach's prompt: what it is, this week in full, and
- * what has been done lately. Pure, so the wording can be tested without a database.
+ * The program as plain text for the coach's prompt: what it is, the current phase's
+ * sessions in full, which is next, and what has been done lately. Pure, so the wording
+ * can be tested without a database.
  */
-export function describeProgram(tree: ProgramTree, latestCheckIn: CheckIn | null) {
-  const current = tree.weeks.find((week) => week.weekNumber === tree.currentWeek);
+export function describeProgram(
+  tree: ProgramTree,
+  next: SessionTree | undefined,
+  recent: RecentWorkout[],
+  latestCheckIn: CheckIn | null,
+) {
+  const phase = tree.phases.find((candidate) => candidate.id === tree.currentPhaseId);
   const programSummary = [
     `Name: ${tree.name}`,
     `Goal: ${tree.goalType.replace(/_/g, " ")}`,
-    `${tree.totalWeeks} weeks, ${tree.daysPerWeek} days/week`,
-    `Week ${tree.currentWeek} of ${tree.totalWeeks} (starts ${weekStartDate(tree.startDate, tree.currentWeek)})`,
-    `Weeks present: ${tree.weeks.map((week) => week.weekNumber).join(", ")}`,
-  ].join("\n");
-
+    tree.description ? `About: ${tree.description}` : null,
+    `Runs ${tree.startsOn}${tree.endsOn ? ` to ${tree.endsOn}` : ""}`,
+    phase
+      ? `Current phase: ${phase.name} (from ${phase.startsOn})${phase.focus ? ` — ${phase.focus}` : ""}`
+      : null,
+    next ? `Next session: ${next.label}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const sessions = phase?.sessions.map(describeSession).join("\n") ?? "No sessions.";
   const history: string[] = [];
 
   if (latestCheckIn) {
     history.push(
-      `Last check-in: fatigue ${latestCheckIn.fatigueLevel}/10` +
+      `Check-in for the week of ${latestCheckIn.weekStart}: fatigue ${latestCheckIn.fatigueLevel}/10` +
         (latestCheckIn.sleepQuality ? `, sleep ${latestCheckIn.sleepQuality}/10` : "") +
         (latestCheckIn.availableDays !== null
-          ? `, ${latestCheckIn.availableDays} days available`
+          ? `, ${latestCheckIn.availableDays} sessions possible next week`
           : "") +
         (latestCheckIn.notes ? ` — "${latestCheckIn.notes}"` : ""),
     );
   }
 
-  const completed = tree.weeks
-    .flatMap((week) =>
-      week.workouts
-        .filter((workout) => workout.status === "completed")
-        .map((workout) => ({ week: week.weekNumber, workout })),
-    )
-    .slice(-8);
+  for (const workout of recent) {
+    const byExercise = new Map<string, string[]>();
 
-  for (const { week, workout } of completed) {
-    const sets = workout.exercises.reduce((sum, exercise) => sum + exercise.loggedSets, 0);
+    for (const set of workout.sets) {
+      const text =
+        set.weightKg !== null
+          ? `${set.weightKg} kg × ${set.reps ?? "?"}`
+          : set.reps !== null
+            ? `${set.reps} reps`
+            : "done";
+      byExercise.set(set.exercise, [...(byExercise.get(set.exercise) ?? []), text]);
+    }
 
     history.push(
-      `Week ${week} ${workout.name}: completed, ${sets} sets logged` +
-        (workout.perceivedExertion ? `, RPE ${workout.perceivedExertion}/10` : ""),
+      `${workout.performedOn} ${workout.label} ${workout.name} [${workout.state}]` +
+        (workout.perceivedExertion ? `, RPE ${workout.perceivedExertion}/10` : "") +
+        [...byExercise]
+          .map(([exercise, sets]) => `\n    - ${exercise}: ${sets.join(", ")}`)
+          .join(""),
     );
   }
 
   return {
     programSummary,
-    currentWeek: current ? describeWeek(current) : "No workouts planned for this week.",
+    sessions,
     recentHistory: history.length > 0 ? history.join("\n") : "Nothing logged yet.",
   };
 }
 
-function describeWeek(week: Week): string {
-  const lines = [`Week ${week.weekNumber}${week.isDeload ? " (deload)" : ""}:`];
+function describeSession(session: SessionTree): string {
+  const lines = [`  ${session.label} — ${session.name}${session.optional ? " (optional)" : ""}`];
 
-  if (week.workouts.length === 0) {
-    lines.push("  (no workouts)");
-  }
+  for (const prescription of session.exercises) {
+    const parts = [prescription.exercise.name];
 
-  for (const workout of week.workouts) {
-    const day = DAY_NAMES[workout.dayOfWeek - 1] ?? `Day ${workout.dayOfWeek}`;
-
-    lines.push(`  ${day} — ${workout.name} [${workout.status}]`);
-
-    for (const prescription of workout.exercises) {
-      const parts = [prescription.exercise.name];
-
-      if (prescription.targetSets) {
-        parts.push(`${prescription.targetSets}x${prescription.targetReps ?? "?"}`);
-      }
-
-      if (prescription.targetWeightKg) {
-        parts.push(`${prescription.targetWeightKg} kg`);
-      }
-
-      if (prescription.targetRpe) {
-        parts.push(`RPE ${prescription.targetRpe}`);
-      }
-
-      if (prescription.targetDurationSeconds) {
-        parts.push(`${Math.round(prescription.targetDurationSeconds / 60)} min`);
-      }
-
-      if (prescription.targetDistanceMeters) {
-        parts.push(`${prescription.targetDistanceMeters} m`);
-      }
-
-      lines.push(`    - ${parts.join(" ")}`);
+    if (prescription.targetSets) {
+      parts.push(`${prescription.targetSets}x${prescription.targetReps ?? "?"}`);
     }
+
+    if (prescription.targetWeightKg !== null) {
+      parts.push(`from ${prescription.targetWeightKg} kg`);
+    }
+
+    if (prescription.targetDurationSeconds) {
+      parts.push(`${prescription.targetDurationSeconds} s`);
+    }
+
+    if (prescription.superset) {
+      parts.push(`superset ${prescription.superset}`);
+    }
+
+    lines.push(`    - ${parts.join(" ")}`);
   }
 
   return lines.join("\n");

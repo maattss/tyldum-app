@@ -1,4 +1,11 @@
-import { BookOpen, CalendarCheck, ClipboardList, Dumbbell, MessageCircle } from "lucide-react";
+import {
+  BookOpen,
+  CalendarCheck,
+  ClipboardList,
+  Dumbbell,
+  MessageCircle,
+  ScrollText,
+} from "lucide-react";
 import type { AppModule } from "../types";
 
 export const trainingModule: AppModule = {
@@ -7,11 +14,12 @@ export const trainingModule: AppModule = {
   icon: Dumbbell,
   name: { en: "Training", no: "Trening" },
   description: {
-    en: "A training program made for you, logged set by set at the gym, with a coach to adjust it.",
-    no: "Et treningsprogram laget for deg, logget sett for sett på gymmet, med en coach som justerer det.",
+    en: "The next session of the rotation, logged set by set, with the weight to use today.",
+    no: "Neste økt i rotasjonen, logget sett for sett, med vekten du skal bruke i dag.",
   },
   nav: [
-    { path: "", label: { en: "This week", no: "Denne uken" }, icon: CalendarCheck },
+    { path: "", label: { en: "Next", no: "Neste" }, icon: CalendarCheck },
+    { path: "/log", label: { en: "Log", no: "Logg" }, icon: ScrollText },
     { path: "/program", label: { en: "Program", no: "Program" }, icon: ClipboardList },
     { path: "/coach", label: { en: "Coach", no: "Coach" }, icon: MessageCircle },
     { path: "/exercises", label: { en: "Exercises", no: "Øvelser" }, icon: BookOpen },
@@ -19,7 +27,7 @@ export const trainingModule: AppModule = {
   routes: [
     {
       index: true,
-      lazy: async () => ({ Component: (await import("./pages/this-week")).ThisWeekPage }),
+      lazy: async () => ({ Component: (await import("./pages/next")).NextSessionPage }),
     },
     {
       path: "workouts/:id",
@@ -38,8 +46,8 @@ export const trainingModule: AppModule = {
       lazy: async () => ({ Component: (await import("./pages/exercises")).ExercisesPage }),
     },
     {
-      path: "start",
-      lazy: async () => ({ Component: (await import("./pages/start")).StartPage }),
+      path: "log",
+      lazy: async () => ({ Component: (await import("./pages/log")).LogPage }),
     },
   ],
 };

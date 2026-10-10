@@ -3,21 +3,81 @@
 One personal app for budget, training and golf, built as modules on Saldo's stack. One
 commit per phase, reviewed between phases.
 
-## Status — 2026-10-10
+## Status — 2026-10-10 (evening)
 
-**Live:** https://tyldum.space (Mats signs in as `tyldum@live.no`). Phase 0 is
-commit `a691074` on `main`. **Phase 1 (training) is live too** (`f611f0f`); left: buy AI Gateway credits
-and switch the model back to Terra. **Phase 2 (golf library and fault finder) is in review.**
+**Live:** https://tyldum.space (Mats signs in as `tyldum@live.no`). The app is for Mats
+alone: programs, profile and content are his, not a product for others.
 
-| Phase                        | State     |
-| ---------------------------- | --------- |
-| 0. Foundation                | Done      |
-| 1. Training module (port)    | Done      |
-| 2. Golf: library and faults  | In review |
-| 3. Golf: swing video tools   | Planned   |
-| 4. Golf: pose analysis       | Planned   |
-| 5. Golf: AI swing coach      | Planned   |
-| 6. Golf: practice and rounds | Planned   |
+| Step                                   | State                           |
+| -------------------------------------- | ------------------------------- |
+| 0. Foundation                          | Done                            |
+| 1. Training module (port)              | Done, then reworked in 1b       |
+| 1b. Training as Mats's rotation        | In review (`training-rotation`) |
+| 2. Golf: library and fault finder      | Done (`14acd1e`)                |
+| **Next: polish and review of the app** | Planned, see below              |
+| 2b. Golf made Mats's                   | Planned                         |
+| 3. Golf: swing video tools             | Planned                         |
+| 4. Golf: pose analysis                 | Planned                         |
+| 5. Golf: AI swing coach                | Planned                         |
+| 6. Golf: practice and rounds           | Planned                         |
+
+## Start here tomorrow
+
+1. **Merge the `training-rotation` pull request** once CI is green. It deploys and runs
+   migrations 0006-0008, which replace the weekday training tables (production had no
+   training data) and add twelve exercises.
+2. **Load the two programs into production**, dry run first, then for real:
+
+   ```bash
+   vercel env pull "$TMPDIR/prod.env" --environment=production --yes
+   npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email tyldum@live.no --program season-2026
+   npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email tyldum@live.no --program season-2026 --apply
+   npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email tyldum@live.no --program winter-2026 --apply
+   rm "$TMPDIR/prod.env"
+   ```
+
+   (`npm run training:load` does the same against the development branch.)
+
+3. **Read the winter program** (`src/modules/training/programs/winter-2026.ts`) before
+   20 October and argue with it: the exercises, the phase dates, the starting weights.
+   Changing it is editing that file, then deleting and reloading the program (it has no
+   history yet).
+4. **Then the polish and review pass** below, before any new golf features.
+
+## Next: polish and review
+
+A pass over the whole app before more features, so what is there is solid. Found while
+building, not yet done:
+
+**Check by hand**
+
+- [ ] Every page on a phone in **English** (only Norwegian has been looked at), and in
+      dark mode.
+- [ ] A real gym session end to end with the rotation: start, log, rest timer, finish,
+      the next session's suggested weights.
+- [ ] The coach on the free model with the real program; then buy AI Gateway credits, set
+      a budget and switch `TRAINING_MODEL` back to `openai/gpt-5.6-terra`.
+
+**Training**
+
+- [ ] Added weight shows as "5 kg" for pull-ups and chins; it should read "+5 kg".
+- [ ] The logger cannot add an exercise the session does not list (the API can).
+- [ ] The weight rule suggests an increase even mid-deload (bench at 65 after 3 × 8);
+      decide whether a session exercise can be held ("hold until …") or leave it manual.
+- [ ] The home page's training card could show the next session, not just the module.
+- [ ] The training sub-navigation has five tabs and scrolls on a phone; consider fewer.
+
+**Whole app**
+
+- [ ] Review leftovers from the train-smart port and the rework: unused copy and helpers,
+      comments that still describe the old weekday model.
+- [ ] e2e (`e2e/smoke.spec.ts`) covers only budget; add a training and a golf path.
+- [ ] README: the modules, `training:load`, the development branch.
+- [ ] Neon still gives Development the production `DATABASE_URL` and password (the app
+      uses `DEVELOPMENT_DATABASE_URL`, but the secret sits in `.env.local`): untick
+      Development on the integration.
+- [ ] Delete the train-smart Supabase project (org "Train Smart"); check what the
+      "Bemanning AS" one is before touching it. Retire saldo-web and train-smart deploys.
 
 ## Decisions
 
@@ -167,6 +227,48 @@ Not ported, on purpose: train-smart's own sign-in, registration and invite codes
 Auth covers them), and its `/api/user`. Fixed on the way: program generation offered the
 model every user's custom exercises, and the current week was found by row offset rather
 than week number.
+
+### 1b. Training as Mats's rotation — in review
+
+Train-smart's model (fixed weekdays, AI-generated blocks) did not fit 2-3 sessions a week
+that must survive missed days, so the module was rebuilt around a rotation:
+
+- [x] **Model:** program → phases → sessions (A, B, optional C) → exercises with targets;
+      a workout is one session done on a date. The current program is the latest started,
+      so the winter program takes over on 20 October by itself.
+- [x] **Next session:** the one after the last required session done, whatever the day;
+      optional sessions do not move the rotation. A warning when the last session was
+      yesterday (A then B on consecutive days has cost B reps twice).
+- [x] **Progression rule built in:** keep the weight until every set makes the top of the
+      rep target, then the exercise's increment (2.5 kg by default). Sets without reps
+      prove nothing. Only history from the same phase counts, so a new phase starts from
+      its own targets.
+- [x] **Programs as data** in `src/modules/training/programs/`, loaded with
+      `npm run training:load`: the season program (A, B, C, evening session) with Mats's
+      log from 15 August to 6 October, and a proposed winter program (U1, O1, U2, O2 in
+      volume, heavy and transition phases).
+- [x] AI program generation removed; the coach now proposes one session's exercises.
+- [x] Check-in once per calendar week, on the front page.
+- [x] Twelve exercises added to the library (seated row, dumbbell shoulder press, chins,
+      woodchop, open book, med ball throw…), all with Norwegian names.
+
+### 2b. Golf made Mats's
+
+From his own notes (handicap 15, slice, inconsistent contact, putting distance; lead hand
+grip slides into the palm; loses posture in the backswing; arm-driven swing with too
+little chest rotation):
+
+- [ ] Profile filled in, plus "your focus points" on the fault finder, each with drills.
+- [ ] Content for his diagnosis: an "inconsistent contact" fault (grip, posture, low
+      point); grip and arm-driven swing as slice causes; drills for a pre-round grip check,
+      chest rotation with a club across the chest, posture in the backswing, foot spray.
+- [ ] His four practice templates (putting 20, range 45-60, short game 30, simulator
+      45-60), filled with his drills, variable rather than blocked; the simulator one lists
+      what to watch (face to path, strike, distance spread).
+- [ ] **Bag page** with his clubs: Cobra DS-Adapt Max-K driver, Callaway Rogue ST Max
+      5-wood, Cobra DS-Adapt 4-hybrid, Cobra Darkspeed irons, Cobra King X 50° and 56°,
+      Spider Tour X putter, regular flex throughout. Still missing: which irons, shafts,
+      wedge bounce, and carry distances; the page lets him fill them in.
 
 ### 2. Golf: library and fault finder
 

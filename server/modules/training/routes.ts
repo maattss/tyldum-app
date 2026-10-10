@@ -1,53 +1,103 @@
 import type { LanguageModel } from "ai";
+import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
+import { z } from "zod";
 import {
   applyProposalInput,
   checkInInput,
   coachMessageInput,
-  completeWorkoutInput,
-  createProgramInput,
   exerciseInput,
+  finishWorkoutInput,
   logSetInput,
+  startWorkoutInput,
   updateProgramInput,
   updateSetInput,
 } from "../../../src/modules/training/contract.js";
+import { startOfIsoWeek, today } from "../../../src/modules/training/domain/dates.js";
+import { nextSession, trainedYesterday } from "../../../src/modules/training/domain/rotation.js";
 import type { Database } from "../../db/database.js";
 import { type AppEnv, idFrom, json } from "../../http.js";
 import { askCoach } from "./ai/coach.js";
 import { describeProgram } from "./ai/context.js";
-import { generateProgramPlan } from "./ai/generate.js";
 import { appendMessages, clearMessages, recentMessages } from "./repositories/chat.js";
-import { recentCheckIns, saveCheckIn } from "./repositories/check-ins.js";
-import { createExercise, exerciseLibraryNames, listExercises } from "./repositories/exercises.js";
+import { checkInForWeek, recentCheckIns, saveCheckIn } from "./repositories/check-ins.js";
+import { createExercise, listExercises } from "./repositories/exercises.js";
 import {
-  activeProgram,
-  createProgramFromPlan,
-  currentWeek,
+  currentProgram,
   deleteProgram,
   listPrograms,
   ownProgram,
-  ownWeek,
+  ownSession,
   programTree,
-  replaceWeekWorkouts,
+  replaceSessionExercises,
   updateProgram,
+  type Program,
 } from "./repositories/programs.js";
 import {
-  completeWorkout,
+  completedBetween,
   deleteSet,
+  deleteWorkout,
+  finishWorkout,
+  inProgressWorkout,
+  lastCompletedWorkout,
+  listWorkouts,
   logSet,
   ownWorkout,
+  recentWorkoutsWithSets,
+  startWorkout,
   updateSet,
   workoutDetail,
 } from "./repositories/workouts.js";
 
 type Dependencies = {
   database: () => Database;
-  /** The model behind program generation and the coach; a fake in tests. */
+  /** The model behind the coach; a fake in tests. */
   model: LanguageModel;
 };
 
 /** How many earlier messages the coach sees. */
 const COACH_HISTORY = 20;
+
+/**
+ * The user's own calendar day, sent by the page: the server's clock is UTC, and a
+ * session started at 00:30 in Norway belongs to the new day, not the old one.
+ */
+const onQuery = z.object({ on: z.iso.date().optional() });
+const day = zValidator("query", onQuery);
+
+/** The current program, its phase and what comes next, as of a day. */
+async function rotation(db: Database, userId: string, on: string) {
+  const program = await currentProgram(db, userId, on);
+
+  if (program === null) {
+    return null;
+  }
+
+  const tree = await programTree(db, program, on);
+  const phase = tree.phases.find((candidate) => candidate.id === tree.currentPhaseId);
+  const required = phase?.sessions.filter((session) => !session.optional) ?? [];
+  const lastRequired = await lastCompletedWorkout(
+    db,
+    userId,
+    required.map((session) => session.id),
+  );
+  const next = nextSession(phase?.sessions ?? [], lastRequired?.sessionId ?? null);
+
+  return { program, tree, phase, next };
+}
+
+async function upcomingProgram(db: Database, userId: string, current: Program | null, on: string) {
+  const programs = await listPrograms(db, userId);
+
+  return (
+    programs
+      .filter(
+        (program) =>
+          program.status !== "archived" && program.startsOn > on && program.id !== current?.id,
+      )
+      .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0] ?? null
+  );
+}
 
 /**
  * Run a model call, answering 502 if it fails: the provider being down or a reply that
@@ -67,46 +117,42 @@ async function withModel<T>(
 
 /**
  * The training module's routes, mounted at /api/training behind the session check.
- *
- * Every row is reached through the signed-in user's programs, so another user's ids
- * answer 404, exactly as ids that do not exist.
+ * Another user's ids answer 404, exactly as ids that do not exist.
  */
 export function trainingRoutes({ database, model }: Dependencies) {
   return (
     new Hono<AppEnv>()
+      // The front page: what to train next, and how the week is going.
+      .get("/today", day, async (c) => {
+        const db = database();
+        const userId = c.get("userId");
+        const on = c.req.valid("query").on ?? today();
+        const current = await rotation(db, userId, on);
+        const [inProgress, last, thisWeek, upcoming] = await Promise.all([
+          inProgressWorkout(db, userId),
+          lastCompletedWorkout(db, userId),
+          completedBetween(db, userId, startOfIsoWeek(on), on),
+          upcomingProgram(db, userId, current?.program ?? null, on),
+        ]);
+        const yesterday = trainedYesterday(last, on);
+
+        return c.json({
+          on,
+          program: current ? { ...current.program, phases: current.tree.phases } : null,
+          phase: current?.phase ?? null,
+          nextSessionId: current?.next?.id ?? null,
+          inProgress,
+          thisWeek,
+          yesterday: yesterday ? { label: yesterday.label, name: yesterday.name } : null,
+          upcoming: upcoming ? { name: upcoming.name, startsOn: upcoming.startsOn } : null,
+        });
+      })
+
       .get("/programs", async (c) => {
         return c.json({ programs: await listPrograms(database(), c.get("userId")) });
       })
 
-      // Make a program from the user's own words. One model call for one week; the rest
-      // of the block is arithmetic, so this fits well inside the function's time limit.
-      .post("/programs", json(createProgramInput), async (c) => {
-        const db = database();
-        const userId = c.get("userId");
-        const { locale, ...input } = c.req.valid("json");
-        const exerciseLibrary = await exerciseLibraryNames(db, userId);
-        const plan = await withModel(() =>
-          generateProgramPlan(model, { ...input, exerciseLibrary }, locale),
-        );
-
-        if (!plan.ok) {
-          return c.json({ error: "ai_failed" }, 502);
-        }
-
-        const program = await createProgramFromPlan(db, userId, plan.value);
-
-        return c.json({ program: await programTree(db, program) }, 201);
-      })
-
-      // The front page: the active program in full, or null before there is one.
-      .get("/programs/active", async (c) => {
-        const db = database();
-        const program = await activeProgram(db, c.get("userId"));
-
-        return c.json({ program: program ? await programTree(db, program) : null });
-      })
-
-      .get("/programs/:id", async (c) => {
+      .get("/programs/:id", day, async (c) => {
         const db = database();
         const id = idFrom(c.req.param("id"));
         const program = id === null ? null : await ownProgram(db, c.get("userId"), id);
@@ -115,7 +161,9 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "not_found" }, 404);
         }
 
-        return c.json({ program: await programTree(db, program) });
+        const on = c.req.valid("query").on ?? today();
+
+        return c.json({ program: await programTree(db, program, on) });
       })
 
       .patch("/programs/:id", json(updateProgramInput), async (c) => {
@@ -127,9 +175,7 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "not_found" }, 404);
         }
 
-        const program = await updateProgram(db, userId, id, c.req.valid("json"));
-
-        return c.json({ program });
+        return c.json({ program: await updateProgram(db, userId, id, c.req.valid("json")) });
       })
 
       .delete("/programs/:id", async (c) => {
@@ -144,6 +190,32 @@ export function trainingRoutes({ database, model }: Dependencies) {
         await deleteProgram(db, userId, id);
 
         return c.body(null, 204);
+      })
+
+      // Start a session, or carry on with the workout already started.
+      .post("/workouts", json(startWorkoutInput), async (c) => {
+        const db = database();
+        const userId = c.get("userId");
+        const { sessionId, performedOn } = c.req.valid("json");
+        const owned = await ownSession(db, userId, sessionId);
+
+        if (owned === null) {
+          return c.json({ error: "not_found" }, 404);
+        }
+
+        const workout = await startWorkout(
+          db,
+          userId,
+          owned.session,
+          owned.program.id,
+          performedOn ?? today(),
+        );
+
+        return c.json({ workout }, 201);
+      })
+
+      .get("/workouts", async (c) => {
+        return c.json({ workouts: await listWorkouts(database(), c.get("userId")) });
       })
 
       .get("/workouts/:id", async (c) => {
@@ -165,16 +237,10 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "not_found" }, 404);
         }
 
-        const set = await logSet(db, id, c.req.valid("json"));
-
-        if (set === null) {
-          return c.json({ error: "not_found" }, 404);
-        }
-
-        return c.json({ set }, 201);
+        return c.json({ set: await logSet(db, id, c.req.valid("json")) }, 201);
       })
 
-      .post("/workouts/:id/complete", json(completeWorkoutInput), async (c) => {
+      .post("/workouts/:id/finish", json(finishWorkoutInput), async (c) => {
         const db = database();
         const id = idFrom(c.req.param("id"));
 
@@ -182,7 +248,20 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "not_found" }, 404);
         }
 
-        return c.json({ workout: await completeWorkout(db, id, c.req.valid("json")) });
+        return c.json({ workout: await finishWorkout(db, id, c.req.valid("json")) });
+      })
+
+      .delete("/workouts/:id", async (c) => {
+        const db = database();
+        const id = idFrom(c.req.param("id"));
+
+        if (id === null || (await ownWorkout(db, c.get("userId"), id)) === null) {
+          return c.json({ error: "not_found" }, 404);
+        }
+
+        await deleteWorkout(db, id);
+
+        return c.body(null, 204);
       })
 
       .patch("/sets/:id", json(updateSetInput), async (c) => {
@@ -223,60 +302,49 @@ export function trainingRoutes({ database, model }: Dependencies) {
         return c.json({ exercise }, 201);
       })
 
-      // This week's check-in, if any, and the ones before it.
-      .get("/check-ins", async (c) => {
-        const db = database();
-        const userId = c.get("userId");
-        const program = await activeProgram(db, userId);
-        const week = program ? await currentWeek(db, program) : null;
-        const history = await recentCheckIns(db, userId);
+      // This calendar week's check-in, if any.
+      .get("/check-ins", day, async (c) => {
+        const on = c.req.valid("query").on ?? today();
+        const weekStart = startOfIsoWeek(on);
 
         return c.json({
-          week: week && program ? { ...week, programName: program.name } : null,
-          checkIn: week ? (history.find((entry) => entry.weekId === week.id) ?? null) : null,
-          history,
+          weekStart,
+          checkIn: await checkInForWeek(database(), c.get("userId"), weekStart),
         });
       })
 
-      .post("/check-ins", json(checkInInput), async (c) => {
-        const db = database();
-        const userId = c.get("userId");
-        const { weekId, ...input } = c.req.valid("json");
-        let week: { id: number } | null;
+      .post("/check-ins", day, json(checkInInput), async (c) => {
+        const on = c.req.valid("query").on ?? today();
+        const checkIn = await saveCheckIn(
+          database(),
+          c.get("userId"),
+          startOfIsoWeek(on),
+          c.req.valid("json"),
+        );
 
-        if (weekId === undefined) {
-          const program = await activeProgram(db, userId);
-          week = program ? await currentWeek(db, program) : null;
-        } else {
-          week = (await ownWeek(db, userId, weekId))?.week ?? null;
-        }
-
-        if (week === null) {
-          return c.json({ error: "not_found" }, 404);
-        }
-
-        return c.json({ checkIn: await saveCheckIn(db, userId, week.id, input) });
+        return c.json({ checkIn });
       })
 
       .get("/coach", async (c) => {
         return c.json({ messages: await recentMessages(database(), c.get("userId")) });
       })
 
-      // Talk to the coach about the active program. Nothing in the program changes until
-      // the user accepts a proposal with PUT /coach/proposal.
-      .post("/coach", json(coachMessageInput), async (c) => {
+      // Talk to the coach about the current program. Nothing changes until the user
+      // accepts a proposal with PUT /coach/proposal.
+      .post("/coach", day, json(coachMessageInput), async (c) => {
         const db = database();
         const userId = c.get("userId");
         const { message, locale } = c.req.valid("json");
-        const program = await activeProgram(db, userId);
+        const on = c.req.valid("query").on ?? today();
+        const current = await rotation(db, userId, on);
 
-        if (program === null) {
+        if (current === null) {
           return c.json({ error: "no_program" }, 409);
         }
 
-        const [tree, history, [latestCheckIn]] = await Promise.all([
-          programTree(db, program),
+        const [history, recent, [latestCheckIn]] = await Promise.all([
           recentMessages(db, userId, COACH_HISTORY),
+          recentWorkoutsWithSets(db, userId),
           recentCheckIns(db, userId, 1),
         ]);
         const answer = await withModel(() =>
@@ -284,7 +352,7 @@ export function trainingRoutes({ database, model }: Dependencies) {
             model,
             message,
             {
-              ...describeProgram(tree, latestCheckIn ?? null),
+              ...describeProgram(current.tree, current.next, recent, latestCheckIn ?? null),
               conversation: history.map(({ role, content }) => ({ role, content })),
             },
             locale,
@@ -295,32 +363,37 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "ai_failed" }, 502);
         }
 
-        const messages = await appendMessages(db, userId, program.id, [
+        const messages = await appendMessages(db, userId, current.program.id, [
           { role: "user", content: message },
           { role: "assistant", content: answer.value.reply },
         ]);
-        // Only offer a proposal for a week the program has.
+        // Only offer a proposal for a session the current phase has.
         const proposal = answer.value.proposal;
-        const week = proposal
-          ? tree.weeks.find((candidate) => candidate.weekNumber === proposal.weekNumber)
+        const session = proposal
+          ? current.phase?.sessions.find((candidate) => candidate.label === proposal.sessionLabel)
           : undefined;
 
         return c.json({
           messages,
-          proposal: proposal && week ? { ...proposal, weekId: week.id } : null,
+          proposal:
+            proposal && session
+              ? { ...proposal, sessionId: session.id, sessionName: session.name }
+              : null,
         });
       })
 
       .put("/coach/proposal", json(applyProposalInput), async (c) => {
         const db = database();
         const userId = c.get("userId");
-        const { weekId, workouts } = c.req.valid("json");
+        const { sessionId, exercises } = c.req.valid("json");
 
-        if ((await ownWeek(db, userId, weekId)) === null) {
+        if ((await ownSession(db, userId, sessionId)) === null) {
           return c.json({ error: "not_found" }, 404);
         }
 
-        return c.json({ workouts: await replaceWeekWorkouts(db, userId, weekId, workouts) });
+        return c.json({
+          exercises: await replaceSessionExercises(db, userId, sessionId, exercises),
+        });
       })
 
       .delete("/coach", async (c) => {

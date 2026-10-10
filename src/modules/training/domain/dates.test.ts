@@ -1,17 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  addDays,
-  currentWeekNumber,
-  daysBetween,
-  startOfIsoWeek,
-  toIsoDate,
-  weekEndDate,
-  weekStartDate,
-  workoutDate,
-} from "./dates.js";
-
-// Monday 2026-08-03
-const MONDAY = "2026-08-03";
+import { addDays, daysBetween, startOfIsoWeek, toIsoDate } from "./dates.js";
 
 describe("toIsoDate", () => {
   it("uses local calendar components, not UTC", () => {
@@ -41,46 +29,6 @@ describe("addDays / daysBetween", () => {
   it("handles a leap day", () => {
     expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
     expect(addDays("2028-02-29", 1)).toBe("2028-03-01");
-  });
-});
-
-describe("weekStartDate / weekEndDate", () => {
-  it("week 1 starts on the program start date", () => {
-    expect(weekStartDate(MONDAY, 1)).toBe("2026-08-03");
-    expect(weekEndDate(MONDAY, 1)).toBe("2026-08-09");
-  });
-
-  it("each later week is seven days on", () => {
-    expect(weekStartDate(MONDAY, 3)).toBe("2026-08-17");
-    expect(weekEndDate(MONDAY, 3)).toBe("2026-08-23");
-  });
-});
-
-describe("workoutDate", () => {
-  it("maps ISO day-of-week onto the right calendar day", () => {
-    expect(workoutDate(MONDAY, 1, 1)).toBe("2026-08-03"); // Monday
-    expect(workoutDate(MONDAY, 1, 7)).toBe("2026-08-09"); // Sunday
-    expect(workoutDate(MONDAY, 2, 3)).toBe("2026-08-12"); // Wed of week 2
-  });
-});
-
-describe("currentWeekNumber", () => {
-  it("is week 1 on the start date", () => {
-    expect(currentWeekNumber(MONDAY, 4, MONDAY)).toBe(1);
-  });
-
-  it("advances with the calendar", () => {
-    expect(currentWeekNumber(MONDAY, 4, "2026-08-09")).toBe(1);
-    expect(currentWeekNumber(MONDAY, 4, "2026-08-10")).toBe(2);
-    expect(currentWeekNumber(MONDAY, 4, "2026-08-24")).toBe(4);
-  });
-
-  it("clamps rather than running past the end of the program", () => {
-    expect(currentWeekNumber(MONDAY, 4, "2027-01-01")).toBe(4);
-  });
-
-  it("clamps to week 1 before the program starts", () => {
-    expect(currentWeekNumber(MONDAY, 4, "2026-07-01")).toBe(1);
   });
 });
 

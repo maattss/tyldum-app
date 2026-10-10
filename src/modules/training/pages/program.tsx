@@ -1,6 +1,5 @@
-import { ChevronDown, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { Archive, ChevronDown, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Link } from "react-router";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -27,70 +26,68 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { StatusBadge } from "../components/status-badge";
-import { weekStartDate, workoutDate } from "../domain/dates";
+import { exerciseName } from "../domain/exercise-names";
 import { GOAL_LABELS } from "../domain/kinds";
-import { describeTargets, formatDay, formatShortDate } from "../format";
+import { describeTargets, formatShortDate } from "../format";
 import { trainingMessages } from "../messages";
 import {
   type ProgramTree,
-  useActiveProgram,
   useDeleteProgram,
+  useProgram,
   usePrograms,
+  useToday,
   useUpdateProgram,
 } from "../queries";
-import { NoProgram } from "./this-week";
-import { exerciseName } from "../domain/exercise-names";
 
 const en = {
   title: "Program",
-  newProgram: "New program",
-  started: (date: string) => `Started ${date}`,
-  perWeek: (days: number) => (days === 1 ? "1 day a week" : `${days} days a week`),
-  weeks: (count: number) => (count === 1 ? "1 week" : `${count} weeks`),
-  current: "This week",
+  runs: (from: string, to: string | null) => (to ? `${from} – ${to}` : `from ${from}`),
+  current: "Now",
+  optional: "optional",
   rename: "Rename",
   renameTitle: "Rename the program",
   name: "Name",
   renamed: "Program renamed.",
-  earlier: "Earlier programs",
-  activate: "Make active",
-  activated: (name: string) => `${name} is your program again.`,
+  others: "Other programs",
+  archived: "archived",
+  archive: "Archive",
+  restore: "Restore",
   deleteTitle: (name: string) => `Delete ${name}?`,
-  deleteBody: "Its weeks, workouts and every logged set go with it. This cannot be undone.",
+  deleteBody: "Its phases and sessions go with it. Workouts already done stay in the log.",
   deleted: "Program deleted.",
-  noWorkouts: "No workouts this week.",
 };
 
 const no: typeof en = {
   title: "Program",
-  newProgram: "Nytt program",
-  started: (date: string) => `Startet ${date}`,
-  perWeek: (days: number) => (days === 1 ? "1 dag i uka" : `${days} dager i uka`),
-  weeks: (count: number) => (count === 1 ? "1 uke" : `${count} uker`),
-  current: "Denne uken",
+  runs: (from: string, to: string | null) => (to ? `${from} – ${to}` : `fra ${from}`),
+  current: "Nå",
+  optional: "valgfri",
   rename: "Gi nytt navn",
   renameTitle: "Gi programmet nytt navn",
   name: "Navn",
   renamed: "Programmet har fått nytt navn.",
-  earlier: "Tidligere programmer",
-  activate: "Gjør aktiv",
-  activated: (name: string) => `${name} er programmet ditt igjen.`,
+  others: "Andre programmer",
+  archived: "arkivert",
+  archive: "Arkiver",
+  restore: "Gjenopprett",
   deleteTitle: (name: string) => `Slette ${name}?`,
-  deleteBody: "Ukene, øktene og alle loggede sett slettes også. Dette kan ikke angres.",
+  deleteBody: "Fasene og øktene slettes også. Økter du allerede har gjort, blir værende i loggen.",
   deleted: "Programmet er slettet.",
-  noWorkouts: "Ingen økter denne uken.",
 };
 
 const messages = { en, no };
 
+/** The current program in full, and the others (the next one, earlier ones) below it. */
 export function ProgramPage() {
-  const active = useActiveProgram();
+  const summary = useToday();
   const programs = usePrograms();
-  const t = useMessages(messages);
   const common = useMessages(trainingMessages);
+  const t = useMessages(messages);
+  const currentId = summary.data?.program?.id ?? null;
+  const [selected, setSelected] = useState<number | null>(null);
+  const shown = useProgram(selected ?? currentId);
 
-  if (active.isPending || programs.isPending) {
+  if (summary.isPending || programs.isPending) {
     return (
       <div className="max-w-3xl space-y-4">
         <Skeleton className="h-10 w-48" />
@@ -99,40 +96,35 @@ export function ProgramPage() {
     );
   }
 
-  if (active.isError || programs.isError) {
+  if (summary.isError || programs.isError) {
     return <p className="text-destructive text-sm">{common.loadFailed}</p>;
   }
 
-  const earlier = programs.data.filter((program) => program.id !== active.data?.id);
+  if (programs.data.length === 0) {
+    return <p className="text-muted-foreground text-sm">{common.noProgram}</p>;
+  }
+
+  const others = programs.data.filter((program) => program.id !== (selected ?? currentId));
 
   return (
     <div className="max-w-3xl">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-        <Button asChild size="sm" variant="outline">
-          <Link to="/training/start">
-            <Plus />
-            {t.newProgram}
-          </Link>
-        </Button>
-      </div>
+      <h1 className="mb-5 text-2xl font-semibold tracking-tight">{t.title}</h1>
 
-      {active.data === null ? <NoProgram /> : <ActiveProgram program={active.data} />}
+      {shown.data ? <ProgramView program={shown.data} /> : <Skeleton className="h-40" />}
 
-      {earlier.length > 0 && (
+      {others.length > 0 && (
         <section className="mt-8">
-          <h2 className="mb-3 font-semibold">{t.earlier}</h2>
+          <h2 className="mb-3 font-semibold">{t.others}</h2>
           <ul className="bg-card divide-y rounded-xl border">
-            {earlier.map((program) => (
-              <li key={program.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{program.name}</p>
-                  <ProgramFacts program={program} />
-                </div>
-                <div className="flex shrink-0 gap-1">
-                  <ActivateButton id={program.id} name={program.name} />
-                  <DeleteButton id={program.id} name={program.name} />
-                </div>
+            {others.map((program) => (
+              <li key={program.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelected(program.id)}
+                  className="hover:bg-muted/50 w-full px-4 py-3 text-left"
+                >
+                  <ProgramHeading program={program} />
+                </button>
               </li>
             ))}
           </ul>
@@ -142,45 +134,54 @@ export function ProgramPage() {
   );
 }
 
-function ProgramFacts({
+function ProgramHeading({
   program,
 }: {
   program: {
+    name: string;
+    startsOn: string;
+    endsOn: string | null;
+    status: string;
     goalType: ProgramTree["goalType"];
-    startDate: string;
-    totalWeeks: number;
-    daysPerWeek: number;
   };
 }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
 
   return (
-    <p className="text-muted-foreground text-sm">
-      {[
-        GOAL_LABELS[program.goalType][locale],
-        t.weeks(program.totalWeeks),
-        t.perWeek(program.daysPerWeek),
-        t.started(formatShortDate(program.startDate, locale)),
-      ].join(" · ")}
-    </p>
+    <>
+      <span className="block font-medium">
+        {program.name}
+        {program.status === "archived" && (
+          <span className="text-muted-foreground ml-2 text-xs">{t.archived}</span>
+        )}
+      </span>
+      <span className="text-muted-foreground block text-sm">
+        {GOAL_LABELS[program.goalType][locale]} ·{" "}
+        {t.runs(
+          formatShortDate(program.startsOn, locale),
+          program.endsOn ? formatShortDate(program.endsOn, locale) : null,
+        )}
+      </span>
+    </>
   );
 }
 
-function ActiveProgram({ program }: { program: ProgramTree }) {
+function ProgramView({ program }: { program: ProgramTree }) {
+  const { locale } = useLocale();
   const t = useMessages(messages);
-  const [open, setOpen] = useState<number | null>(program.currentWeek);
+  const [open, setOpen] = useState<number | null>(program.currentPhaseId);
 
   return (
     <>
       <section className="bg-card mb-4 rounded-xl border p-5">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">{program.name}</h2>
-            <ProgramFacts program={program} />
+          <div className="min-w-0">
+            <ProgramHeading program={program} />
           </div>
           <div className="flex shrink-0 gap-1">
             <RenameDialog id={program.id} name={program.name} />
+            <ArchiveButton id={program.id} archived={program.status === "archived"} />
             <DeleteButton id={program.id} name={program.name} />
           </div>
         </div>
@@ -188,36 +189,69 @@ function ActiveProgram({ program }: { program: ProgramTree }) {
       </section>
 
       <ul className="space-y-2">
-        {program.weeks.map((week) => {
-          const expanded = open === week.weekNumber;
+        {program.phases.map((phase) => {
+          const expanded = open === phase.id || program.phases.length === 1;
 
           return (
-            <li key={week.id} className="bg-card rounded-xl border">
+            <li key={phase.id} className="bg-card rounded-xl border">
               <button
                 type="button"
                 aria-expanded={expanded}
-                onClick={() => setOpen(expanded ? null : week.weekNumber)}
+                onClick={() => setOpen(expanded ? null : phase.id)}
                 className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
               >
-                <WeekHeading program={program} week={week} />
+                <span className="min-w-0">
+                  <span className="font-medium">
+                    {phase.name}
+                    {phase.id === program.currentPhaseId && (
+                      <span className="text-primary ml-2 text-xs font-semibold">{t.current}</span>
+                    )}
+                  </span>
+                  <span className="text-muted-foreground block text-sm">
+                    {formatShortDate(phase.startsOn, locale)}
+                    {phase.focus ? ` · ${phase.focus}` : ""}
+                  </span>
+                </span>
                 <ChevronDown
                   className={cn(
-                    "text-muted-foreground size-4 transition-transform",
+                    "text-muted-foreground size-4 shrink-0 transition-transform",
                     expanded && "rotate-180",
                   )}
                 />
               </button>
               {expanded && (
-                <div className="space-y-3 border-t px-4 py-3">
-                  {week.workouts.length === 0 && (
-                    <p className="text-muted-foreground text-sm">{t.noWorkouts}</p>
-                  )}
-                  {week.workouts.map((workout) => (
-                    <WorkoutSummary
-                      key={workout.id}
-                      workout={workout}
-                      date={workoutDate(program.startDate, week.weekNumber, workout.dayOfWeek)}
-                    />
+                <div className="space-y-4 border-t px-4 py-3">
+                  {phase.sessions.map((session) => (
+                    <div key={session.id}>
+                      <p className="text-sm font-semibold">
+                        <span className="bg-primary text-primary-foreground mr-2 rounded px-1.5 py-0.5 text-xs">
+                          {session.label}
+                        </span>
+                        {session.name}
+                        {session.optional && (
+                          <span className="text-muted-foreground ml-2 text-xs font-normal">
+                            {t.optional}
+                          </span>
+                        )}
+                      </p>
+                      <ul className="text-muted-foreground mt-1 text-sm">
+                        {session.exercises.map((exercise) => (
+                          <li key={exercise.id} className="flex justify-between gap-3">
+                            <span className="truncate">
+                              {exercise.superset && (
+                                <span className="text-primary mr-1 text-xs font-semibold">
+                                  {exercise.superset}
+                                </span>
+                              )}
+                              {exerciseName(exercise.exercise.name, locale)}
+                            </span>
+                            <span className="shrink-0 tabular-nums">
+                              {describeTargets(exercise, locale)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ))}
                 </div>
               )}
@@ -226,72 +260,6 @@ function ActiveProgram({ program }: { program: ProgramTree }) {
         })}
       </ul>
     </>
-  );
-}
-
-function WeekHeading({
-  program,
-  week,
-}: {
-  program: ProgramTree;
-  week: ProgramTree["weeks"][number];
-}) {
-  const { locale } = useLocale();
-  const t = useMessages(messages);
-  const common = useMessages(trainingMessages);
-  const done = week.workouts.filter((workout) => workout.status !== "planned").length;
-
-  return (
-    <span className="min-w-0">
-      <span className="font-medium">
-        {common.week(week.weekNumber, program.totalWeeks)}
-        {week.weekNumber === program.currentWeek && (
-          <span className="text-primary ml-2 text-xs font-semibold">{t.current}</span>
-        )}
-      </span>
-      <span className="text-muted-foreground block text-sm">
-        {[
-          formatShortDate(weekStartDate(program.startDate, week.weekNumber), locale),
-          week.isDeload ? common.deload : week.focus,
-          `${done}/${week.workouts.length}`,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </span>
-    </span>
-  );
-}
-
-function WorkoutSummary({
-  workout,
-  date,
-}: {
-  workout: ProgramTree["weeks"][number]["workouts"][number];
-  date: string;
-}) {
-  const { locale } = useLocale();
-
-  return (
-    <Link
-      to={`/training/workouts/${workout.id}`}
-      className="hover:bg-muted/50 -mx-2 block rounded-lg px-2 py-1.5"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium">
-          <span className="text-muted-foreground">{formatDay(date, locale)} · </span>
-          {workout.name}
-        </p>
-        <StatusBadge status={workout.status} />
-      </div>
-      <ul className="text-muted-foreground mt-1 text-sm">
-        {workout.exercises.map((exercise) => (
-          <li key={exercise.id} className="flex justify-between gap-3">
-            <span className="truncate">{exerciseName(exercise.exercise.name, locale)}</span>
-            <span className="shrink-0 tabular-nums">{describeTargets(exercise, locale)}</span>
-          </li>
-        ))}
-      </ul>
-    </Link>
   );
 }
 
@@ -363,7 +331,7 @@ function RenameDialog({ id, name }: { id: number; name: string }) {
   );
 }
 
-function ActivateButton({ id, name }: { id: number; name: string }) {
+function ArchiveButton({ id, archived }: { id: number; archived: boolean }) {
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
   const update = useUpdateProgram();
@@ -372,20 +340,17 @@ function ActivateButton({ id, name }: { id: number; name: string }) {
     <Button
       variant="ghost"
       size="icon"
-      aria-label={t.activate}
-      title={t.activate}
+      aria-label={archived ? t.restore : t.archive}
+      title={archived ? t.restore : t.archive}
       disabled={update.isPending}
       onClick={() =>
         update.mutate(
-          { id, input: { status: "active" } },
-          {
-            onSuccess: () => toast.success(t.activated(name)),
-            onError: () => toast.error(common.saveFailed),
-          },
+          { id, input: { status: archived ? "active" : "archived" } },
+          { onError: () => toast.error(common.saveFailed) },
         )
       }
     >
-      <Play />
+      {archived ? <RotateCcw /> : <Archive />}
     </Button>
   );
 }

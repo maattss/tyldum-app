@@ -1,13 +1,13 @@
 import { MockLanguageModelV4 } from "ai/test";
 import { beforeAll, beforeEach, describe, expect, test } from "vite-plus/test";
+import { season2026 } from "../../../src/modules/training/programs/season-2026.js";
+import { winter2026 } from "../../../src/modules/training/programs/winter-2026.js";
 import { createApp } from "../../app.js";
 import type { Database } from "../../db/database.js";
 import { createTestDatabase } from "../../test/database.js";
+import { loadProgram } from "./repositories/programs.js";
 
-/**
- * The model's replies, in order. Each call takes the next one; an Error is thrown instead,
- * as a provider outage would be.
- */
+/** The model's replies, in order; an Error is thrown instead, as an outage would be. */
 let replies: (object | Error)[] = [];
 let prompts: string[] = [];
 
@@ -44,11 +44,11 @@ const model = new MockLanguageModelV4({
   },
 });
 
+let db: Database;
 let app: ReturnType<typeof createApp>;
 
 beforeAll(async () => {
-  const db: Database = await createTestDatabase();
-
+  db = await createTestDatabase();
   app = createApp({
     database: () => db,
     authenticate: async (request) => request.headers.get("x-test-user"),
@@ -85,49 +85,34 @@ async function read<T = any>(response: Response | Promise<Response>): Promise<T>
   return (await response).json() as Promise<T>;
 }
 
-/** What the model answers when asked for a program: one week, two workouts. */
-const blueprint = {
-  name: "Styrkeblokk",
-  goalType: "strength",
-  daysPerWeek: 2,
-  totalWeeks: 4,
-  weekFocus: "Base",
-  workouts: [
-    {
-      name: "Underkropp",
-      dayOfWeek: 1,
-      exercises: [
-        { exerciseName: "back squat", sets: 4, reps: "5", weightKg: 100 },
-        { exerciseName: "Sled Push", sets: 3, reps: "20 m" },
-      ],
-    },
-    {
-      name: "Overkropp",
-      dayOfWeek: 4,
-      exercises: [{ exerciseName: "Bench Press", sets: 3, reps: "8", rpe: 7 }],
-    },
-  ],
-};
-
-/** A user with an active program made from `blueprint`; returns the program tree. */
-async function withProgram(user: string) {
-  replies.push(blueprint);
-  const response = await call(user, "POST", "/programs", {
-    description: "Bli sterkere, to dager i uka",
-    locale: "no",
-  });
-
-  expect(response.status).toBe(201);
-
-  return (await read(response)).program;
+/** A user with the season program and its log, as Mats has it. */
+async function withSeason() {
+  const user = newUser();
+  await loadProgram(db, user, season2026);
+  return user;
 }
+
+const today = (user: string, on: string) => read(call(user, "GET", `/today?on=${on}`));
+
+/** Start the next session on a day and return the workout detail. */
+async function startNext(user: string, on: string) {
+  const { nextSessionId } = await today(user, on);
+  const { workout } = await read(
+    call(user, "POST", "/workouts", { sessionId: nextSessionId, performedOn: on }),
+  );
+
+  return (await read(call(user, "GET", `/workouts/${workout.id}`))).workout;
+}
+
+const byName = (detail: any, name: string) =>
+  detail.exercises.find((entry: any) => entry.exercise.name === name);
 
 describe("authentication", () => {
   test("every training route refuses a request without a signed-in user", async () => {
     for (const [method, path] of [
+      ["GET", "/today"],
       ["GET", "/programs"],
-      ["GET", "/programs/active"],
-      ["POST", "/programs"],
+      ["POST", "/workouts"],
       ["GET", "/workouts/1"],
       ["GET", "/exercises"],
       ["GET", "/check-ins"],
@@ -140,329 +125,318 @@ describe("authentication", () => {
   });
 });
 
-describe("exercises", () => {
-  test("the built-in library is there for every user", async () => {
-    const { exercises } = await read(call(newUser(), "GET", "/exercises"));
-
-    expect(exercises.length).toBeGreaterThan(40);
-    expect(exercises.find((exercise: any) => exercise.name === "Bench Press")).toMatchObject({
-      modality: "strength",
-      custom: false,
-    });
-  });
-
-  test("a user's own exercise is theirs alone, and names are unique ignoring case", async () => {
-    const user = newUser();
-    const created = await call(user, "POST", "/exercises", { name: "Landmine Press" });
-
-    expect(created.status).toBe(201);
-    expect((await read(created)).exercise).toMatchObject({ name: "Landmine Press", custom: true });
-    expect((await call(user, "POST", "/exercises", { name: "landmine press" })).status).toBe(409);
-    expect((await call(user, "POST", "/exercises", { name: "bench press" })).status).toBe(409);
-
-    const others = (await read(call(newUser(), "GET", "/exercises"))).exercises;
-
-    expect(others.some((exercise: any) => exercise.name === "Landmine Press")).toBe(false);
-  });
-});
-
-describe("programs", () => {
-  test("are generated from one week, expanded to the whole block", async () => {
-    const program = await withProgram(newUser());
-
-    expect(program).toMatchObject({ name: "Styrkeblokk", status: "active", totalWeeks: 4 });
-    expect(program.weeks.map((week: any) => week.weekNumber)).toEqual([1, 2, 3, 4]);
-    expect(program.weeks[3].isDeload).toBe(true);
-
-    const squats = program.weeks.map((week: any) => week.workouts[0].exercises[0]);
-
-    // Matched to the library's "Back Squat" whatever the case, and progressed weekly.
-    expect(squats[0].exercise.name).toBe("Back Squat");
-    expect(squats.map((squat: any) => squat.targetWeightKg)).toEqual([100, 102.5, 105, 100]);
-    // The prompt said which language to answer in.
-    expect(prompts[0]).toContain("Norwegian (bokmål)");
-  });
-
-  test("an exercise the library lacks is added to the user's own, not dropped", async () => {
-    const user = newUser();
-    const program = await withProgram(user);
-
-    expect(program.weeks[0].workouts[0].exercises.map((e: any) => e.exercise.name)).toEqual([
-      "Back Squat",
-      "Sled Push",
-    ]);
-
-    const { exercises } = await read(call(user, "GET", "/exercises"));
-
-    expect(exercises.find((exercise: any) => exercise.name === "Sled Push")?.custom).toBe(true);
-  });
-
-  test("a new program retires the active one", async () => {
-    const user = newUser();
-    const first = await withProgram(user);
-    const second = await withProgram(user);
+describe("loading a program", () => {
+  test("stores the season program with its sessions and its log", async () => {
+    const user = await withSeason();
     const { programs } = await read(call(user, "GET", "/programs"));
+    const { program } = await read(call(user, "GET", `/programs/${programs[0].id}?on=2026-10-10`));
 
-    expect(programs.map((program: any) => [program.id, program.status])).toEqual([
-      [second.id, "active"],
-      [first.id, "archived"],
+    expect(program.phases).toHaveLength(1);
+    expect(program.phases[0].sessions.map((s: any) => [s.label, s.optional])).toEqual([
+      ["A", false],
+      ["B", false],
+      ["C", true],
+      ["K", true],
     ]);
-    expect((await read(call(user, "GET", "/programs/active"))).program.id).toBe(second.id);
+    expect((await read(call(user, "GET", "/workouts"))).workouts).toHaveLength(8);
   });
 
-  test("a reply that does not fit the schema answers 502", async () => {
-    const user = newUser();
-    replies.push({ ...blueprint, workouts: [{ name: "Tom", dayOfWeek: 1, exercises: [] }] });
+  test("twice changes nothing, and an unknown exercise is refused", async () => {
+    const user = await withSeason();
 
-    const response = await call(user, "POST", "/programs", { description: "x", locale: "en" });
-
-    expect(response.status).toBe(502);
-    expect((await read(call(user, "GET", "/programs"))).programs).toEqual([]);
-  });
-
-  test("a failed model call answers 502 and stores nothing", async () => {
-    const user = newUser();
-    replies.push(new Error("provider down"));
-
-    const response = await call(user, "POST", "/programs", { description: "x", locale: "en" });
-
-    expect(response.status).toBe(502);
-    expect((await read(call(user, "GET", "/programs"))).programs).toEqual([]);
-  });
-
-  test("can be renamed, reactivated and deleted, by their owner only", async () => {
-    const user = newUser();
-    const first = await withProgram(user);
-    const second = await withProgram(user);
-    const stranger = newUser();
-
-    expect((await call(stranger, "GET", `/programs/${first.id}`)).status).toBe(404);
-    expect((await call(stranger, "PATCH", `/programs/${first.id}`, { name: "Mine" })).status).toBe(
-      404,
-    );
-    expect((await call(stranger, "DELETE", `/programs/${first.id}`)).status).toBe(404);
-
-    await call(user, "PATCH", `/programs/${first.id}`, { name: "Første", status: "active" });
-    const { programs } = await read(call(user, "GET", "/programs"));
-
-    expect(Object.fromEntries(programs.map((p: any) => [p.id, [p.name, p.status]]))).toEqual({
-      [first.id]: ["Første", "active"],
-      [second.id]: ["Styrkeblokk", "archived"],
-    });
-
-    expect((await call(user, "DELETE", `/programs/${second.id}`)).status).toBe(204);
-    expect((await call(user, "GET", `/programs/${second.id}`)).status).toBe(404);
-  });
-});
-
-describe("workouts", () => {
-  test("sets are numbered, re-logged, corrected and deleted", async () => {
-    const user = newUser();
-    const program = await withProgram(user);
-    const workout = program.weeks[0].workouts[0];
-    const squat = workout.exercises[0];
-
-    const first = await read(
-      call(user, "POST", `/workouts/${workout.id}/sets`, {
-        workoutExerciseId: squat.id,
-        reps: 5,
-        weightKg: 100,
+    expect(await loadProgram(db, user, season2026)).toBeNull();
+    await expect(
+      loadProgram(db, user, {
+        ...season2026,
+        slug: "typo",
+        phases: [
+          {
+            ...season2026.phases[0]!,
+            sessions: [{ label: "A", name: "A", exercises: [{ exercise: "Squatt" }] }],
+          },
+        ],
+        history: [],
       }),
+    ).rejects.toThrow("Not in the exercise library: Squatt");
+  });
+});
+
+describe("the rotation", () => {
+  test("after B on 6 October, A is next, with two sessions done that week", async () => {
+    const user = await withSeason();
+    const summary = await today(user, "2026-10-10");
+    const next = summary.phase.sessions.find((s: any) => s.id === summary.nextSessionId);
+
+    expect(next.label).toBe("A");
+    expect(summary.thisWeek).toBe(2);
+    expect(summary.yesterday).toBeNull();
+  });
+
+  test("warns the day after a session, and moves on to B after A", async () => {
+    const user = await withSeason();
+    const workout = await startNext(user, "2026-10-12");
+
+    await call(user, "POST", `/workouts/${workout.id}/finish`, { state: "completed" });
+
+    const summary = await today(user, "2026-10-13");
+    const next = summary.phase.sessions.find((s: any) => s.id === summary.nextSessionId);
+
+    expect(next.label).toBe("B");
+    expect(summary.yesterday).toMatchObject({ label: "A" });
+  });
+
+  test("an optional session does not move the rotation on", async () => {
+    const user = await withSeason();
+    const { phase } = await today(user, "2026-10-10");
+    const c = phase.sessions.find((s: any) => s.label === "C");
+    const { workout } = await read(
+      call(user, "POST", "/workouts", { sessionId: c.id, performedOn: "2026-10-10" }),
     );
+
+    await call(user, "POST", `/workouts/${workout.id}/finish`, {});
+
+    const summary = await today(user, "2026-10-12");
+
+    expect(summary.phase.sessions.find((s: any) => s.id === summary.nextSessionId).label).toBe("A");
+  });
+
+  test("starting while a workout is open carries on with that one", async () => {
+    const user = await withSeason();
+    const first = await startNext(user, "2026-10-12");
+    const second = await startNext(user, "2026-10-12");
+
+    expect(second.id).toBe(first.id);
+    expect((await today(user, "2026-10-12")).inProgress.id).toBe(first.id);
+  });
+
+  test("the winter program takes over on 20 October, and shows as coming before that", async () => {
+    const user = await withSeason();
+    await loadProgram(db, user, winter2026);
+
+    expect((await today(user, "2026-10-15")).upcoming).toEqual({
+      name: "Vinter 2026/27",
+      startsOn: "2026-10-20",
+    });
+
+    const winter = await today(user, "2026-10-20");
+
+    expect(winter.program.name).toBe("Vinter 2026/27");
+    expect(winter.phase.name).toBe("Volum");
+    expect(winter.phase.sessions.find((s: any) => s.id === winter.nextSessionId).label).toBe("U1");
+    expect((await today(user, "2026-12-03")).phase.name).toBe("Tung styrke");
+  });
+});
+
+describe("weight suggestions", () => {
+  test("follow the progression rule from the last time in the phase", async () => {
+    const user = await withSeason();
+    const a = await startNext(user, "2026-10-12");
+
+    // 77.5 kg 3 × 6 on 5 October: every rep made, so 80.
+    expect(byName(a, "Back Squat").suggestion).toEqual({ weightKg: 80, reason: "increase" });
+    expect(byName(a, "Romanian Deadlift").suggestion).toEqual({ weightKg: 85, reason: "increase" });
+    expect(byName(a, "Pull-ups").suggestion).toEqual({ weightKg: 7.5, reason: "increase" });
+    // Face pull's last sets have no reps logged, so the program's 28 kg stands.
+    expect(byName(a, "Face Pulls").suggestion).toEqual({ weightKg: 28, reason: "start" });
+    // One set of 10 at 61 kg is not three: stay.
+    expect(byName(a, "Seated Cable Row").suggestion).toEqual({ weightKg: 61, reason: "repeat" });
+  });
+
+  test("a new phase starts from its own targets, not the last phase's weights", async () => {
+    const user = await withSeason();
+    await loadProgram(db, user, winter2026);
+
+    const u1 = await startNext(user, "2026-10-21");
+
+    expect(byName(u1, "Back Squat").suggestion).toEqual({ weightKg: 70, reason: "start" });
+  });
+});
+
+describe("logging", () => {
+  test("sets are numbered, re-logged, corrected and deleted, and the next session reads them", async () => {
+    const user = await withSeason();
+    const a = await startNext(user, "2026-10-12");
+    const squat = byName(a, "Back Squat").exercise.id;
+
+    for (const reps of [6, 6, 5]) {
+      await call(user, "POST", `/workouts/${a.id}/sets`, { exerciseId: squat, reps, weightKg: 80 });
+    }
+
     const second = await read(
-      call(user, "POST", `/workouts/${workout.id}/sets`, {
-        workoutExerciseId: squat.id,
-        reps: 5,
-        weightKg: 102.5,
+      call(user, "POST", `/workouts/${a.id}/sets`, {
+        exerciseId: squat,
+        setNumber: 2,
+        reps: 6,
+        weightKg: 80,
       }),
     );
+    const detail = (await read(call(user, "GET", `/workouts/${a.id}`))).workout;
 
-    expect([first.set.setNumber, second.set.setNumber]).toEqual([1, 2]);
-
-    // Logging set 1 again replaces it rather than failing.
-    await call(user, "POST", `/workouts/${workout.id}/sets`, {
-      workoutExerciseId: squat.id,
-      setNumber: 1,
-      reps: 4,
-      weightKg: 100,
-    });
-    await call(user, "PATCH", `/sets/${second.set.id}`, { rpe: 8.5 });
-
-    const detail = (await read(call(user, "GET", `/workouts/${workout.id}`))).workout;
-
-    expect(detail.exercises[0].sets.map((set: any) => [set.setNumber, set.reps, set.rpe])).toEqual([
-      [1, 4, null],
-      [2, 5, 8.5],
+    expect(byName(detail, "Back Squat").sets.map((s: any) => [s.setNumber, s.reps])).toEqual([
+      [1, 6],
+      [2, 6],
+      [3, 5],
     ]);
-    expect(detail.date).toBe(program.startDate);
 
+    await call(user, "PATCH", `/sets/${second.set.id}`, { rpe: 8.5 });
+    await call(user, "POST", `/workouts/${a.id}/finish`, { perceivedExertion: 8 });
+
+    // B comes next; the A after it holds 80 kg, since set three made only five.
+    const b = await startNext(user, "2026-10-14");
+    await call(user, "POST", `/workouts/${b.id}/finish`, {});
+    const nextA = await startNext(user, "2026-10-16");
+
+    expect(byName(nextA, "Back Squat").suggestion).toEqual({ weightKg: 80, reason: "repeat" });
     expect((await call(user, "DELETE", `/sets/${second.set.id}`)).status).toBe(204);
-    expect((await call(user, "DELETE", `/sets/${second.set.id}`)).status).toBe(404);
   });
 
-  test("an exercise from another workout cannot be logged here", async () => {
-    const user = newUser();
-    const program = await withProgram(user);
-    const [monday, thursday] = program.weeks[0].workouts;
+  test("an exercise the session does not list can still be logged", async () => {
+    const user = await withSeason();
+    const a = await startNext(user, "2026-10-12");
+    const { exercises } = await read(call(user, "GET", "/exercises"));
+    const plank = exercises.find((e: any) => e.name === "Plank");
 
-    const response = await call(user, "POST", `/workouts/${monday.id}/sets`, {
-      workoutExerciseId: thursday.exercises[0].id,
-      reps: 8,
+    await call(user, "POST", `/workouts/${a.id}/sets`, {
+      exerciseId: plank.id,
+      durationSeconds: 45,
     });
 
-    expect(response.status).toBe(404);
+    const detail = (await read(call(user, "GET", `/workouts/${a.id}`))).workout;
+
+    expect(byName(detail, "Plank")).toMatchObject({
+      target: null,
+      sets: [{ durationSeconds: 45 }],
+    });
   });
 
-  test("another user's workout and sets are not found", async () => {
-    const user = newUser();
-    const program = await withProgram(user);
-    const workout = program.weeks[0].workouts[0];
+  test("a workout can be deleted, and another user's are not found", async () => {
+    const user = await withSeason();
+    const a = await startNext(user, "2026-10-12");
+    const squat = byName(a, "Back Squat").exercise.id;
     const { set } = await read(
-      call(user, "POST", `/workouts/${workout.id}/sets`, {
-        workoutExerciseId: workout.exercises[0].id,
-        reps: 5,
-      }),
+      call(user, "POST", `/workouts/${a.id}/sets`, { exerciseId: squat, reps: 6, weightKg: 80 }),
     );
     const stranger = newUser();
+    const { phase } = await today(user, "2026-10-12");
 
-    expect((await call(stranger, "GET", `/workouts/${workout.id}`)).status).toBe(404);
+    expect((await call(stranger, "GET", `/workouts/${a.id}`)).status).toBe(404);
     expect(
-      (
-        await call(stranger, "POST", `/workouts/${workout.id}/sets`, {
-          workoutExerciseId: workout.exercises[0].id,
-          reps: 1,
-        })
-      ).status,
+      (await call(stranger, "POST", `/workouts/${a.id}/sets`, { exerciseId: squat })).status,
     ).toBe(404);
-    expect((await call(stranger, "POST", `/workouts/${workout.id}/complete`, {})).status).toBe(404);
+    expect((await call(stranger, "POST", `/workouts/${a.id}/finish`, {})).status).toBe(404);
     expect((await call(stranger, "PATCH", `/sets/${set.id}`, { reps: 1 })).status).toBe(404);
     expect((await call(stranger, "DELETE", `/sets/${set.id}`)).status).toBe(404);
-  });
+    expect((await call(stranger, "DELETE", `/workouts/${a.id}`)).status).toBe(404);
+    expect(
+      (await call(stranger, "POST", "/workouts", { sessionId: phase.sessions[0].id })).status,
+    ).toBe(404);
 
-  test("can be completed with how hard it felt, and put back to planned", async () => {
-    const user = newUser();
-    const workout = (await withProgram(user)).weeks[0].workouts[0];
-
-    const done = await read(
-      call(user, "POST", `/workouts/${workout.id}/complete`, { perceivedExertion: 8 }),
-    );
-
-    expect(done.workout).toMatchObject({ status: "completed", perceivedExertion: 8 });
-    expect(done.workout.completedAt).not.toBeNull();
-
-    const undone = await read(
-      call(user, "POST", `/workouts/${workout.id}/complete`, { status: "planned" }),
-    );
-
-    expect(undone.workout).toMatchObject({ status: "planned", completedAt: null });
+    expect((await call(user, "DELETE", `/workouts/${a.id}`)).status).toBe(204);
+    expect((await today(user, "2026-10-12")).inProgress).toBeNull();
   });
 });
 
 describe("check-ins", () => {
-  test("go to the current week, once per week", async () => {
-    const user = newUser();
-    const program = await withProgram(user);
-
-    await call(user, "POST", "/check-ins", { fatigueLevel: 6, sleepQuality: 7 });
-    await call(user, "POST", "/check-ins", { fatigueLevel: 4, availableDays: 3 });
-
-    const { week, checkIn, history } = await read(call(user, "GET", "/check-ins"));
-
-    expect(week).toMatchObject({ id: program.weeks[0].id, programName: "Styrkeblokk" });
-    expect(checkIn).toMatchObject({ fatigueLevel: 4, sleepQuality: null, availableDays: 3 });
-    expect(history).toHaveLength(1);
-  });
-
-  test("need a program, and only the user's own weeks", async () => {
+  test("are one per calendar week: checking in again that week updates it", async () => {
     const user = newUser();
 
-    expect((await call(user, "POST", "/check-ins", { fatigueLevel: 5 })).status).toBe(404);
+    await call(user, "POST", "/check-ins?on=2026-10-07", { fatigueLevel: 6, sleepQuality: 7 });
+    await call(user, "POST", "/check-ins?on=2026-10-10", { fatigueLevel: 4, availableDays: 3 });
 
-    const program = await withProgram(newUser());
-    const response = await call(user, "POST", "/check-ins", {
-      weekId: program.weeks[0].id,
-      fatigueLevel: 5,
+    expect(await read(call(user, "GET", "/check-ins?on=2026-10-11"))).toMatchObject({
+      weekStart: "2026-10-05",
+      checkIn: { fatigueLevel: 4, sleepQuality: null, availableDays: 3 },
     });
-
-    expect(response.status).toBe(404);
+    expect((await read(call(user, "GET", "/check-ins?on=2026-10-12"))).checkIn).toBeNull();
   });
 });
 
 describe("coach", () => {
-  test("answers, remembers the conversation and proposes a week to accept", async () => {
-    const user = newUser();
-    const program = await withProgram(user);
+  test("answers with the program and log in view, and proposes a session to accept", async () => {
+    const user = await withSeason();
 
     replies.push({
-      reply: "**Klart.** Jeg flytter overkroppen til fredag.",
+      reply: "**Greit.** Jeg bytter split squat med beinpress i B.",
       proposal: {
-        summary: "Overkropp på fredag",
-        weekNumber: 1,
-        workouts: [{ ...blueprint.workouts[0] }, { ...blueprint.workouts[1], dayOfWeek: 5 }],
+        summary: "Beinpress i stedet for split squat",
+        sessionLabel: "B",
+        exercises: [
+          { exerciseName: "Bench Press", sets: 3, reps: "6-8", weightKg: 65 },
+          { exerciseName: "Leg Press", sets: 3, reps: "10" },
+        ],
       },
     });
 
     const answer = await read(
-      call(user, "POST", "/coach", { message: "Kan jeg trene fredag i stedet?", locale: "no" }),
+      call(user, "POST", "/coach?on=2026-10-10", {
+        message: "Beina er slitne etter A",
+        locale: "no",
+      }),
     );
 
-    expect(answer.messages.map((m: any) => [m.role, m.content])).toEqual([
-      ["user", "Kan jeg trene fredag i stedet?"],
-      ["assistant", "Klart. Jeg flytter overkroppen til fredag."],
+    expect(answer.messages.map((m: any) => m.content)).toEqual([
+      "Beina er slitne etter A",
+      "Greit. Jeg bytter split squat med beinpress i B.",
     ]);
-    expect(answer.proposal.weekId).toBe(program.weeks[0].id);
-    expect(prompts[1]).toContain("Week 1 of 4");
+    expect(answer.proposal).toMatchObject({ sessionName: "Press + unilaterale bein" });
+    expect(prompts[0]).toContain("Next session: A");
+    expect(prompts[0]).toContain("Bench Press: 65 kg × 8, 65 kg × 8, 65 kg × 8");
 
-    const applied = await call(user, "PUT", "/coach/proposal", {
-      weekId: answer.proposal.weekId,
-      workouts: answer.proposal.workouts,
+    await call(user, "PUT", "/coach/proposal", {
+      sessionId: answer.proposal.sessionId,
+      exercises: answer.proposal.exercises,
     });
 
-    expect(applied.status).toBe(200);
+    const { phase } = await today(user, "2026-10-10");
+    const b = phase.sessions.find((s: any) => s.label === "B");
 
-    const week = (await read(call(user, "GET", "/programs/active"))).program.weeks[0];
-
-    expect(week.workouts.map((workout: any) => workout.dayOfWeek)).toEqual([1, 5]);
-    expect((await read(call(user, "GET", "/coach"))).messages).toHaveLength(2);
-
-    // The next message carries the conversation so far.
-    replies.push({ reply: "Bra." });
-    await call(user, "POST", "/coach", { message: "Takk", locale: "no" });
-
-    expect(prompts[2]).toContain("Coach: Klart.");
+    expect(b.exercises.map((e: any) => e.exercise.name)).toEqual(["Bench Press", "Leg Press"]);
   });
 
-  test("a proposal for a week the program lacks is not offered", async () => {
-    const user = newUser();
-    await withProgram(user);
-    replies.push({ reply: "Ok.", proposal: { summary: "x", weekNumber: 9, workouts: [] } });
+  test("offers no proposal for a session the phase lacks, and answers 502 when the model fails", async () => {
+    const user = await withSeason();
+    replies.push({
+      reply: "Ok.",
+      proposal: { summary: "x", sessionLabel: "Z", exercises: [{ exerciseName: "Plank" }] },
+    });
 
-    const answer = await read(call(user, "POST", "/coach", { message: "Uke 9?", locale: "no" }));
+    expect(
+      (await read(call(user, "POST", "/coach?on=2026-10-10", { message: "Z?", locale: "no" })))
+        .proposal,
+    ).toBeNull();
 
-    expect(answer.proposal).toBeNull();
+    replies.push(new Error("provider down"));
+
+    expect((await call(user, "POST", "/coach", { message: "Hei", locale: "no" })).status).toBe(502);
   });
 
-  test("needs an active program, and can only rewrite the user's own weeks", async () => {
+  test("needs a program, and rewrites only the user's own sessions", async () => {
     const user = newUser();
 
     expect((await call(user, "POST", "/coach", { message: "Hei", locale: "en" })).status).toBe(409);
 
-    const program = await withProgram(newUser());
-    const response = await call(user, "PUT", "/coach/proposal", {
-      weekId: program.weeks[0].id,
-      workouts: [],
-    });
+    const owner = await withSeason();
+    const { phase } = await today(owner, "2026-10-10");
 
-    expect(response.status).toBe(404);
+    expect(
+      (
+        await call(user, "PUT", "/coach/proposal", {
+          sessionId: phase.sessions[0].id,
+          exercises: [{ exerciseName: "Plank" }],
+        })
+      ).status,
+    ).toBe(404);
   });
+});
 
-  test("the conversation can be cleared", async () => {
+describe("exercises", () => {
+  test("the library is there for every user, and names are unique ignoring case", async () => {
     const user = newUser();
-    await withProgram(user);
-    replies.push({ reply: "Hei!" });
-    await call(user, "POST", "/coach", { message: "Hei", locale: "no" });
+    const { exercises } = await read(call(user, "GET", "/exercises"));
 
-    expect((await call(user, "DELETE", "/coach")).status).toBe(204);
-    expect((await read(call(user, "GET", "/coach"))).messages).toEqual([]);
+    expect(exercises.length).toBe(63);
+    expect((await call(user, "POST", "/exercises", { name: "Landmine Press" })).status).toBe(201);
+    expect((await call(user, "POST", "/exercises", { name: "landmine press" })).status).toBe(409);
+    expect((await call(user, "POST", "/exercises", { name: "bench press" })).status).toBe(409);
   });
 });

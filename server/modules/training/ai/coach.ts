@@ -2,21 +2,23 @@ import type { LanguageModel } from "ai";
 import { z } from "zod";
 import type { Locale } from "../../../../src/lib/i18n/locale.js";
 import {
-  MAX_EXERCISES_PER_WORKOUT,
-  plannedWorkoutSchema,
+  MAX_EXERCISES_PER_SESSION,
+  plannedExerciseSchema,
 } from "../../../../src/modules/training/domain/plan.js";
 import type { ChatRole } from "../../../../src/modules/training/domain/kinds.js";
 import { buildSystemPrompt, generateStructured, stripMarkdown } from "./prompts.js";
 
 /**
- * The coach answers, and when the user asks for the plan to change, also proposes the
- * whole week as it should look afterwards. A whole week rather than a diff, so accepting
- * it is a plain replace, and the model, not a keyword list, decides when a change is asked.
+ * The coach answers, and when the user asks for the program to change, also proposes one
+ * session's exercises as they should be afterwards. A whole session rather than a diff, so
+ * accepting it is a plain replace, and the model, not a keyword list, decides when a
+ * change is asked for.
  */
 export const coachProposalSchema = z.object({
   summary: z.string().min(1).max(500),
-  weekNumber: z.number().int().min(1).max(52),
-  workouts: z.array(plannedWorkoutSchema).max(7),
+  /** The session's label in the current phase, e.g. "B" or "U1". */
+  sessionLabel: z.string().min(1).max(8),
+  exercises: z.array(plannedExerciseSchema).min(1).max(MAX_EXERCISES_PER_SESSION),
 });
 
 export const coachResponseSchema = z.object({
@@ -29,26 +31,28 @@ export type CoachResponse = z.infer<typeof coachResponseSchema>;
 
 const COACH_PROMPT = `You are the user's training coach, discussing the program below.
 
+The program is a rotation of sessions (A, B, and optional ones like C), not fixed
+weekdays: the next session is whichever comes next, whatever the day. Weights follow a
+rule: keep the weight until every set makes every rep, then add 2.5 kg.
+
 Answer their message in "reply".
 
-Only fill in "proposal" when the user is asking for the plan to change (they are
-injured, short on time, want different exercises, want it harder or easier).
-Do not propose a change when they are only asking a question.
+Only fill in "proposal" when the user is asking for the program to change (injury, short
+on time, different exercises, harder or easier). Do not propose a change when they are
+only asking a question.
 
 When you do propose:
-- "weekNumber" must be a week that exists in the program.
-- "workouts" is the COMPLETE week as it should look afterwards, not a diff.
-  Include the workouts that stay the same, unchanged.
-- To drop a session, leave it out. To move one, change its dayOfWeek.
-- dayOfWeek is ISO: 1 = Monday ... 7 = Sunday, one workout per day.
-- At most ${MAX_EXERCISES_PER_WORKOUT} exercises per workout.
-- Weights are kilograms; RPE is 1-10 and may use one decimal.
+- "sessionLabel" must be a session of the current phase.
+- "exercises" is the COMPLETE session as it should look afterwards, in order, not a diff.
+  Include the exercises that stay the same, unchanged.
+- At most ${MAX_EXERCISES_PER_SESSION} exercises.
+- Weights are kilograms; for pull-ups and chin-ups the weight is what is added to the body.
 - Reduce volume before intensity: cut sets and exercises before cutting weight.
 - Explain what you changed and why in "reply".`;
 
 export type CoachContext = {
   programSummary: string;
-  currentWeek: string;
+  sessions: string;
   recentHistory: string;
   conversation: { role: ChatRole; content: string }[];
 };
@@ -58,8 +62,8 @@ export function buildCoachPrompt(message: string, context: CoachContext): string
     "PROGRAM:",
     context.programSummary,
     "",
-    "CURRENT WEEK:",
-    context.currentWeek,
+    "SESSIONS OF THE CURRENT PHASE:",
+    context.sessions,
     "",
     "RECENT TRAINING:",
     context.recentHistory,

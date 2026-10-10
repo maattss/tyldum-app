@@ -15,16 +15,6 @@ describe("system prompt", () => {
     expect(SYSTEM_PROMPT).not.toMatch(/```/);
   });
 
-  /**
-   * `training_phases` was removed from the schema, and nothing sends a phase or
-   * an effort level any more. Naming them told the model to reason about data it
-   * never receives.
-   */
-  it("does not promise context the app no longer has", () => {
-    expect(SYSTEM_PROMPT).not.toMatch(/\bphase\b/i);
-    expect(SYSTEM_PROMPT).not.toMatch(/effort[- ]budget|effort level/i);
-  });
-
   it("states a single concrete reply length", () => {
     expect(SYSTEM_PROMPT).toMatch(/two to four sentences/);
   });

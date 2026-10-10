@@ -20,17 +20,17 @@ import {
   GOAL_TYPES,
   MODALITIES,
   PROGRAM_STATUSES,
-  WORKOUT_STATUSES,
+  WORKOUT_STATES,
 } from "../../../src/modules/training/domain/kinds.js";
 
 /**
  * The training module's tables, prefixed `training_` so they stay apart from other
  * modules' in the one database.
  *
- * `user_id` is the Better Auth user id, as in the budget, and every query filters on it.
- * Rows below a program (weeks, workouts, prescriptions, logged sets) carry no user id of
- * their own: they belong to whoever owns the program, and the repositories reach them only
- * through it.
+ * A program is a rotation, not a calendar: it has phases, a phase has sessions (A, B, and
+ * optional ones like C), and a session has exercises with targets. A workout is one
+ * session done on a date, with the sets logged in it. `user_id` is the Better Auth user
+ * id; programs and workouts carry it, and every query filters on it.
  */
 
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -41,13 +41,13 @@ const updatedAt = timestamp("updated_at", { withTimezone: true })
 
 export const goalTypeEnum = pgEnum("training_goal_type", GOAL_TYPES);
 export const programStatusEnum = pgEnum("training_program_status", PROGRAM_STATUSES);
-export const workoutStatusEnum = pgEnum("training_workout_status", WORKOUT_STATUSES);
+export const workoutStateEnum = pgEnum("training_workout_state", WORKOUT_STATES);
 export const modalityEnum = pgEnum("training_modality", MODALITIES);
 export const chatRoleEnum = pgEnum("training_chat_role", CHAT_ROLES);
 
 /**
- * The exercise library: the built-in set (no owner, inserted by a migration) plus
- * exercises a user adds or the AI names that the library lacks (owned by that user).
+ * The exercise library: the built-in set (no owner, inserted by migrations) plus the
+ * user's own.
  */
 export const exercises = pgTable(
   "training_exercises",
@@ -64,7 +64,7 @@ export const exercises = pgTable(
   },
   (table) => [
     // One exercise per name for each owner (the library counts as one), ignoring case, so
-    // "bench press" from the AI finds "Bench Press" rather than adding a twin.
+    // "bench press" finds "Bench Press" rather than adding a twin.
     uniqueIndex("training_exercises_owner_name").on(
       sql`coalesce(${table.userId}, '')`,
       sql`lower(${table.name})`,
@@ -73,67 +73,119 @@ export const exercises = pgTable(
 );
 
 /**
- * A block of training toward one goal. At most one is active per user.
- *
- * Only `start_date` (a Monday) is stored; each week's and workout's date is derived from it
- * and the week and day numbers, so the calendar cannot disagree with itself.
+ * A block of training: the season program, the winter program. The current one is the
+ * latest that has started and is not archived, so the winter program takes over on its
+ * start date by itself.
  */
 export const programs = pgTable(
   "training_programs",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     userId: text("user_id").notNull(),
+    /** The definition it was loaded from (src/modules/training/programs), if any. */
+    slug: varchar("slug", { length: 60 }),
     name: varchar("name", { length: 120 }).notNull(),
     description: text("description"),
     goalType: goalTypeEnum("goal_type").notNull().default("general_fitness"),
-    targetDate: date("target_date", { mode: "string" }),
-    daysPerWeek: smallint("days_per_week").notNull(),
-    totalWeeks: smallint("total_weeks").notNull(),
-    startDate: date("start_date", { mode: "string" }).notNull(),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }),
     status: programStatusEnum("status").notNull().default("active"),
     createdAt,
     updatedAt,
   },
   (table) => [
     index("training_programs_user_id").on(table.userId, table.status),
-    check("training_programs_days_per_week", sql`${table.daysPerWeek} between 1 and 7`),
-    check("training_programs_total_weeks", sql`${table.totalWeeks} between 1 and 52`),
+    unique("training_programs_user_slug").on(table.userId, table.slug),
   ],
 );
 
-export const weeks = pgTable(
-  "training_weeks",
+/** A stretch of a program with its own sessions: volume, heavy strength, transition. */
+export const phases = pgTable(
+  "training_phases",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     programId: integer("program_id")
       .notNull()
       .references(() => programs.id, { onDelete: "cascade" }),
-    weekNumber: smallint("week_number").notNull(),
+    position: smallint("position").notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    /** What the phase is for, shown with it. */
     focus: text("focus"),
-    isDeload: boolean("is_deload").notNull().default(false),
   },
-  (table) => [unique("training_weeks_program_week").on(table.programId, table.weekNumber)],
+  (table) => [unique("training_phases_program_position").on(table.programId, table.position)],
 );
 
-/** One session. Its ISO day of week (1 = Monday .. 7 = Sunday) also orders the week. */
+/** One session of a phase's rotation: "A: Bein + trekk". Optional ones sit outside it. */
+export const sessions = pgTable(
+  "training_sessions",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    phaseId: integer("phase_id")
+      .notNull()
+      .references(() => phases.id, { onDelete: "cascade" }),
+    position: smallint("position").notNull(),
+    label: varchar("label", { length: 8 }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    optional: boolean("optional").notNull().default(false),
+    notes: text("notes"),
+  },
+  (table) => [unique("training_sessions_phase_position").on(table.phaseId, table.position)],
+);
+
+/** What to do in a session: one exercise and its targets. */
+export const sessionExercises = pgTable(
+  "training_session_exercises",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    sessionId: integer("session_id")
+      .notNull()
+      .references(() => sessions.id, { onDelete: "cascade" }),
+    exerciseId: integer("exercise_id")
+      .notNull()
+      .references(() => exercises.id),
+    position: smallint("position").notNull(),
+    targetSets: smallint("target_sets"),
+    /** Free text, so "6-8" and "AMRAP" are both expressible. */
+    targetReps: varchar("target_reps", { length: 20 }),
+    /** Where the exercise starts; after that, the progression rule suggests the weight. */
+    targetWeightKg: real("target_weight_kg"),
+    targetRpe: real("target_rpe"),
+    restSeconds: integer("rest_seconds"),
+    targetDurationSeconds: integer("target_duration_seconds"),
+    targetDistanceMeters: integer("target_distance_meters"),
+    /** What to add once every set makes every rep. */
+    incrementKg: real("increment_kg").notNull().default(2.5),
+    /** Exercises sharing a letter are done as a superset. */
+    superset: varchar("superset", { length: 4 }),
+    notes: text("notes"),
+  },
+  (table) => [index("training_session_exercises_session_id").on(table.sessionId, table.position)],
+);
+
+/**
+ * One session done on a date. Keeps the session's label and name, so the history still
+ * reads right after the program changes or is deleted from under it.
+ */
 export const workouts = pgTable(
   "training_workouts",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    weekId: integer("week_id")
-      .notNull()
-      .references(() => weeks.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    programId: integer("program_id").references(() => programs.id, { onDelete: "set null" }),
+    sessionId: integer("session_id").references(() => sessions.id, { onDelete: "set null" }),
+    label: varchar("label", { length: 8 }).notNull(),
     name: varchar("name", { length: 120 }).notNull(),
-    dayOfWeek: smallint("day_of_week").notNull(),
-    status: workoutStatusEnum("status").notNull().default("planned"),
+    performedOn: date("performed_on", { mode: "string" }).notNull(),
+    state: workoutStateEnum("state").notNull().default("in_progress"),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     /** How hard the session felt as a whole, 1-10. */
     perceivedExertion: smallint("perceived_exertion"),
     notes: text("notes"),
+    createdAt,
   },
   (table) => [
-    unique("training_workouts_week_day").on(table.weekId, table.dayOfWeek),
-    check("training_workouts_day_of_week", sql`${table.dayOfWeek} between 1 and 7`),
+    index("training_workouts_user_id").on(table.userId, table.performedOn),
     check(
       "training_workouts_perceived_exertion",
       sql`${table.perceivedExertion} is null or ${table.perceivedExertion} between 1 and 10`,
@@ -141,12 +193,9 @@ export const workouts = pgTable(
   ],
 );
 
-/**
- * What to do in a workout: one exercise and its targets. One shape serves strength and
- * cardio; the fields that do not apply are null.
- */
-export const workoutExercises = pgTable(
-  "training_workout_exercises",
+/** What actually happened, one row per set of an exercise in a workout. */
+export const loggedSets = pgTable(
+  "training_logged_sets",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     workoutId: integer("workout_id")
@@ -155,28 +204,6 @@ export const workoutExercises = pgTable(
     exerciseId: integer("exercise_id")
       .notNull()
       .references(() => exercises.id),
-    position: smallint("position").notNull(),
-    targetSets: smallint("target_sets"),
-    /** Free text, so "8-12" and "AMRAP" are both expressible. */
-    targetReps: varchar("target_reps", { length: 20 }),
-    targetWeightKg: real("target_weight_kg"),
-    targetRpe: real("target_rpe"),
-    restSeconds: integer("rest_seconds"),
-    targetDurationSeconds: integer("target_duration_seconds"),
-    targetDistanceMeters: integer("target_distance_meters"),
-    notes: text("notes"),
-  },
-  (table) => [index("training_workout_exercises_workout_id").on(table.workoutId, table.position)],
-);
-
-/** What actually happened, one row per set. A cardio entry has a duration or distance. */
-export const loggedSets = pgTable(
-  "training_logged_sets",
-  {
-    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    workoutExerciseId: integer("workout_exercise_id")
-      .notNull()
-      .references(() => workoutExercises.id, { onDelete: "cascade" }),
     setNumber: smallint("set_number").notNull(),
     reps: smallint("reps"),
     weightKg: real("weight_kg"),
@@ -187,32 +214,30 @@ export const loggedSets = pgTable(
     loggedAt: timestamp("logged_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    unique("training_logged_sets_set_number").on(table.workoutExerciseId, table.setNumber),
+    unique("training_logged_sets_set").on(table.workoutId, table.exerciseId, table.setNumber),
+    index("training_logged_sets_exercise_id").on(table.exerciseId),
     check("training_logged_sets_rpe", sql`${table.rpe} is null or ${table.rpe} between 1 and 10`),
   ],
 );
 
-/** How a week felt: what the coach reads to adjust what comes next. One per week. */
+/** How a week felt, once per calendar week: what the coach reads to adjust what comes next. */
 export const checkIns = pgTable(
   "training_check_ins",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     userId: text("user_id").notNull(),
-    weekId: integer("week_id")
-      .notNull()
-      .references(() => weeks.id, { onDelete: "cascade" }),
-    /** 1-10, as is sleep quality. */
+    /** The Monday of the week. */
+    weekStart: date("week_start", { mode: "string" }).notNull(),
     fatigueLevel: smallint("fatigue_level").notNull(),
     sleepQuality: smallint("sleep_quality"),
-    /** Days the user expects to be able to train next week. */
+    /** Sessions the user expects to fit in next week. */
     availableDays: smallint("available_days"),
     notes: text("notes"),
     createdAt,
     updatedAt,
   },
   (table) => [
-    unique("training_check_ins_week").on(table.weekId),
-    index("training_check_ins_user_id").on(table.userId, table.createdAt),
+    unique("training_check_ins_user_week").on(table.userId, table.weekStart),
     check("training_check_ins_fatigue", sql`${table.fatigueLevel} between 1 and 10`),
     check(
       "training_check_ins_sleep",
@@ -225,7 +250,7 @@ export const checkIns = pgTable(
   ],
 );
 
-/** The conversation with the coach, about whichever program was active at the time. */
+/** The conversation with the coach, about whichever program was current at the time. */
 export const chatMessages = pgTable(
   "training_chat_messages",
   {
