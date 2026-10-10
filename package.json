@@ -18,7 +18,8 @@
     "e2e": "playwright test",
     "user:create": "dotenv -e .env.local -- tsx scripts/create-user.ts",
     "import:saldo": "dotenv -e .env.local -- tsx scripts/import-saldo.ts",
-    "index:refresh": "dotenv -e .env.local -- tsx scripts/refresh-house-price-index.ts"
+    "index:refresh": "dotenv -e .env.local -- tsx scripts/refresh-house-price-index.ts",
+    "training:load": "dotenv -e .env.local -- tsx scripts/load-training-program.ts"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.7",

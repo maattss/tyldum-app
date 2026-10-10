@@ -27,12 +27,13 @@ export const PROGRAM_STATUSES = ["active", "completed", "archived"] as const;
 
 export type ProgramStatus = (typeof PROGRAM_STATUSES)[number];
 
-export const WORKOUT_STATUSES = ["planned", "completed", "skipped"] as const;
+/** A workout is started at the gym, then completed, or skipped. */
+export const WORKOUT_STATES = ["in_progress", "completed", "skipped"] as const;
 
-export type WorkoutStatus = (typeof WORKOUT_STATUSES)[number];
+export type WorkoutState = (typeof WORKOUT_STATES)[number];
 
-export const WORKOUT_STATUS_LABELS: Record<WorkoutStatus, Localized> = {
-  planned: { en: "Planned", no: "Planlagt" },
+export const WORKOUT_STATE_LABELS: Record<WorkoutState, Localized> = {
+  in_progress: { en: "In progress", no: "Pågår" },
   completed: { en: "Done", no: "Fullført" },
   skipped: { en: "Skipped", no: "Hoppet over" },
 };

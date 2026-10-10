@@ -1,26 +1,26 @@
-import { Check, Circle, SkipForward } from "lucide-react";
+import { Check, CircleDot, SkipForward } from "lucide-react";
 import { useLocale } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { WORKOUT_STATUS_LABELS, type WorkoutStatus } from "../domain/kinds";
+import { WORKOUT_STATE_LABELS, type WorkoutState } from "../domain/kinds";
 
-const icons = { planned: Circle, completed: Check, skipped: SkipForward };
+const icons = { in_progress: CircleDot, completed: Check, skipped: SkipForward };
 
-export function StatusBadge({ status, className }: { status: WorkoutStatus; className?: string }) {
+export function StatusBadge({ state, className }: { state: WorkoutState; className?: string }) {
   const { locale } = useLocale();
-  const Icon = icons[status];
+  const Icon = icons[state];
 
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-        status === "completed" && "bg-primary/10 text-primary",
-        status === "skipped" && "bg-muted text-muted-foreground",
-        status === "planned" && "text-muted-foreground border",
+        state === "completed" && "bg-primary/10 text-primary",
+        state === "skipped" && "bg-muted text-muted-foreground",
+        state === "in_progress" && "text-primary border-primary/40 border",
         className,
       )}
     >
       <Icon className="size-3" />
-      {WORKOUT_STATUS_LABELS[status][locale]}
+      {WORKOUT_STATE_LABELS[state][locale]}
     </span>
   );
 }

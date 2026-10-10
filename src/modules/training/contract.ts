@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MODALITIES } from "./domain/kinds.js";
-import { plannedWorkoutSchema } from "./domain/plan.js";
+import { MAX_EXERCISES_PER_SESSION, plannedExerciseSchema } from "./domain/plan.js";
 
 /**
  * The request bodies the training API accepts, shared by the SPA's forms and the server.
@@ -11,18 +11,11 @@ import { plannedWorkoutSchema } from "./domain/plan.js";
 /** The language the AI should answer in: the one the app is showing. */
 const locale = z.enum(["en", "no"]);
 
-export const createProgramInput = z.object({
-  description: z.string().trim().min(1, "Describe what you want to train for.").max(4000),
-  daysPerWeek: z.number().int().min(1).max(7).optional(),
-  totalWeeks: z.number().int().min(1).max(12).optional(),
-  locale,
-});
-
 export const updateProgramInput = z
   .object({
     name: z.string().trim().min(1, "Give it a name.").max(120),
     description: z.string().trim().max(500).nullable(),
-    status: z.enum(["active", "completed", "archived"]),
+    status: z.enum(["active", "archived"]),
   })
   .partial()
   .refine((input) => Object.keys(input).length > 0, "Nothing to update.");
@@ -43,12 +36,19 @@ export const updateSetInput = z.object(setValues).partial();
  * which is what re-tapping "log" on a set should do.
  */
 export const logSetInput = updateSetInput.extend({
-  workoutExerciseId: z.number().int().positive(),
+  exerciseId: z.number().int().positive(),
   setNumber: z.number().int().min(1).max(50).optional(),
 });
 
-export const completeWorkoutInput = z.object({
-  status: z.enum(["completed", "skipped", "planned"]).default("completed"),
+/** Start a session of the current program: today unless another date is given. */
+export const startWorkoutInput = z.object({
+  sessionId: z.number().int().positive(),
+  performedOn: z.iso.date().optional(),
+});
+
+/** Finish a workout as done or skipped, or open it again. */
+export const finishWorkoutInput = z.object({
+  state: z.enum(["completed", "skipped", "in_progress"]).default("completed"),
   perceivedExertion: z.number().int().min(1).max(10).nullable().optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
 });
@@ -61,9 +61,8 @@ export const exerciseInput = z.object({
   equipment: z.array(z.string().trim().min(1)).max(20).default([]),
 });
 
+/** How this calendar week is going. */
 export const checkInInput = z.object({
-  /** Defaults to the active program's current week. */
-  weekId: z.number().int().positive().optional(),
   fatigueLevel: z.number().int().min(1).max(10),
   sleepQuality: z.number().int().min(1).max(10).nullable().optional(),
   availableDays: z.number().int().min(0).max(7).nullable().optional(),
@@ -75,15 +74,14 @@ export const coachMessageInput = z.object({
   locale,
 });
 
-/** Accept a coach proposal: the week as it should look afterwards. */
+/** Accept a coach proposal: the session's exercises as they should be afterwards. */
 export const applyProposalInput = z.object({
-  weekId: z.number().int().positive(),
-  workouts: z.array(plannedWorkoutSchema).max(7),
+  sessionId: z.number().int().positive(),
+  exercises: z.array(plannedExerciseSchema).min(1).max(MAX_EXERCISES_PER_SESSION),
 });
 
-export type CreateProgramInput = z.infer<typeof createProgramInput>;
 export type LogSetInput = z.infer<typeof logSetInput>;
 export type UpdateSetInput = z.infer<typeof updateSetInput>;
-export type CompleteWorkoutInput = z.infer<typeof completeWorkoutInput>;
+export type FinishWorkoutInput = z.infer<typeof finishWorkoutInput>;
 export type ExerciseInput = z.infer<typeof exerciseInput>;
 export type CheckInInput = z.infer<typeof checkInInput>;

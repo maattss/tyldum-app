@@ -61,6 +61,18 @@ const EXERCISES: Record<string, string> = {
   "mountain climbers": "Fjellklatrer",
   "battle ropes": "Battle ropes",
   "box jumps": "Bokshopp",
+  "seated cable row": "Sittende roing",
+  "dumbbell shoulder press": "Skulderpress med manualer",
+  "incline dumbbell press": "Skrå benkpress med manualer",
+  "chin-ups": "Chins",
+  "cable woodchop": "Vedhogger i kabel",
+  "side plank": "Sideplanke",
+  "bird dog": "Bird dog",
+  "open book": "Open book",
+  "thread the needle": "Thread the needle",
+  "seated torso rotation": "Sittende overkroppsrotasjon",
+  "90/90 hip switch": "90/90-hoftebytte",
+  "med ball rotational throw": "Rotasjonskast med medisinball",
 };
 
 const MUSCLE_GROUPS: Record<string, string> = {
@@ -103,6 +115,7 @@ const EQUIPMENT: Record<string, string> = {
   "leg press machine": "beinpressmaskin",
   "pull-up bar": "pull-up-stang",
   "squat rack": "knebøystativ",
+  "medicine ball": "medisinball",
 };
 
 /** The translation tables, for the test that checks they cover the whole library. */

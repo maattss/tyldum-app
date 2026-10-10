@@ -16,32 +16,30 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { ChatComposer, ChatLog } from "../components/chat";
-import { DAY_NAMES } from "../domain/kinds";
 import { describeTargets } from "../format";
 import { trainingMessages } from "../messages";
 import {
   type CoachProposal,
-  useActiveProgram,
+  useToday,
   useApplyProposal,
   useClearCoach,
   useCoachMessages,
   useSendToCoach,
 } from "../queries";
-import { NoProgram } from "./this-week";
 import { exerciseName } from "../domain/exercise-names";
 
 const en = {
   title: "Coach",
   subtitle: "Ask about your program, or ask for it to change.",
   empty:
-    "Ask anything about your training: why an exercise is there, what to do with a sore shoulder, or to move Thursday's session to Friday.",
+    "Ask anything about your training: why an exercise is there, what to do with a sore shoulder, or to swap an exercise in B.",
   placeholder: "Message the coach",
   send: "Send",
   thinking: "The coach is thinking…",
-  proposalTitle: (week: number) => `Proposed change to week ${week}`,
-  accept: "Use this week",
-  dismiss: "Keep my week",
-  applied: "Your week is updated.",
+  proposalTitle: (label: string, name: string) => `Proposed change to ${label}: ${name}`,
+  accept: "Use this session",
+  dismiss: "Keep it as it is",
+  applied: "The session is updated.",
   clear: "Clear conversation",
   clearTitle: "Clear the conversation?",
   clearBody: "The coach forgets what you have talked about. Your program stays as it is.",
@@ -51,14 +49,14 @@ const no: typeof en = {
   title: "Coach",
   subtitle: "Spør om programmet ditt, eller be om å endre det.",
   empty:
-    "Spør om hva som helst om treningen: hvorfor en øvelse er med, hva du gjør med en vond skulder, eller å flytte torsdagens økt til fredag.",
+    "Spør om hva som helst om treningen: hvorfor en øvelse er med, hva du gjør med en vond skulder, eller å bytte en øvelse i B.",
   placeholder: "Skriv til coachen",
   send: "Send",
   thinking: "Coachen tenker…",
-  proposalTitle: (week: number) => `Foreslått endring i uke ${week}`,
-  accept: "Bruk denne uken",
-  dismiss: "Behold uken min",
-  applied: "Uken din er oppdatert.",
+  proposalTitle: (label: string, name: string) => `Foreslått endring i ${label}: ${name}`,
+  accept: "Bruk denne økten",
+  dismiss: "Behold den som den er",
+  applied: "Økten er oppdatert.",
   clear: "Tøm samtalen",
   clearTitle: "Tømme samtalen?",
   clearBody: "Coachen glemmer det dere har snakket om. Programmet ditt forblir som det er.",
@@ -67,7 +65,7 @@ const no: typeof en = {
 const messages = { en, no };
 
 export function CoachPage() {
-  const program = useActiveProgram();
+  const program = useToday();
   const history = useCoachMessages();
   const common = useMessages(trainingMessages);
 
@@ -85,12 +83,8 @@ export function CoachPage() {
     return <p className="text-destructive text-sm">{common.loadFailed}</p>;
   }
 
-  if (program.data === null) {
-    return (
-      <div className="max-w-2xl">
-        <NoProgram />
-      </div>
-    );
+  if (program.data.program === null) {
+    return <p className="text-muted-foreground text-sm">{common.noProgram}</p>;
   }
 
   return <Conversation saved={history.data} />;
@@ -122,7 +116,7 @@ function Conversation({ saved }: { saved: { role: "user" | "assistant"; content:
 
   function accept(accepted: CoachProposal) {
     apply.mutate(
-      { weekId: accepted.weekId, workouts: accepted.workouts },
+      { sessionId: accepted.sessionId, exercises: accepted.exercises },
       {
         onSuccess: () => {
           setProposal(null);
@@ -205,40 +199,34 @@ function ProposalCard({
 }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
-  const workouts = [...proposal.workouts].sort((a, b) => a.dayOfWeek - b.dayOfWeek);
 
   return (
     <section className="bg-card space-y-3 rounded-xl border p-4">
       <div>
-        <h2 className="font-semibold">{t.proposalTitle(proposal.weekNumber)}</h2>
+        <h2 className="font-semibold">
+          {t.proposalTitle(proposal.sessionLabel, proposal.sessionName)}
+        </h2>
         <p className="text-muted-foreground text-sm">{proposal.summary}</p>
       </div>
-      <ul className="space-y-2">
-        {workouts.map((workout) => (
-          <li key={workout.dayOfWeek} className="text-sm">
-            <p className="font-medium">
-              {DAY_NAMES[locale][workout.dayOfWeek - 1]} · {workout.name}
-            </p>
-            <ul className="text-muted-foreground">
-              {workout.exercises.map((exercise, index) => (
-                <li key={index} className="flex justify-between gap-3">
-                  <span className="truncate">{exerciseName(exercise.exerciseName, locale)}</span>
-                  <span className="shrink-0 tabular-nums">
-                    {describeTargets(
-                      {
-                        targetSets: exercise.sets ?? null,
-                        targetReps: exercise.reps ?? null,
-                        targetWeightKg: exercise.weightKg ?? null,
-                        targetRpe: exercise.rpe ?? null,
-                        targetDurationSeconds: exercise.durationSeconds ?? null,
-                        targetDistanceMeters: exercise.distanceMeters ?? null,
-                      },
-                      locale,
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
+      <ul className="text-muted-foreground text-sm">
+        {proposal.exercises.map((exercise, index) => (
+          <li key={index} className="flex justify-between gap-3">
+            <span className="text-foreground truncate">
+              {exerciseName(exercise.exerciseName, locale)}
+            </span>
+            <span className="shrink-0 tabular-nums">
+              {describeTargets(
+                {
+                  targetSets: exercise.sets ?? null,
+                  targetReps: exercise.reps ?? null,
+                  targetWeightKg: exercise.weightKg ?? null,
+                  targetRpe: exercise.rpe ?? null,
+                  targetDurationSeconds: exercise.durationSeconds ?? null,
+                  targetDistanceMeters: exercise.distanceMeters ?? null,
+                },
+                locale,
+              )}
+            </span>
           </li>
         ))}
       </ul>

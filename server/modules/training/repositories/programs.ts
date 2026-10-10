@@ -1,25 +1,25 @@
-import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import {
-  currentWeekNumber,
-  startOfIsoWeek,
-  type IsoDate,
-} from "../../../../src/modules/training/domain/dates.js";
+import { and, asc, desc, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import type { IsoDate } from "../../../../src/modules/training/domain/dates.js";
 import type { ProgramStatus } from "../../../../src/modules/training/domain/kinds.js";
-import {
-  normalizeWorkouts,
-  type PlannedExercise,
-  type PlannedWorkout,
-  type ProgramPlan,
-} from "../../../../src/modules/training/domain/plan.js";
+import type { PlannedExercise } from "../../../../src/modules/training/domain/plan.js";
+import { currentPhase } from "../../../../src/modules/training/domain/rotation.js";
+import type {
+  ExerciseDefinition,
+  ProgramDefinition,
+} from "../../../../src/modules/training/programs/types.js";
 import type { Database } from "../../../db/database.js";
-import { exercises, loggedSets, programs, weeks, workoutExercises, workouts } from "../schema.js";
-
-/** A database, or a transaction on one: both take the same queries. */
-type Executor = Pick<Database, "select" | "insert" | "update" | "delete">;
+import {
+  exercises,
+  loggedSets,
+  phases,
+  programs,
+  sessionExercises,
+  sessions,
+  workouts,
+} from "../schema.js";
 
 export type Program = typeof programs.$inferSelect;
 
-/** One of the user's programs, or null if there is no such program or it is not theirs. */
 export async function ownProgram(
   db: Database,
   userId: string,
@@ -33,114 +33,101 @@ export async function ownProgram(
   return program ?? null;
 }
 
-export async function activeProgram(db: Database, userId: string): Promise<Program | null> {
-  const [program] = await db
+/**
+ * The program to train from today: the latest that has started and is not archived, so a
+ * winter program loaded ahead of time takes over on its start date. Before any has
+ * started, the next one to start.
+ */
+export async function currentProgram(
+  db: Database,
+  userId: string,
+  today: IsoDate,
+): Promise<Program | null> {
+  const mine = and(eq(programs.userId, userId), ne(programs.status, "archived"));
+  const [started] = await db
     .select()
     .from(programs)
-    .where(and(eq(programs.userId, userId), eq(programs.status, "active")))
-    .orderBy(desc(programs.createdAt))
+    .where(and(mine, lte(programs.startsOn, today)))
+    .orderBy(desc(programs.startsOn), desc(programs.id))
     .limit(1);
 
-  return program ?? null;
-}
+  if (started) {
+    return started;
+  }
 
-/** A week in one of the user's programs, with that program; null otherwise. */
-export async function ownWeek(db: Database, userId: string, weekId: number) {
-  const [row] = await db
-    .select({ week: weeks, program: programs })
-    .from(weeks)
-    .innerJoin(programs, eq(weeks.programId, programs.id))
-    .where(and(eq(weeks.id, weekId), eq(programs.userId, userId)));
-
-  return row ?? null;
-}
-
-/** The week of a program the calendar is in today, or null if the program lacks it. */
-export async function currentWeek(db: Database, program: Program) {
-  const weekNumber = currentWeekNumber(program.startDate, program.totalWeeks);
-  const [week] = await db
+  const [upcoming] = await db
     .select()
-    .from(weeks)
-    .where(and(eq(weeks.programId, program.id), eq(weeks.weekNumber, weekNumber)));
+    .from(programs)
+    .where(mine)
+    .orderBy(asc(programs.startsOn))
+    .limit(1);
 
-  return week ?? null;
+  return upcoming ?? null;
 }
 
-export async function listPrograms(db: Database, userId: string) {
-  const rows = await db
+export async function listPrograms(db: Database, userId: string): Promise<Program[]> {
+  return db
     .select()
     .from(programs)
     .where(eq(programs.userId, userId))
-    .orderBy(desc(programs.createdAt));
-
-  return rows.map((program) => ({
-    ...program,
-    currentWeek: currentWeekNumber(program.startDate, program.totalWeeks),
-  }));
+    .orderBy(desc(programs.startsOn), desc(programs.id));
 }
 
-/**
- * A program with every week, workout and prescription, and how many sets are logged
- * against each prescription. Four queries whatever the program's size.
- */
-export async function programTree(db: Database, program: Program) {
-  const weekRows = await db
+/** A program with its phases, their sessions and each session's exercises. */
+export async function programTree(db: Database, program: Program, today: IsoDate) {
+  const phaseRows = await db
     .select()
-    .from(weeks)
-    .where(eq(weeks.programId, program.id))
-    .orderBy(asc(weeks.weekNumber));
-  const workoutRows = weekRows.length
+    .from(phases)
+    .where(eq(phases.programId, program.id))
+    .orderBy(asc(phases.position));
+  const sessionRows = phaseRows.length
     ? await db
         .select()
-        .from(workouts)
+        .from(sessions)
         .where(
           inArray(
-            workouts.weekId,
-            weekRows.map((week) => week.id),
+            sessions.phaseId,
+            phaseRows.map((phase) => phase.id),
           ),
         )
-        .orderBy(asc(workouts.dayOfWeek))
+        .orderBy(asc(sessions.position))
     : [];
-  const prescriptionRows = workoutRows.length
+  const exerciseRows = sessionRows.length
     ? await db
         .select({
-          prescription: workoutExercises,
+          prescription: sessionExercises,
           exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
-          loggedSets: sql<number>`(select count(*)::int from ${loggedSets} where ${loggedSets.workoutExerciseId} = ${workoutExercises.id})`,
         })
-        .from(workoutExercises)
-        .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+        .from(sessionExercises)
+        .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id))
         .where(
           inArray(
-            workoutExercises.workoutId,
-            workoutRows.map((workout) => workout.id),
+            sessionExercises.sessionId,
+            sessionRows.map((session) => session.id),
           ),
         )
-        .orderBy(asc(workoutExercises.position))
+        .orderBy(asc(sessionExercises.position))
     : [];
 
   return {
     ...program,
-    currentWeek: currentWeekNumber(program.startDate, program.totalWeeks),
-    weeks: weekRows.map((week) => ({
-      ...week,
-      workouts: workoutRows
-        .filter((workout) => workout.weekId === week.id)
-        .map((workout) => ({
-          ...workout,
-          exercises: prescriptionRows
-            .filter((row) => row.prescription.workoutId === workout.id)
-            .map((row) => ({
-              ...row.prescription,
-              exercise: row.exercise,
-              loggedSets: row.loggedSets,
-            })),
+    currentPhaseId: currentPhase(phaseRows, today)?.id ?? null,
+    phases: phaseRows.map((phase) => ({
+      ...phase,
+      sessions: sessionRows
+        .filter((session) => session.phaseId === phase.id)
+        .map((session) => ({
+          ...session,
+          exercises: exerciseRows
+            .filter((row) => row.prescription.sessionId === session.id)
+            .map((row) => ({ ...row.prescription, exercise: row.exercise })),
         })),
     })),
   };
 }
 
 export type ProgramTree = Awaited<ReturnType<typeof programTree>>;
+export type SessionTree = ProgramTree["phases"][number]["sessions"][number];
 
 export async function updateProgram(
   db: Database,
@@ -148,70 +135,67 @@ export async function updateProgram(
   programId: number,
   changes: { name?: string; description?: string | null; status?: ProgramStatus },
 ): Promise<Program> {
-  return db.transaction(async (tx) => {
-    // Activating a program retires the one that was active, so there is only ever one.
-    if (changes.status === "active") {
-      await tx
-        .update(programs)
-        .set({ status: "archived" })
-        .where(and(eq(programs.userId, userId), eq(programs.status, "active")));
-    }
+  const [updated] = await db
+    .update(programs)
+    .set(changes)
+    .where(and(eq(programs.id, programId), eq(programs.userId, userId)))
+    .returning();
 
-    const [updated] = await tx
-      .update(programs)
-      .set(changes)
-      .where(and(eq(programs.id, programId), eq(programs.userId, userId)))
-      .returning();
-
-    return updated!;
-  });
+  return updated!;
 }
 
-export async function deleteProgram(
-  db: Database,
-  userId: string,
-  programId: number,
-): Promise<void> {
+/** Deletes the program; workouts done on it stay in the history. */
+export async function deleteProgram(db: Database, userId: string, programId: number) {
   await db.delete(programs).where(and(eq(programs.id, programId), eq(programs.userId, userId)));
 }
 
+/** A session in one of the user's programs, with its phase and program; null otherwise. */
+export async function ownSession(db: Database, userId: string, sessionId: number) {
+  const [row] = await db
+    .select({ session: sessions, phase: phases, program: programs })
+    .from(sessions)
+    .innerJoin(phases, eq(sessions.phaseId, phases.id))
+    .innerJoin(programs, eq(phases.programId, programs.id))
+    .where(and(eq(sessions.id, sessionId), eq(programs.userId, userId)));
+
+  return row ?? null;
+}
+
+type Executor = Pick<Database, "select" | "insert">;
+
 /**
- * The ids of exercises by name, case-insensitively, adding to the user's own library any
- * the library lacks. Without that, an exercise the AI names but the library lacks would
- * silently drop out of the plan the user was shown.
+ * Ids of exercises by name, case-insensitively, from the library and the user's own.
+ * With `create`, names the library lacks become the user's own (the coach may name one);
+ * without it, an unknown name is an error, since a program definition must name real ones.
  */
 export async function resolveExerciseIds(
   db: Executor,
   userId: string,
   names: string[],
+  { create = false } = {},
 ): Promise<Map<string, number>> {
-  const wanted = [...new Set(names.map((name) => name.trim()).filter(Boolean))];
-  const ids = new Map<string, number>();
-
-  if (wanted.length === 0) {
-    return ids;
-  }
-
-  // The library the user draws on is small enough to match in memory. Their own exercises
-  // come last, so one of theirs wins over a built-in one of the same name.
   const library = await db
     .select({ id: exercises.id, name: exercises.name })
     .from(exercises)
-    .where(or(isNull(exercises.userId), eq(exercises.userId, userId)))
-    .orderBy(sql`${exercises.userId} nulls first`);
+    .where(or(isNull(exercises.userId), eq(exercises.userId, userId)));
+  const ids = new Map(library.map((row) => [row.name.toLowerCase(), row.id]));
+  const missing = [
+    ...new Map(
+      names
+        .map((name) => name.trim())
+        .filter((name) => name && !ids.has(name.toLowerCase()))
+        .map((name) => [name.toLowerCase(), name]),
+    ).values(),
+  ];
 
-  for (const row of library) {
-    ids.set(row.name.toLowerCase(), row.id);
+  if (missing.length > 0 && !create) {
+    throw new Error(`Not in the exercise library: ${missing.join(", ")}`);
   }
 
-  const missing = wanted.filter((name) => !ids.has(name.toLowerCase()));
-  // Two spellings of one new name ("Sled Push", "sled push") become one exercise.
-  const toCreate = [...new Map(missing.map((name) => [name.toLowerCase(), name])).values()];
-
-  if (toCreate.length > 0) {
+  if (missing.length > 0) {
     const created = await db
       .insert(exercises)
-      .values(toCreate.map((name) => ({ name, userId })))
+      .values(missing.map((name) => ({ name, userId })))
       .returning({ id: exercises.id, name: exercises.name });
 
     for (const row of created) {
@@ -222,105 +206,147 @@ export async function resolveExerciseIds(
   return ids;
 }
 
-async function insertWorkouts(
-  db: Executor,
-  weekId: number,
-  planned: PlannedWorkout[],
-  exerciseIds: Map<string, number>,
-): Promise<void> {
-  for (const workout of planned) {
-    const [created] = await db
-      .insert(workouts)
-      .values({ weekId, name: workout.name, dayOfWeek: workout.dayOfWeek })
-      .returning({ id: workouts.id });
-    const rows = workout.exercises.flatMap((exercise, index) =>
-      prescriptionRow(created!.id, index + 1, exercise, exerciseIds),
-    );
-
-    if (rows.length > 0) {
-      await db.insert(workoutExercises).values(rows);
-    }
-  }
-}
-
 function prescriptionRow(
-  workoutId: number,
+  sessionId: number,
   position: number,
-  exercise: PlannedExercise,
-  exerciseIds: Map<string, number>,
+  exercise: ExerciseDefinition,
+  ids: Map<string, number>,
 ) {
-  const exerciseId = exerciseIds.get(exercise.exerciseName.trim().toLowerCase());
-
-  if (exerciseId === undefined) {
-    return [];
-  }
-
-  return [
-    {
-      workoutId,
-      exerciseId,
-      position,
-      targetSets: exercise.sets ?? null,
-      targetReps: exercise.reps ?? null,
-      targetWeightKg: exercise.weightKg ?? null,
-      targetRpe: exercise.rpe ?? null,
-      restSeconds: exercise.restSeconds ?? null,
-      targetDurationSeconds: exercise.durationSeconds ?? null,
-      targetDistanceMeters: exercise.distanceMeters ?? null,
-      notes: exercise.notes ?? null,
-    },
-  ];
+  return {
+    sessionId,
+    position,
+    exerciseId: ids.get(exercise.exercise.trim().toLowerCase())!,
+    targetSets: exercise.sets ?? null,
+    targetReps: exercise.reps ?? null,
+    targetWeightKg: exercise.weightKg ?? null,
+    targetRpe: exercise.rpe ?? null,
+    restSeconds: exercise.restSeconds ?? null,
+    targetDurationSeconds: exercise.durationSeconds ?? null,
+    targetDistanceMeters: exercise.distanceMeters ?? null,
+    incrementKg: exercise.incrementKg ?? 2.5,
+    superset: exercise.superset ?? null,
+    notes: exercise.notes ?? null,
+  };
 }
-
-const exerciseNames = (planned: PlannedWorkout[]) =>
-  planned.flatMap((workout) => workout.exercises.map((exercise) => exercise.exerciseName));
 
 /**
- * Store a plan as the user's active program, archiving the one before it. One transaction,
- * so a half-written program is never visible.
+ * Store a program definition and its history for a user, in one transaction. Null if the
+ * user already has a program from that definition, so loading twice changes nothing.
+ * A history entry goes to the session with its label in the phase current on its date.
  */
-export async function createProgramFromPlan(
+export async function loadProgram(
   db: Database,
   userId: string,
-  plan: ProgramPlan,
-  { startDate = startOfIsoWeek() }: { startDate?: IsoDate } = {},
-): Promise<Program> {
+  definition: ProgramDefinition,
+): Promise<Program | null> {
   return db.transaction(async (tx) => {
-    await tx
-      .update(programs)
-      .set({ status: "archived" })
-      .where(and(eq(programs.userId, userId), eq(programs.status, "active")));
+    const [existing] = await tx
+      .select({ id: programs.id })
+      .from(programs)
+      .where(and(eq(programs.userId, userId), eq(programs.slug, definition.slug)));
 
+    if (existing) {
+      return null;
+    }
+
+    const names = [
+      ...definition.phases.flatMap((phase) =>
+        phase.sessions.flatMap((session) => session.exercises.map((e) => e.exercise)),
+      ),
+      ...(definition.history ?? []).flatMap((entry) => entry.exercises.map((e) => e.exercise)),
+    ];
+    const ids = await resolveExerciseIds(tx, userId, names);
     const [program] = await tx
       .insert(programs)
       .values({
         userId,
-        name: plan.name,
-        description: plan.description ?? null,
-        goalType: plan.goalType,
-        daysPerWeek: plan.daysPerWeek,
-        totalWeeks: plan.weeks.length,
-        startDate,
+        slug: definition.slug,
+        name: definition.name,
+        description: definition.description,
+        goalType: definition.goalType,
+        startsOn: definition.startsOn,
+        endsOn: definition.endsOn ?? null,
       })
       .returning();
-    const exerciseIds = await resolveExerciseIds(
-      tx,
-      userId,
-      plan.weeks.flatMap((week) => exerciseNames(week.workouts)),
-    );
+    const phaseIds: { startsOn: IsoDate; sessions: Map<string, number> }[] = [];
 
-    for (const week of plan.weeks) {
-      const [created] = await tx
-        .insert(weeks)
+    for (const [phaseIndex, phase] of definition.phases.entries()) {
+      const [phaseRow] = await tx
+        .insert(phases)
         .values({
           programId: program!.id,
-          weekNumber: week.weekNumber,
-          focus: week.focus ?? null,
-          isDeload: week.isDeload,
+          position: phaseIndex + 1,
+          name: phase.name,
+          startsOn: phase.startsOn,
+          focus: phase.focus ?? null,
         })
-        .returning({ id: weeks.id });
+        .returning({ id: phases.id });
+      const sessionIds = new Map<string, number>();
 
-      await insertWorkouts(tx, created!.id, week.workouts, exerciseIds);
+      for (const [sessionIndex, session] of phase.sessions.entries()) {
+        const [sessionRow] = await tx
+          .insert(sessions)
+          .values({
+            phaseId: phaseRow!.id,
+            position: sessionIndex + 1,
+            label: session.label,
+            name: session.name,
+            optional: session.optional ?? false,
+            notes: session.notes ?? null,
+          })
+          .returning({ id: sessions.id });
+        sessionIds.set(session.label, sessionRow!.id);
+
+        if (session.exercises.length > 0) {
+          await tx
+            .insert(sessionExercises)
+            .values(
+              session.exercises.map((exercise, index) =>
+                prescriptionRow(sessionRow!.id, index + 1, exercise, ids),
+              ),
+            );
+        }
+      }
+
+      phaseIds.push({ startsOn: phase.startsOn, sessions: sessionIds });
+    }
+
+    for (const entry of definition.history ?? []) {
+      const phase = currentPhase(phaseIds, entry.on)!;
+      const session = definition.phases
+        .flatMap((p) => p.sessions)
+        .find((candidate) => candidate.label === entry.session);
+      // Noon on the day: the time was not recorded, the date was.
+      const at = new Date(`${entry.on}T12:00:00Z`);
+      const [workout] = await tx
+        .insert(workouts)
+        .values({
+          userId,
+          programId: program!.id,
+          sessionId: phase.sessions.get(entry.session) ?? null,
+          label: entry.session,
+          name: session?.name ?? entry.session,
+          performedOn: entry.on,
+          state: "completed",
+          completedAt: at,
+          notes: entry.notes ?? null,
+        })
+        .returning({ id: workouts.id });
+      const rows = entry.exercises.flatMap((exercise) =>
+        exercise.sets.map((set, index) => ({
+          workoutId: workout!.id,
+          exerciseId: ids.get(exercise.exercise.toLowerCase())!,
+          setNumber: index + 1,
+          reps: set.reps ?? null,
+          weightKg: set.weightKg ?? null,
+          durationSeconds: set.durationSeconds ?? null,
+          loggedAt: at,
+        })),
+      );
+
+      if (rows.length > 0) {
+        await tx.insert(loggedSets).values(rows);
+      }
     }
 
     return program!;
@@ -328,24 +354,49 @@ export async function createProgramFromPlan(
 }
 
 /**
- * Replace every workout in a week, as accepting a coach's proposal does. A replace rather
- * than a diff, so accepting the same proposal twice leaves the same week. Sets logged
- * against the old workouts go with them.
+ * Replace a session's exercises, as accepting a coach's proposal does. A replace rather
+ * than a diff, so accepting the same proposal twice leaves the same session. Workouts
+ * already done keep their sets; only what comes next changes.
  */
-export async function replaceWeekWorkouts(
+export async function replaceSessionExercises(
   db: Database,
   userId: string,
-  weekId: number,
-  planned: PlannedWorkout[],
+  sessionId: number,
+  planned: PlannedExercise[],
 ): Promise<number> {
-  const normalized = normalizeWorkouts(planned);
-
   return db.transaction(async (tx) => {
-    await tx.delete(workouts).where(eq(workouts.weekId, weekId));
+    const ids = await resolveExerciseIds(
+      tx,
+      userId,
+      planned.map((exercise) => exercise.exerciseName),
+      { create: true },
+    );
 
-    const exerciseIds = await resolveExerciseIds(tx, userId, exerciseNames(normalized));
-    await insertWorkouts(tx, weekId, normalized, exerciseIds);
+    await tx.delete(sessionExercises).where(eq(sessionExercises.sessionId, sessionId));
 
-    return normalized.length;
+    if (planned.length > 0) {
+      await tx.insert(sessionExercises).values(
+        planned.map((exercise, index) =>
+          prescriptionRow(
+            sessionId,
+            index + 1,
+            {
+              exercise: exercise.exerciseName,
+              sets: exercise.sets,
+              reps: exercise.reps,
+              weightKg: exercise.weightKg,
+              rpe: exercise.rpe,
+              restSeconds: exercise.restSeconds,
+              durationSeconds: exercise.durationSeconds,
+              distanceMeters: exercise.distanceMeters,
+              notes: exercise.notes,
+            },
+            ids,
+          ),
+        ),
+      );
+    }
+
+    return planned.length;
   });
 }

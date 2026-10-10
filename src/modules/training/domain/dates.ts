@@ -1,10 +1,9 @@
 /**
- * Calendar arithmetic for programs, on plain `YYYY-MM-DD` strings.
+ * Calendar arithmetic on plain `YYYY-MM-DD` strings: phase starts, workout dates, weeks.
  *
- * Only a program's start date is stored; every week's and workout's date is derived from
- * it, so the calendar cannot disagree with itself. All arithmetic is in UTC, which keeps
- * it free of timezone drift: a local-midnight Date in Norway is the previous day in UTC,
- * so round-tripping a program date through one would move every workout a day early.
+ * All arithmetic is in UTC, which keeps it free of timezone drift: a local-midnight Date
+ * in Norway is the previous day in UTC, so round-tripping a date through one would move
+ * it a day early.
  */
 
 export type IsoDate = string;
@@ -47,34 +46,6 @@ export function addDays(iso: IsoDate, days: number): IsoDate {
 
 export function daysBetween(from: IsoDate, to: IsoDate): number {
   return Math.round((toUtcMs(to) - toUtcMs(from)) / MS_PER_DAY);
-}
-
-/** The Monday of week N, counting the program's start as the Monday of week 1. */
-export function weekStartDate(programStart: IsoDate, weekNumber: number): IsoDate {
-  return addDays(programStart, (weekNumber - 1) * 7);
-}
-
-export function weekEndDate(programStart: IsoDate, weekNumber: number): IsoDate {
-  return addDays(weekStartDate(programStart, weekNumber), 6);
-}
-
-/** A workout's date from its week and ISO day (1 = Monday .. 7 = Sunday). */
-export function workoutDate(programStart: IsoDate, weekNumber: number, dayOfWeek: number): IsoDate {
-  return addDays(weekStartDate(programStart, weekNumber), dayOfWeek - 1);
-}
-
-/**
- * The week of the program a day falls in, clamped to the program's length, so a page
- * always has a week to show: week 1 before it starts, the last week after it ends.
- */
-export function currentWeekNumber(
-  programStart: IsoDate,
-  totalWeeks: number,
-  on: IsoDate = today(),
-): number {
-  const elapsedWeeks = Math.floor(daysBetween(programStart, on) / 7);
-
-  return Math.min(Math.max(elapsedWeeks + 1, 1), Math.max(totalWeeks, 1));
 }
 
 /** The Monday of the week a day falls in: a new program's default start. */

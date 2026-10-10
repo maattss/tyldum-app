@@ -1,99 +1,326 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
 import type {
-  CompleteWorkoutInput,
+  FinishWorkoutInput,
   LogSetInput,
   UpdateSetInput,
 } from "../../../../src/modules/training/contract.js";
-import { workoutDate } from "../../../../src/modules/training/domain/dates.js";
+import type { IsoDate } from "../../../../src/modules/training/domain/dates.js";
+import { suggestWeight } from "../../../../src/modules/training/domain/progression.js";
 import type { Database } from "../../../db/database.js";
-import { exercises, loggedSets, programs, weeks, workoutExercises, workouts } from "../schema.js";
+import { exercises, loggedSets, sessionExercises, sessions, workouts } from "../schema.js";
 
-/** A workout in one of the user's programs, with its week and program; null otherwise. */
-export async function ownWorkout(db: Database, userId: string, workoutId: number) {
-  const [row] = await db
-    .select({ workout: workouts, week: weeks, program: programs })
+export type Workout = typeof workouts.$inferSelect;
+
+export async function ownWorkout(
+  db: Database,
+  userId: string,
+  workoutId: number,
+): Promise<Workout | null> {
+  const [workout] = await db
+    .select()
     .from(workouts)
-    .innerJoin(weeks, eq(workouts.weekId, weeks.id))
-    .innerJoin(programs, eq(weeks.programId, programs.id))
-    .where(and(eq(workouts.id, workoutId), eq(programs.userId, userId)));
+    .where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId)));
 
-  return row ?? null;
+  return workout ?? null;
+}
+
+/** The workout started and not yet finished, if any: there is only ever one. */
+export async function inProgressWorkout(db: Database, userId: string): Promise<Workout | null> {
+  const [workout] = await db
+    .select()
+    .from(workouts)
+    .where(and(eq(workouts.userId, userId), eq(workouts.state, "in_progress")))
+    .orderBy(desc(workouts.id))
+    .limit(1);
+
+  return workout ?? null;
 }
 
 /**
- * A workout with what to do and what is logged so far: everything the logger at the gym
- * needs, in three queries. Null if it is not the user's.
+ * Start a session today, or carry on with the one already started: going to the gym with
+ * an unfinished workout from last time means finishing or deleting it first.
  */
-export async function workoutDetail(db: Database, userId: string, workoutId: number) {
-  const owned = await ownWorkout(db, userId, workoutId);
+export async function startWorkout(
+  db: Database,
+  userId: string,
+  session: { id: number; label: string; name: string },
+  programId: number,
+  performedOn: IsoDate,
+): Promise<Workout> {
+  const open = await inProgressWorkout(db, userId);
 
-  if (owned === null) {
+  if (open) {
+    return open;
+  }
+
+  const [workout] = await db
+    .insert(workouts)
+    .values({
+      userId,
+      programId,
+      sessionId: session.id,
+      label: session.label,
+      name: session.name,
+      performedOn,
+    })
+    .returning();
+
+  return workout!;
+}
+
+/** Completed workouts, newest first, with how many sets each logged. */
+export async function listWorkouts(db: Database, userId: string, limit = 20) {
+  return db
+    .select({
+      id: workouts.id,
+      label: workouts.label,
+      name: workouts.name,
+      performedOn: workouts.performedOn,
+      state: workouts.state,
+      sessionId: workouts.sessionId,
+      perceivedExertion: workouts.perceivedExertion,
+      sets: sql<number>`(select count(*)::int from ${loggedSets} where ${loggedSets.workoutId} = ${workouts.id})`,
+    })
+    .from(workouts)
+    .where(and(eq(workouts.userId, userId), ne(workouts.state, "in_progress")))
+    .orderBy(desc(workouts.performedOn), desc(workouts.id))
+    .limit(limit);
+}
+
+/** The latest completed workout, optionally of one of the given sessions. */
+export async function lastCompletedWorkout(
+  db: Database,
+  userId: string,
+  sessionIds?: number[],
+): Promise<Workout | null> {
+  if (sessionIds?.length === 0) {
     return null;
   }
 
-  const { workout, week, program } = owned;
-  const prescriptions = await db
+  const [workout] = await db
+    .select()
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        eq(workouts.state, "completed"),
+        sessionIds ? inArray(workouts.sessionId, sessionIds) : undefined,
+      ),
+    )
+    .orderBy(desc(workouts.performedOn), desc(workouts.id))
+    .limit(1);
+
+  return workout ?? null;
+}
+
+/** How many workouts were completed between two dates, both included. */
+export async function completedBetween(db: Database, userId: string, from: IsoDate, to: IsoDate) {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        eq(workouts.state, "completed"),
+        gte(workouts.performedOn, from),
+        lte(workouts.performedOn, to),
+      ),
+    );
+
+  return row?.count ?? 0;
+}
+
+/** The latest finished workouts with every set, for the coach's prompt. */
+export async function recentWorkoutsWithSets(db: Database, userId: string, limit = 6) {
+  const recent = await db
+    .select()
+    .from(workouts)
+    .where(and(eq(workouts.userId, userId), ne(workouts.state, "in_progress")))
+    .orderBy(desc(workouts.performedOn), desc(workouts.id))
+    .limit(limit);
+  const sets = recent.length
+    ? await db
+        .select({
+          workoutId: loggedSets.workoutId,
+          exercise: exercises.name,
+          reps: loggedSets.reps,
+          weightKg: loggedSets.weightKg,
+        })
+        .from(loggedSets)
+        .innerJoin(exercises, eq(loggedSets.exerciseId, exercises.id))
+        .where(
+          inArray(
+            loggedSets.workoutId,
+            recent.map((workout) => workout.id),
+          ),
+        )
+        .orderBy(asc(loggedSets.exerciseId), asc(loggedSets.setNumber))
+    : [];
+
+  return recent.reverse().map((workout) => ({
+    ...workout,
+    sets: sets.filter((set) => set.workoutId === workout.id),
+  }));
+}
+
+/**
+ * The sets logged for each exercise the last time it was done in this phase, before this
+ * workout: what the progression rule reads. Within the phase, so the first heavy session in
+ * December starts from December's targets, not November's volume weights.
+ */
+async function lastSetsInPhase(
+  db: Database,
+  userId: string,
+  phaseId: number,
+  before: Workout,
+  exerciseIds: number[],
+) {
+  if (exerciseIds.length === 0) {
+    return new Map<number, { reps: number | null; weightKg: number | null }[]>();
+  }
+
+  const rows = await db
     .select({
-      prescription: workoutExercises,
+      exerciseId: loggedSets.exerciseId,
+      workoutId: workouts.id,
+      performedOn: workouts.performedOn,
+      setNumber: loggedSets.setNumber,
+      reps: loggedSets.reps,
+      weightKg: loggedSets.weightKg,
+    })
+    .from(loggedSets)
+    .innerJoin(workouts, eq(loggedSets.workoutId, workouts.id))
+    .innerJoin(sessions, eq(workouts.sessionId, sessions.id))
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        eq(workouts.state, "completed"),
+        eq(sessions.phaseId, phaseId),
+        inArray(loggedSets.exerciseId, exerciseIds),
+        or(
+          lt(workouts.performedOn, before.performedOn),
+          and(eq(workouts.performedOn, before.performedOn), lt(workouts.id, before.id)),
+        ),
+      ),
+    )
+    .orderBy(desc(workouts.performedOn), desc(workouts.id), asc(loggedSets.setNumber));
+  const latest = new Map<number, number>();
+  const sets = new Map<number, { reps: number | null; weightKg: number | null }[]>();
+
+  for (const row of rows) {
+    const workoutId = latest.get(row.exerciseId) ?? row.workoutId;
+
+    latest.set(row.exerciseId, workoutId);
+
+    if (workoutId === row.workoutId) {
+      sets.set(row.exerciseId, [
+        ...(sets.get(row.exerciseId) ?? []),
+        { reps: row.reps, weightKg: row.weightKg },
+      ]);
+    }
+  }
+
+  return sets;
+}
+
+/**
+ * A workout with what to do and what is logged: each of the session's exercises with its
+ * targets, today's suggested weight and the sets so far, plus any exercise logged that the
+ * session does not list. Null if it is not the user's.
+ */
+export async function workoutDetail(db: Database, userId: string, workoutId: number) {
+  const workout = await ownWorkout(db, userId, workoutId);
+
+  if (workout === null) {
+    return null;
+  }
+
+  const [session] = workout.sessionId
+    ? await db.select().from(sessions).where(eq(sessions.id, workout.sessionId))
+    : [];
+  const prescriptions = session
+    ? await db
+        .select({
+          prescription: sessionExercises,
+          exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
+        })
+        .from(sessionExercises)
+        .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id))
+        .where(eq(sessionExercises.sessionId, session.id))
+        .orderBy(asc(sessionExercises.position))
+    : [];
+  const sets = await db
+    .select({
+      set: loggedSets,
       exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
     })
-    .from(workoutExercises)
-    .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
-    .where(eq(workoutExercises.workoutId, workoutId))
-    .orderBy(asc(workoutExercises.position));
-  const sets = await db
-    .select({ set: loggedSets })
     .from(loggedSets)
-    .innerJoin(workoutExercises, eq(loggedSets.workoutExerciseId, workoutExercises.id))
-    .where(eq(workoutExercises.workoutId, workoutId))
+    .innerJoin(exercises, eq(loggedSets.exerciseId, exercises.id))
+    .where(eq(loggedSets.workoutId, workout.id))
     .orderBy(asc(loggedSets.setNumber));
+  const previous = session
+    ? await lastSetsInPhase(
+        db,
+        userId,
+        session.phaseId,
+        workout,
+        prescriptions.map((row) => row.exercise.id),
+      )
+    : new Map<number, { reps: number | null; weightKg: number | null }[]>();
+  const listed = new Set(prescriptions.map((row) => row.exercise.id));
+  const extras = [
+    ...new Map(
+      sets
+        .filter((row) => !listed.has(row.exercise.id))
+        .map((row) => [row.exercise.id, row.exercise]),
+    ).values(),
+  ];
 
   return {
     ...workout,
-    weekNumber: week.weekNumber,
-    isDeload: week.isDeload,
-    program: { id: program.id, name: program.name, totalWeeks: program.totalWeeks },
-    date: workoutDate(program.startDate, week.weekNumber, workout.dayOfWeek),
-    exercises: prescriptions.map(({ prescription, exercise }) => ({
-      ...prescription,
-      exercise,
-      sets: sets.map((row) => row.set).filter((set) => set.workoutExerciseId === prescription.id),
-    })),
+    sessionNotes: session?.notes ?? null,
+    exercises: [
+      ...prescriptions.map(({ prescription, exercise }) => {
+        const last = previous.get(exercise.id) ?? [];
+
+        return {
+          key: `p${prescription.id}`,
+          exercise,
+          target: prescription,
+          last,
+          suggestion: suggestWeight(prescription, last),
+          sets: sets.filter((row) => row.exercise.id === exercise.id).map((row) => row.set),
+        };
+      }),
+      ...extras.map((exercise) => ({
+        key: `e${exercise.id}`,
+        exercise,
+        target: null,
+        last: [],
+        suggestion: null,
+        sets: sets.filter((row) => row.exercise.id === exercise.id).map((row) => row.set),
+      })),
+    ],
   };
 }
 
 export type WorkoutDetail = NonNullable<Awaited<ReturnType<typeof workoutDetail>>>;
 
-/**
- * Log a set against one of the workout's exercises. Null if the exercise is not part of
- * this workout. Without a set number it is the next set; with one it overwrites that set.
- */
+/** Log a set. Without a set number it is the next set; with one it overwrites that set. */
 export async function logSet(db: Database, workoutId: number, input: LogSetInput) {
-  const { workoutExerciseId, setNumber, ...values } = input;
-  const [target] = await db
-    .select({ id: workoutExercises.id })
-    .from(workoutExercises)
-    .where(
-      and(eq(workoutExercises.id, workoutExerciseId), eq(workoutExercises.workoutId, workoutId)),
-    );
-
-  if (target === undefined) {
-    return null;
-  }
-
+  const { exerciseId, setNumber, ...values } = input;
   const number: number =
     setNumber ??
     (await db
       .select({ max: sql<number | null>`max(${loggedSets.setNumber})` })
       .from(loggedSets)
-      .where(eq(loggedSets.workoutExerciseId, workoutExerciseId))
+      .where(and(eq(loggedSets.workoutId, workoutId), eq(loggedSets.exerciseId, exerciseId)))
       .then(([row]) => (row?.max ?? 0) + 1));
-
   const [saved] = await db
     .insert(loggedSets)
-    .values({ workoutExerciseId, setNumber: number, ...values })
+    .values({ workoutId, exerciseId, setNumber: number, ...values })
     .onConflictDoUpdate({
-      target: [loggedSets.workoutExerciseId, loggedSets.setNumber],
+      target: [loggedSets.workoutId, loggedSets.exerciseId, loggedSets.setNumber],
       set: { ...values, loggedAt: new Date() },
     })
     .returning();
@@ -101,16 +328,13 @@ export async function logSet(db: Database, workoutId: number, input: LogSetInput
   return saved!;
 }
 
-/** A logged set in one of the user's programs; null otherwise. */
+/** A logged set of the user's; null otherwise. */
 async function ownSetId(db: Database, userId: string, setId: number): Promise<number | null> {
   const [row] = await db
     .select({ id: loggedSets.id })
     .from(loggedSets)
-    .innerJoin(workoutExercises, eq(loggedSets.workoutExerciseId, workoutExercises.id))
-    .innerJoin(workouts, eq(workoutExercises.workoutId, workouts.id))
-    .innerJoin(weeks, eq(workouts.weekId, weeks.id))
-    .innerJoin(programs, eq(weeks.programId, programs.id))
-    .where(and(eq(loggedSets.id, setId), eq(programs.userId, userId)));
+    .innerJoin(workouts, eq(loggedSets.workoutId, workouts.id))
+    .where(and(eq(loggedSets.id, setId), eq(workouts.userId, userId)));
 
   return row?.id ?? null;
 }
@@ -139,7 +363,6 @@ export async function updateSet(
   return updated!;
 }
 
-/** Whether the set existed and was the user's. */
 export async function deleteSet(db: Database, userId: string, setId: number): Promise<boolean> {
   if ((await ownSetId(db, userId, setId)) === null) {
     return false;
@@ -150,17 +373,13 @@ export async function deleteSet(db: Database, userId: string, setId: number): Pr
   return true;
 }
 
-/** Mark a workout done or skipped, or back to planned. */
-export async function completeWorkout(
-  db: Database,
-  workoutId: number,
-  input: CompleteWorkoutInput,
-) {
+/** Finish a workout as done or skipped, or open it again. */
+export async function finishWorkout(db: Database, workoutId: number, input: FinishWorkoutInput) {
   const [updated] = await db
     .update(workouts)
     .set({
-      status: input.status,
-      completedAt: input.status === "completed" ? new Date() : null,
+      state: input.state,
+      completedAt: input.state === "completed" ? new Date() : null,
       perceivedExertion: input.perceivedExertion ?? null,
       notes: input.notes ?? null,
     })
@@ -168,4 +387,8 @@ export async function completeWorkout(
     .returning();
 
   return updated!;
+}
+
+export async function deleteWorkout(db: Database, workoutId: number): Promise<void> {
+  await db.delete(workouts).where(eq(workouts.id, workoutId));
 }

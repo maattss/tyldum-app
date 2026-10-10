@@ -1,6 +1,17 @@
-import { ArrowLeft, Check, Pencil, Plus, SkipForward, Timer, Trash2, Undo2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Pencil,
+  Plus,
+  SkipForward,
+  Timer,
+  Trash2,
+  TrendingUp,
+  Undo2,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,13 +40,14 @@ import {
 import { trainingMessages } from "../messages";
 import {
   type LoggedSet,
-  type Prescription,
-  useCompleteWorkout,
   useDeleteSet,
+  useDeleteWorkout,
+  useFinishWorkout,
   useLogSet,
   useUpdateSet,
   useWorkout,
   type WorkoutDetail,
+  type WorkoutExercise,
 } from "../queries";
 import { exerciseName } from "../domain/exercise-names";
 
@@ -43,7 +55,7 @@ import { exerciseName } from "../domain/exercise-names";
 const DEFAULT_REST_SECONDS = 90;
 
 const en = {
-  back: "This week",
+  back: "Next session",
   notFound: "This workout does not exist, or is not yours.",
   set: "Set",
   reps: "Reps",
@@ -62,7 +74,12 @@ const en = {
   restOver: "Rest over",
   finish: "Finish workout",
   skip: "Skip workout",
-  reopen: "Mark as not done",
+  reopen: "Open it again",
+  discard: "Discard workout",
+  discardConfirm: "Discard this workout and every set logged in it?",
+  last: "Last time",
+  today: "today",
+  increase: "every rep made",
   finishTitle: "How did it go?",
   finishBody: "How hard the session felt as a whole helps the coach plan the next ones.",
   effort: "Effort (RPE)",
@@ -76,7 +93,7 @@ const en = {
 };
 
 const no: typeof en = {
-  back: "Denne uken",
+  back: "Neste økt",
   notFound: "Denne økten finnes ikke, eller er ikke din.",
   set: "Sett",
   reps: "Reps",
@@ -95,7 +112,12 @@ const no: typeof en = {
   restOver: "Pausen er over",
   finish: "Fullfør økten",
   skip: "Hopp over økten",
-  reopen: "Marker som ikke gjort",
+  reopen: "Åpne den igjen",
+  discard: "Forkast økten",
+  discardConfirm: "Forkaste denne økten og alle settene som er logget i den?",
+  last: "Forrige",
+  today: "i dag",
+  increase: "alle reps tatt",
   finishTitle: "Hvordan gikk det?",
   finishBody: "Hvor tung økten føltes totalt hjelper coachen å planlegge de neste.",
   effort: "Innsats (RPE)",
@@ -150,15 +172,26 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
   const common = useMessages(trainingMessages);
   const [rest, setRest] = useState<{ seconds: number; startedAt: number } | null>(null);
   const [finishing, setFinishing] = useState(false);
-  const complete = useCompleteWorkout(workout.id);
+  const complete = useFinishWorkout(workout.id);
+  const discard = useDeleteWorkout();
+  const navigate = useNavigate();
 
   function reopen() {
-    complete.mutate({ status: "planned" }, { onError: () => toast.error(common.saveFailed) });
+    complete.mutate({ state: "in_progress" }, { onError: () => toast.error(common.saveFailed) });
+  }
+
+  function remove() {
+    if (window.confirm(t.discardConfirm)) {
+      discard.mutate(workout.id, {
+        onSuccess: () => void navigate("/training"),
+        onError: () => toast.error(common.saveFailed),
+      });
+    }
   }
 
   function skip() {
     complete.mutate(
-      { status: "skipped" },
+      { state: "skipped" },
       {
         onSuccess: () => toast.success(t.skipped),
         onError: () => toast.error(common.saveFailed),
@@ -170,25 +203,29 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
     <>
       <div className="mb-5">
         <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-          {formatDay(workout.date, locale)} ·{" "}
-          {common.week(workout.weekNumber, workout.program.totalWeeks)}
+          {formatDay(workout.performedOn, locale)}
         </p>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{workout.name}</h1>
-          <StatusBadge status={workout.status} />
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {workout.label}: {workout.name}
+          </h1>
+          <StatusBadge state={workout.state} />
         </div>
+        {workout.sessionNotes && (
+          <p className="text-muted-foreground mt-1 text-sm">{workout.sessionNotes}</p>
+        )}
         {workout.notes && <p className="text-muted-foreground mt-1 text-sm">{workout.notes}</p>}
       </div>
 
       <ol className="space-y-4">
-        {workout.exercises.map((prescription) => (
-          <li key={prescription.id}>
+        {workout.exercises.map((entry) => (
+          <li key={entry.key}>
             <ExerciseCard
               workoutId={workout.id}
-              prescription={prescription}
+              entry={entry}
               onLogged={() =>
                 setRest({
-                  seconds: prescription.restSeconds ?? DEFAULT_REST_SECONDS,
+                  seconds: entry.target?.restSeconds ?? DEFAULT_REST_SECONDS,
                   startedAt: Date.now(),
                 })
               }
@@ -198,7 +235,7 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
       </ol>
 
       <div className="mt-6 flex flex-wrap gap-2">
-        {workout.status === "planned" ? (
+        {workout.state === "in_progress" ? (
           <>
             <Button size="lg" className="flex-1" onClick={() => setFinishing(true)}>
               <Check />
@@ -207,6 +244,10 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
             <Button size="lg" variant="outline" onClick={skip} disabled={complete.isPending}>
               <SkipForward />
               {t.skip}
+            </Button>
+            <Button variant="ghost" onClick={remove} disabled={discard.isPending}>
+              <Trash2 />
+              {t.discard}
             </Button>
           </>
         ) : (
@@ -229,59 +270,96 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
  */
 type SetKind = "strength" | "timed" | "cardio";
 
-function setKind(prescription: Prescription): SetKind {
+function setKind({ exercise, target }: WorkoutExercise): SetKind {
   if (
-    prescription.exercise.modality === "cardio" ||
-    (prescription.targetSets === null &&
-      (prescription.targetDurationSeconds !== null || prescription.targetDistanceMeters !== null))
+    exercise.modality === "cardio" ||
+    (target !== null &&
+      target.targetSets === null &&
+      (target.targetDurationSeconds !== null || target.targetDistanceMeters !== null))
   ) {
     return "cardio";
   }
 
-  return prescription.targetDurationSeconds !== null && prescription.targetReps === null
+  return target !== null && target.targetDurationSeconds !== null && target.targetReps === null
     ? "timed"
     : "strength";
 }
 
+/** "77,5 × 6/6/6", the sets as last logged, for the line above today's suggestion. */
+function describeLast(
+  sets: { reps: number | null; weightKg: number | null }[],
+  locale: "en" | "no",
+) {
+  const weight = Math.max(...sets.map((set) => set.weightKg ?? 0));
+
+  // Reps that were never logged (an imported note) leave just the weight.
+  return sets.every((set) => set.reps === null)
+    ? `${formatNumber(weight, locale)} kg`
+    : `${formatNumber(weight, locale)} × ${sets.map((set) => set.reps ?? "–").join("/")}`;
+}
+
 function ExerciseCard({
   workoutId,
-  prescription,
+  entry,
   onLogged,
 }: {
   workoutId: number;
-  prescription: Prescription;
+  entry: WorkoutExercise;
   onLogged: () => void;
 }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
   const [extraRows, setExtraRows] = useState(0);
-  const kind = setKind(prescription);
-  const planned = prescription.targetSets ?? 1;
-  const highestLogged = prescription.sets.reduce((max, set) => Math.max(max, set.setNumber), 0);
+  const kind = setKind(entry);
+  const { target, suggestion } = entry;
+  const planned = target?.targetSets ?? 1;
+  const highestLogged = entry.sets.reduce((max, set) => Math.max(max, set.setNumber), 0);
   const rows = Math.max(planned, highestLogged) + extraRows;
-  const targets = describeTargets(prescription, locale);
+  const targets = target ? describeTargets({ ...target, targetWeightKg: null }, locale) : "";
+  const weighed = entry.last.filter((set) => set.weightKg !== null);
 
   return (
     <section className="bg-card rounded-xl border">
       <header className="border-b px-4 py-3">
-        <h2 className="font-semibold">{exerciseName(prescription.exercise.name, locale)}</h2>
+        <h2 className="font-semibold">
+          {target?.superset && (
+            <span className="text-primary mr-1.5 text-xs font-semibold">{target.superset}</span>
+          )}
+          {exerciseName(entry.exercise.name, locale)}
+        </h2>
         {targets && <p className="text-muted-foreground text-sm tabular-nums">{targets}</p>}
-        {prescription.notes && (
-          <p className="text-muted-foreground mt-1 text-xs">{prescription.notes}</p>
+        {suggestion?.weightKg != null && kind === "strength" && (
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums">
+            {weighed.length > 0 && (
+              <span className="text-muted-foreground">
+                {t.last}: {describeLast(weighed, locale)} →
+              </span>
+            )}
+            <span className="font-semibold">
+              {t.today} {formatNumber(suggestion.weightKg, locale)} kg
+            </span>
+            {suggestion.reason === "increase" && (
+              <span className="text-primary inline-flex items-center gap-0.5 text-xs">
+                <TrendingUp className="size-3" />
+                {t.increase}
+              </span>
+            )}
+          </p>
         )}
+        {target?.notes && <p className="text-muted-foreground mt-1 text-xs">{target.notes}</p>}
       </header>
       <div className="divide-y">
         {Array.from({ length: rows }, (_, index) => index + 1).map((setNumber) => (
           <SetRow
             // Keyed on the set before it too, so a row starts again from that set's
             // numbers as soon as it is logged: the usual next set is the same again.
-            key={`${setNumber}:${prescription.sets.find((set) => set.setNumber === setNumber - 1)?.id ?? ""}`}
+            key={`${setNumber}:${entry.sets.find((set) => set.setNumber === setNumber - 1)?.id ?? ""}`}
             workoutId={workoutId}
-            prescription={prescription}
+            entry={entry}
             setNumber={setNumber}
             kind={kind}
-            logged={prescription.sets.find((set) => set.setNumber === setNumber)}
-            previous={prescription.sets.find((set) => set.setNumber === setNumber - 1)}
+            logged={entry.sets.find((set) => set.setNumber === setNumber)}
+            previous={entry.sets.find((set) => set.setNumber === setNumber - 1)}
             onLogged={onLogged}
           />
         ))}
@@ -308,30 +386,38 @@ type Draft = {
 const fromNumber = (value: number | null | undefined, locale: "en" | "no") =>
   value === null || value === undefined ? "" : formatNumber(value, locale);
 
-/** What a row starts with: the set as logged, else the set before it, else the targets. */
+/**
+ * What a row starts with: the set as logged, else the set before it, else today's
+ * suggested weight and the top of the rep target.
+ */
 function initialDraft(
-  prescription: Prescription,
+  { target: prescription, suggestion }: WorkoutExercise,
   logged: LoggedSet | undefined,
   previous: LoggedSet | undefined,
   locale: "en" | "no",
 ): Draft {
   const source = logged ?? previous;
-  const targetReps = /^\d+$/.test(prescription.targetReps ?? "") ? prescription.targetReps! : "";
+  const repTarget = prescription?.targetReps?.match(/\d+/g)?.at(-1) ?? "";
+  const target = {
+    targetWeightKg: suggestion?.weightKg ?? prescription?.targetWeightKg ?? null,
+    targetDurationSeconds: prescription?.targetDurationSeconds ?? null,
+    targetDistanceMeters: prescription?.targetDistanceMeters ?? null,
+  };
 
   return {
-    reps: source?.reps !== null && source?.reps !== undefined ? String(source.reps) : targetReps,
-    weight: fromNumber(source?.weightKg ?? prescription.targetWeightKg, locale),
-    seconds: fromNumber(source?.durationSeconds ?? prescription.targetDurationSeconds, locale),
+    reps: source?.reps !== null && source?.reps !== undefined ? String(source.reps) : repTarget,
+    weight: fromNumber(source?.weightKg ?? target.targetWeightKg, locale),
+    seconds: fromNumber(source?.durationSeconds ?? target.targetDurationSeconds, locale),
     minutes: fromNumber(
-      (source?.durationSeconds ?? prescription.targetDurationSeconds ?? null) === null
+      (source?.durationSeconds ?? target.targetDurationSeconds ?? null) === null
         ? null
-        : Math.round((source?.durationSeconds ?? prescription.targetDurationSeconds!) / 6) / 10,
+        : Math.round((source?.durationSeconds ?? target.targetDurationSeconds!) / 6) / 10,
       locale,
     ),
     km: fromNumber(
-      (source?.distanceMeters ?? prescription.targetDistanceMeters ?? null) === null
+      (source?.distanceMeters ?? target.targetDistanceMeters ?? null) === null
         ? null
-        : (source?.distanceMeters ?? prescription.targetDistanceMeters!) / 1000,
+        : (source?.distanceMeters ?? target.targetDistanceMeters!) / 1000,
       locale,
     ),
     rpe: fromNumber(logged?.rpe, locale),
@@ -403,7 +489,7 @@ function describeLogged(set: LoggedSet, kind: SetKind, locale: "en" | "no"): str
 
 function SetRow({
   workoutId,
-  prescription,
+  entry,
   setNumber,
   kind,
   logged,
@@ -411,7 +497,7 @@ function SetRow({
   onLogged,
 }: {
   workoutId: number;
-  prescription: Prescription;
+  entry: WorkoutExercise;
   setNumber: number;
   kind: SetKind;
   logged: LoggedSet | undefined;
@@ -422,9 +508,7 @@ function SetRow({
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<Draft>(() =>
-    initialDraft(prescription, logged, previous, locale),
-  );
+  const [draft, setDraft] = useState<Draft>(() => initialDraft(entry, logged, previous, locale));
   const log = useLogSet(workoutId);
   const remove = useDeleteSet(workoutId);
   const update = useUpdateSet(workoutId);
@@ -446,7 +530,7 @@ function SetRow({
     }
 
     log.mutate(
-      { workoutExerciseId: prescription.id, setNumber, ...values },
+      { exerciseId: entry.exercise.id, setNumber, ...values },
       { onSuccess: onLogged, onError: () => toast.error(common.saveFailed) },
     );
   }
@@ -610,11 +694,11 @@ function FinishDialog({
   const common = useMessages(trainingMessages);
   const [effort, setEffort] = useState<number | null>(workout.perceivedExertion);
   const [notes, setNotes] = useState(workout.notes ?? "");
-  const complete = useCompleteWorkout(workout.id);
+  const complete = useFinishWorkout(workout.id);
 
   function finish() {
     complete.mutate(
-      { status: "completed", perceivedExertion: effort, notes: notes.trim() || null },
+      { state: "completed", perceivedExertion: effort, notes: notes.trim() || null },
       {
         onSuccess: () => {
           onOpenChange(false);

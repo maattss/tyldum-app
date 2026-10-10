@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useMessages } from "@/lib/i18n/context";
 import { trainingMessages } from "../messages";
-import { useCheckIns, useSaveCheckIn } from "../queries";
+import { useCheckIn, useSaveCheckIn } from "../queries";
 import { ScalePicker } from "./scale-picker";
 
 const en = {
@@ -17,7 +17,7 @@ const en = {
   sleep: "How have you slept?",
   badly: "Badly",
   well: "Well",
-  days: "Days you can train next week",
+  days: "Sessions you can fit in next week",
   notes: "Anything else",
   notesPlaceholder: "Travel, a cold, a niggle in the knee…",
   save: "Check in",
@@ -26,7 +26,8 @@ const en = {
   fatigueRequired: "Say how tired you are first.",
   summaryFatigue: (level: number) => `tired ${level}/10`,
   summarySleep: (level: number) => `sleep ${level}/10`,
-  summaryDays: (days: number) => (days === 1 ? "1 day next week" : `${days} days next week`),
+  summaryDays: (days: number) =>
+    days === 1 ? "1 session next week" : `${days} sessions next week`,
 };
 
 const no: typeof en = {
@@ -39,7 +40,7 @@ const no: typeof en = {
   sleep: "Hvordan har du sovet?",
   badly: "Dårlig",
   well: "Godt",
-  days: "Dager du kan trene neste uke",
+  days: "Økter du rekker neste uke",
   notes: "Noe annet",
   notesPlaceholder: "Reise, forkjølelse, et vondt kne…",
   save: "Sjekk inn",
@@ -48,7 +49,7 @@ const no: typeof en = {
   fatigueRequired: "Si først hvor sliten du er.",
   summaryFatigue: (level: number) => `sliten ${level}/10`,
   summarySleep: (level: number) => `søvn ${level}/10`,
-  summaryDays: (days: number) => (days === 1 ? "1 dag neste uke" : `${days} dager neste uke`),
+  summaryDays: (days: number) => (days === 1 ? "1 økt neste uke" : `${days} økter neste uke`),
 };
 
 const messages = { en, no };
@@ -58,11 +59,11 @@ const messages = { en, no };
  * when changing it. Hidden until the week's check-in is known, so it never flashes empty.
  */
 export function CheckInCard() {
-  const checkIns = useCheckIns();
+  const checkIns = useCheckIn();
   const [editing, setEditing] = useState(false);
   const t = useMessages(messages);
 
-  if (!checkIns.data?.week) {
+  if (!checkIns.data) {
     return null;
   }
 
@@ -95,26 +96,12 @@ export function CheckInCard() {
     );
   }
 
-  return (
-    <CheckInForm
-      weekId={checkIns.data.week.id}
-      existing={existing}
-      onSaved={() => setEditing(false)}
-    />
-  );
+  return <CheckInForm existing={existing} onSaved={() => setEditing(false)} />;
 }
 
-type Existing = NonNullable<NonNullable<ReturnType<typeof useCheckIns>["data"]>["checkIn"]>;
+type Existing = NonNullable<NonNullable<ReturnType<typeof useCheckIn>["data"]>["checkIn"]>;
 
-function CheckInForm({
-  weekId,
-  existing,
-  onSaved,
-}: {
-  weekId: number;
-  existing: Existing | null;
-  onSaved: () => void;
-}) {
+function CheckInForm({ existing, onSaved }: { existing: Existing | null; onSaved: () => void }) {
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
   const [fatigue, setFatigue] = useState<number | null>(existing?.fatigueLevel ?? null);
@@ -131,7 +118,6 @@ function CheckInForm({
 
     save.mutate(
       {
-        weekId,
         fatigueLevel: fatigue,
         sleepQuality: sleep,
         availableDays: days,

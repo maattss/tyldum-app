@@ -43,6 +43,27 @@
       "when": 1791665630882,
       "tag": "0005_golf",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791666440288,
+      "tag": "0006_training_rotation_drop",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791666513312,
+      "tag": "0007_training_rotation",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791666556415,
+      "tag": "0008_training_exercise_library_2",
+      "breakpoints": true
     }
   ]
 }

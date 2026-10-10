@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vite-plus/test";
 import {
   equipmentName,
@@ -7,11 +7,12 @@ import {
   NORWEGIAN,
 } from "../../../src/modules/training/domain/exercise-names.js";
 
-/** The library as the migration inserts it, so an exercise added there without a name here fails. */
-const library = readFileSync(
-  new URL("../../db/migrations/0004_training_exercise_library.sql", import.meta.url),
-  "utf8",
-);
+/** The library as the migrations insert it, so an exercise added there without a name here fails. */
+const migrations = new URL("../../db/migrations/", import.meta.url);
+const library = readdirSync(migrations)
+  .filter((file) => file.includes("training_exercise_library"))
+  .map((file) => readFileSync(new URL(file, migrations), "utf8"))
+  .join("\n");
 const rows = [
   ...library.matchAll(/^ {2}\('((?:[^']|'')*)', '\w+', (?:NULL|'(?:[^']|'')*'), (.*)\)[,;]$/gm),
 ];
@@ -20,7 +21,7 @@ const quoted = (text = "") => [...text.matchAll(/'([^']*)'/g)].map((match) => ma
 
 describe("Norwegian exercise names", () => {
   test("cover every built-in exercise, muscle group and piece of equipment", () => {
-    expect(rows).toHaveLength(51);
+    expect(rows).toHaveLength(63);
 
     for (const [, name, rest] of rows) {
       const [muscles, equipment] = arrays(rest!);
