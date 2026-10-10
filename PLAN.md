@@ -40,11 +40,17 @@ commit `a691074` on `main`. **Next up: Phase 1, the training module.**
   through Vercel, renews 2027-10-10); `tyldum-os.vercel.app` redirects there, except
   `/api/cron/*`, and `www` redirects to the apex.
 - **Neon** `tyldum-os`, free plan, `fra1`, created through the Vercel Marketplace and
-  connected to Production, Preview and Development, so local dev uses the production
-  database until a development branch exists.
+  connected to Production, Preview and Development. Each preview deployment gets its own
+  Neon branch (reconnected 2026-10-10 with Deployments Configuration → Preview on), and
+  `PRODUCTION_DATABASE_HOST` (Preview) lets a preview build prove it is not on production
+  before migrating. Development still gets production's database until a development
+  branch exists.
+- **CI:** `.github/workflows/ci.yml` runs check, test and build on Node 24 for every push
+  to `main` and every pull request. Vercel deploys regardless, so merge only when it is
+  green.
 - **Env:** `BETTER_AUTH_SECRET` (all environments, generated, never printed),
   `BETTER_AUTH_URL=https://tyldum.space` and `CRON_SECRET` (Production).
-  `VEGVESEN_API_KEY` is not set yet, so the car lookup answers 503 until it is.
+  `VEGVESEN_API_KEY` in all environments.
 
 ## Gotchas found so far
 
@@ -83,14 +89,13 @@ commit `a691074` on `main`. **Next up: Phase 1, the training module.**
 - [x] **Budget data from Saldo** copied with `npm run import:saldo` (2 assets, their
       values, estimators and car details, and SSB's index). Saldo had no cash-flow months.
 - [x] **Vegvesen key** copied from saldo-web to all environments.
-- [ ] **Development database**: a Neon branch for Development, so local dev stops using
-      production. Vercel → tyldum-os → Storage → tyldum-os → Connect Project → Advanced
-      Options. The e2e test account `e2e@tyldum-os.test` (password in the gitignored
+- [x] **Preview databases**: a Neon branch per preview deployment (2026-10-10).
+- [ ] **Development database**: a fixed Neon branch `development` (Open in Neon → Branches →
+      New branch, from `main`), its URL set as `DATABASE_URL` for Development only. The e2e test account `e2e@tyldum-os.test` (password in the gitignored
       `.env.e2e`) currently lives in production; delete it or move it once the branch exists.
 - [ ] **Retire the old apps** once Tyldum Space has everything (Mats decides when):
       saldo-web's deployment, train-smart's deployment, the Supabase project.
-- [ ] **Clerk-era claim code** (`server/accounts/claim.ts`, used by `create-user.ts`) is
-      Saldo history and can go.
+- [x] **Clerk-era claim code** removed; `create-user.ts` only creates the account now.
 - [ ] **Norwegian copy review**: skim the translated budget screens, especially SSB's
       housing-type names ("Småhus", "Blokkleilighet").
 
@@ -129,8 +134,12 @@ logic plus about 3,000 of pages). Port behaviour, not code: React pages over Hon
 - [ ] **Routes** `server/modules/training/routes.ts` mounted at `/api/training`: programs,
       program by id, workouts (get, log a set, complete), logged sets, exercises, check-in,
       coach chat, onboarding chat. Mirror train-smart's `src/app/api/*` handlers.
-- [ ] **AI**: add `ai` and `@ai-sdk/openai`; `OPENAI_API_KEY` to the tyldum-os Vercel
-      project (copy from train-smart's project, as with the Vegvesen key). Port
+- [ ] **AI** through Vercel AI Gateway rather than OpenAI directly: add `ai` (AI SDK 7,
+      Node 22+, ESM) and pass the model as a string, `"openai/gpt-5.6-terra"`, so there is
+      no `OPENAI_API_KEY`. The function authenticates with Vercel's OIDC token; locally,
+      `vercel env pull` provides it. Spend shows in the dashboard and the model can change
+      in one place, which the golf coach (Phase 5, images) will want. Check the installed
+      docs in `node_modules/ai/docs/` rather than train-smart's v6-era code. Port
       `src/lib/ai/*` and `src/lib/programs/{generate,plan,persist,coach,context,dates}.ts`
       with their tests. Prompts take the locale, as train-smart's do.
 - [ ] **Frontend** `src/modules/training/`: `module.ts` (name Training/Trening, Dumbbell
@@ -145,7 +154,11 @@ logic plus about 3,000 of pages). Port behaviour, not code: React pages over Hon
       rather than the Neon driver for the source). Map train-smart's user (by email) to
       `tyldum@live.no` here; new ids, so re-point foreign keys as the Saldo import does.
       Compare row counts afterwards.
-- [ ] Check every page on a phone in both languages; then commit, merge, deploy.
+- [ ] **Web app manifest** (`public/manifest.webmanifest`: name, icons, `display:
+      standalone`, theme colours), so Tyldum Space opens from the home screen without the
+      browser bar, for the gym.
+- [ ] Check every page on a phone in both languages; then a pull request, merged when CI
+      is green.
 
 ### 2. Golf: library and fault finder
 
@@ -202,7 +215,9 @@ vercel dev --listen 5299
 ```
 
 Then start Phase 1 on a branch (`phase-1-training`), one commit per phase, and check each
-page on a phone-sized screen in both languages before merging. Pushing to `main` deploys.
+page on a phone-sized screen in both languages before merging. Work goes through a pull
+request: its preview gets its own database branch, CI checks it, and merging to `main`
+deploys.
 
 ## Saldo's history
 

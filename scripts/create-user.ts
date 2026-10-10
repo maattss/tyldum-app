@@ -1,6 +1,5 @@
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
-import { claimData, orphanedUserIds } from "../server/accounts/claim.js";
 import { authOrigins, createAuth } from "../server/auth.js";
 import { getDatabase } from "../server/db/client.js";
 
@@ -10,8 +9,7 @@ import { getDatabase } from "../server/db/client.js";
  *   npm run user:create -- --email you@example.com --name "Your Name"
  *
  * Asks for the password without echoing it, so it never appears in the terminal, the shell
- * history or anyone else's hands. Then offers to move data recorded before the switch from
- * Clerk (rows whose user id belongs to no account) to the new one.
+ * history or anyone else's hands.
  */
 const { values } = parseArgs({
   options: { email: { type: "string" }, name: { type: "string" } },
@@ -68,32 +66,16 @@ if ((await ask("Repeat the password: ", { hidden: true })) !== password) {
 
 const auth = createAuth({ database: db, secret, allowSignUp: true, ...authOrigins({}) });
 
-let userId: string;
-
 try {
   const { user } = await auth.api.signUpEmail({
     body: { email: values.email, name: values.name, password },
   });
 
-  userId = user.id;
   console.log(`Created ${user.email}.`);
 } catch (error) {
   // Too short a password, or an email that already has an account.
   console.error(`Not created: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
-}
-
-const orphans = await orphanedUserIds(db);
-
-if (orphans.length > 0) {
-  console.log(`\nFound data recorded before this account: ${orphans.join(", ")}`);
-
-  if ((await ask(`Move it all to ${values.email}? [y/N] `)).trim().toLowerCase() === "y") {
-    await claimData(db, orphans, userId);
-    console.log("Moved. It is all there when you sign in.");
-  } else {
-    console.log("Left as it was.");
-  }
 }
 
 terminal.close();
