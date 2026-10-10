@@ -1,0 +1,664 @@
+import { ArrowLeft, Check, Pencil, Plus, SkipForward, Timer, Trash2, Undo2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError } from "@/lib/api/client";
+import { useLocale, useMessages } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { ScalePicker } from "../components/scale-picker";
+import { StatusBadge } from "../components/status-badge";
+import {
+  describeTargets,
+  formatDay,
+  formatDistance,
+  formatDuration,
+  formatNumber,
+  parseDecimal,
+} from "../format";
+import { trainingMessages } from "../messages";
+import {
+  type LoggedSet,
+  type Prescription,
+  useCompleteWorkout,
+  useDeleteSet,
+  useLogSet,
+  useUpdateSet,
+  useWorkout,
+  type WorkoutDetail,
+} from "../queries";
+
+/** Rest after a set when the program does not say. */
+const DEFAULT_REST_SECONDS = 90;
+
+const en = {
+  back: "This week",
+  notFound: "This workout does not exist, or is not yours.",
+  set: "Set",
+  reps: "Reps",
+  weight: "kg",
+  seconds: "Seconds",
+  minutes: "Min",
+  km: "Km",
+  log: "Log set",
+  logged: "Logged",
+  edit: "Edit set",
+  deleteSet: "Delete set",
+  addSet: "Add set",
+  invalid: "Check the numbers: whole reps, and kilos like 62.5.",
+  rest: "Rest",
+  skipRest: "Skip rest",
+  restOver: "Rest over",
+  finish: "Finish workout",
+  skip: "Skip workout",
+  reopen: "Mark as not done",
+  finishTitle: "How did it go?",
+  finishBody: "How hard the session felt as a whole helps the coach plan the next ones.",
+  effort: "Effort (RPE)",
+  easy: "Easy",
+  maximal: "All out",
+  notes: "Notes",
+  notesPlaceholder: "Anything worth remembering: pain, energy, a new best…",
+  done: "Done",
+  completed: "Workout done. Well trained!",
+  skipped: "Workout skipped.",
+};
+
+const no: typeof en = {
+  back: "Denne uken",
+  notFound: "Denne økten finnes ikke, eller er ikke din.",
+  set: "Sett",
+  reps: "Reps",
+  weight: "kg",
+  seconds: "Sekunder",
+  minutes: "Min",
+  km: "Km",
+  log: "Logg sett",
+  logged: "Logget",
+  edit: "Endre sett",
+  deleteSet: "Slett sett",
+  addSet: "Legg til sett",
+  invalid: "Sjekk tallene: hele reps, og kilo som 62,5.",
+  rest: "Pause",
+  skipRest: "Hopp over pausen",
+  restOver: "Pausen er over",
+  finish: "Fullfør økten",
+  skip: "Hopp over økten",
+  reopen: "Marker som ikke gjort",
+  finishTitle: "Hvordan gikk det?",
+  finishBody: "Hvor tung økten føltes totalt hjelper coachen å planlegge de neste.",
+  effort: "Innsats (RPE)",
+  easy: "Lett",
+  maximal: "Alt du har",
+  notes: "Notater",
+  notesPlaceholder: "Noe verdt å huske: smerte, energi, ny rekord…",
+  done: "Ferdig",
+  completed: "Økten er fullført. Godt jobbet!",
+  skipped: "Økten er hoppet over.",
+};
+
+const messages = { en, no };
+
+export function WorkoutPage() {
+  const id = Number(useParams().id);
+  const workout = useWorkout(id);
+  const t = useMessages(messages);
+  const common = useMessages(trainingMessages);
+
+  return (
+    <div className="max-w-2xl">
+      <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
+        <Link to="/training">
+          <ArrowLeft />
+          {t.back}
+        </Link>
+      </Button>
+
+      {workout.isPending ? (
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-56" />
+          <Skeleton className="h-40" />
+          <Skeleton className="h-40" />
+        </div>
+      ) : workout.isError ? (
+        <p className="text-destructive text-sm">
+          {workout.error instanceof ApiError && workout.error.status === 404
+            ? t.notFound
+            : common.loadFailed}
+        </p>
+      ) : (
+        <Logger workout={workout.data} />
+      )}
+    </div>
+  );
+}
+
+function Logger({ workout }: { workout: WorkoutDetail }) {
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+  const common = useMessages(trainingMessages);
+  const [rest, setRest] = useState<{ seconds: number; startedAt: number } | null>(null);
+  const [finishing, setFinishing] = useState(false);
+  const complete = useCompleteWorkout(workout.id);
+
+  function reopen() {
+    complete.mutate({ status: "planned" }, { onError: () => toast.error(common.saveFailed) });
+  }
+
+  function skip() {
+    complete.mutate(
+      { status: "skipped" },
+      {
+        onSuccess: () => toast.success(t.skipped),
+        onError: () => toast.error(common.saveFailed),
+      },
+    );
+  }
+
+  return (
+    <>
+      <div className="mb-5">
+        <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          {formatDay(workout.date, locale)} ·{" "}
+          {common.week(workout.weekNumber, workout.program.totalWeeks)}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">{workout.name}</h1>
+          <StatusBadge status={workout.status} />
+        </div>
+        {workout.notes && <p className="text-muted-foreground mt-1 text-sm">{workout.notes}</p>}
+      </div>
+
+      <ol className="space-y-4">
+        {workout.exercises.map((prescription) => (
+          <li key={prescription.id}>
+            <ExerciseCard
+              workoutId={workout.id}
+              prescription={prescription}
+              onLogged={() =>
+                setRest({
+                  seconds: prescription.restSeconds ?? DEFAULT_REST_SECONDS,
+                  startedAt: Date.now(),
+                })
+              }
+            />
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        {workout.status === "planned" ? (
+          <>
+            <Button size="lg" className="flex-1" onClick={() => setFinishing(true)}>
+              <Check />
+              {t.finish}
+            </Button>
+            <Button size="lg" variant="outline" onClick={skip} disabled={complete.isPending}>
+              <SkipForward />
+              {t.skip}
+            </Button>
+          </>
+        ) : (
+          <Button variant="outline" onClick={reopen} disabled={complete.isPending}>
+            <Undo2 />
+            {t.reopen}
+          </Button>
+        )}
+      </div>
+
+      {rest && <RestTimer key={rest.startedAt} {...rest} onDone={() => setRest(null)} />}
+      <FinishDialog workout={workout} open={finishing} onOpenChange={setFinishing} />
+    </>
+  );
+}
+
+/**
+ * What a set records: reps and weight; a hold's seconds (a plank: sets with a duration
+ * but no reps); or a cardio session's time and distance.
+ */
+type SetKind = "strength" | "timed" | "cardio";
+
+function setKind(prescription: Prescription): SetKind {
+  if (
+    prescription.exercise.modality === "cardio" ||
+    (prescription.targetSets === null &&
+      (prescription.targetDurationSeconds !== null || prescription.targetDistanceMeters !== null))
+  ) {
+    return "cardio";
+  }
+
+  return prescription.targetDurationSeconds !== null && prescription.targetReps === null
+    ? "timed"
+    : "strength";
+}
+
+function ExerciseCard({
+  workoutId,
+  prescription,
+  onLogged,
+}: {
+  workoutId: number;
+  prescription: Prescription;
+  onLogged: () => void;
+}) {
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+  const [extraRows, setExtraRows] = useState(0);
+  const kind = setKind(prescription);
+  const planned = prescription.targetSets ?? 1;
+  const highestLogged = prescription.sets.reduce((max, set) => Math.max(max, set.setNumber), 0);
+  const rows = Math.max(planned, highestLogged) + extraRows;
+  const targets = describeTargets(prescription, locale);
+
+  return (
+    <section className="bg-card rounded-xl border">
+      <header className="border-b px-4 py-3">
+        <h2 className="font-semibold">{prescription.exercise.name}</h2>
+        {targets && <p className="text-muted-foreground text-sm tabular-nums">{targets}</p>}
+        {prescription.notes && (
+          <p className="text-muted-foreground mt-1 text-xs">{prescription.notes}</p>
+        )}
+      </header>
+      <div className="divide-y">
+        {Array.from({ length: rows }, (_, index) => index + 1).map((setNumber) => (
+          <SetRow
+            // Keyed on the set before it too, so a row starts again from that set's
+            // numbers as soon as it is logged: the usual next set is the same again.
+            key={`${setNumber}:${prescription.sets.find((set) => set.setNumber === setNumber - 1)?.id ?? ""}`}
+            workoutId={workoutId}
+            prescription={prescription}
+            setNumber={setNumber}
+            kind={kind}
+            logged={prescription.sets.find((set) => set.setNumber === setNumber)}
+            previous={prescription.sets.find((set) => set.setNumber === setNumber - 1)}
+            onLogged={onLogged}
+          />
+        ))}
+      </div>
+      <div className="px-2 py-1.5">
+        <Button variant="ghost" size="sm" onClick={() => setExtraRows(extraRows + 1)}>
+          <Plus />
+          {t.addSet}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+type Draft = {
+  reps: string;
+  weight: string;
+  seconds: string;
+  minutes: string;
+  km: string;
+  rpe: string;
+};
+
+const fromNumber = (value: number | null | undefined, locale: "en" | "no") =>
+  value === null || value === undefined ? "" : formatNumber(value, locale);
+
+/** What a row starts with: the set as logged, else the set before it, else the targets. */
+function initialDraft(
+  prescription: Prescription,
+  logged: LoggedSet | undefined,
+  previous: LoggedSet | undefined,
+  locale: "en" | "no",
+): Draft {
+  const source = logged ?? previous;
+  const targetReps = /^\d+$/.test(prescription.targetReps ?? "") ? prescription.targetReps! : "";
+
+  return {
+    reps: source?.reps !== null && source?.reps !== undefined ? String(source.reps) : targetReps,
+    weight: fromNumber(source?.weightKg ?? prescription.targetWeightKg, locale),
+    seconds: fromNumber(source?.durationSeconds ?? prescription.targetDurationSeconds, locale),
+    minutes: fromNumber(
+      (source?.durationSeconds ?? prescription.targetDurationSeconds ?? null) === null
+        ? null
+        : Math.round((source?.durationSeconds ?? prescription.targetDurationSeconds!) / 6) / 10,
+      locale,
+    ),
+    km: fromNumber(
+      (source?.distanceMeters ?? prescription.targetDistanceMeters ?? null) === null
+        ? null
+        : (source?.distanceMeters ?? prescription.targetDistanceMeters!) / 1000,
+      locale,
+    ),
+    rpe: fromNumber(logged?.rpe, locale),
+  };
+}
+
+/** A draft as the API's numbers, or null if something typed is not a number. */
+function parseDraft(draft: Draft, kind: SetKind) {
+  const reps = parseDecimal(draft.reps);
+  const weight = parseDecimal(draft.weight);
+  const seconds = parseDecimal(draft.seconds);
+  const minutes = parseDecimal(draft.minutes);
+  const km = parseDecimal(draft.km);
+  const rpe = parseDecimal(draft.rpe);
+  const values = [reps, weight, seconds, minutes, km, rpe];
+
+  if (values.some((value) => Number.isNaN(value))) {
+    return null;
+  }
+
+  if (reps !== null && !Number.isInteger(reps)) {
+    return null;
+  }
+
+  if (rpe !== null && (rpe < 1 || rpe > 10)) {
+    return null;
+  }
+
+  if (kind === "cardio") {
+    return {
+      durationSeconds: minutes === null ? null : Math.round(minutes * 60),
+      distanceMeters: km === null ? null : Math.round(km * 1000),
+      rpe,
+    };
+  }
+
+  if (kind === "timed") {
+    return {
+      durationSeconds: seconds === null ? null : Math.round(seconds),
+      weightKg: weight,
+      rpe,
+    };
+  }
+
+  return { reps, weightKg: weight, rpe };
+}
+
+/** A logged set in one line: "5 × 100 kg", "0:45", or "30 min · 5 km". */
+function describeLogged(set: LoggedSet, kind: SetKind, locale: "en" | "no"): string {
+  const weight = set.weightKg === null ? null : `${formatNumber(set.weightKg, locale)} kg`;
+
+  if (kind === "cardio") {
+    return [
+      set.durationSeconds ? formatDuration(set.durationSeconds) : null,
+      set.distanceMeters ? formatDistance(set.distanceMeters, locale) : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+
+  if (kind === "timed") {
+    return [set.durationSeconds === null ? "–" : formatDuration(set.durationSeconds), weight]
+      .filter(Boolean)
+      .join(" · ");
+  }
+
+  return `${set.reps ?? "–"} × ${weight ?? "–"}`;
+}
+
+function SetRow({
+  workoutId,
+  prescription,
+  setNumber,
+  kind,
+  logged,
+  previous,
+  onLogged,
+}: {
+  workoutId: number;
+  prescription: Prescription;
+  setNumber: number;
+  kind: SetKind;
+  logged: LoggedSet | undefined;
+  previous: LoggedSet | undefined;
+  onLogged: () => void;
+}) {
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+  const common = useMessages(trainingMessages);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Draft>(() =>
+    initialDraft(prescription, logged, previous, locale),
+  );
+  const log = useLogSet(workoutId);
+  const remove = useDeleteSet(workoutId);
+  const update = useUpdateSet(workoutId);
+
+  function submit() {
+    const values = parseDraft(draft, kind);
+
+    if (values === null) {
+      toast.error(t.invalid);
+      return;
+    }
+
+    if (logged && editing) {
+      update.mutate(
+        { id: logged.id, input: values },
+        { onSuccess: () => setEditing(false), onError: () => toast.error(common.saveFailed) },
+      );
+      return;
+    }
+
+    log.mutate(
+      { workoutExerciseId: prescription.id, setNumber, ...values },
+      { onSuccess: onLogged, onError: () => toast.error(common.saveFailed) },
+    );
+  }
+
+  if (logged && !editing) {
+    return (
+      <div className="flex items-center gap-3 px-4 py-2.5">
+        <span className="bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+          <Check className="size-4" />
+        </span>
+        <span className="flex-1 text-sm tabular-nums">
+          {describeLogged(logged, kind, locale)}
+          {logged.rpe !== null && (
+            <span className="text-muted-foreground"> · RPE {formatNumber(logged.rpe, locale)}</span>
+          )}
+        </span>
+        <Button variant="ghost" size="icon-sm" aria-label={t.edit} onClick={() => setEditing(true)}>
+          <Pencil />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t.deleteSet}
+          disabled={remove.isPending}
+          onClick={() =>
+            remove.mutate(logged.id, { onError: () => toast.error(common.saveFailed) })
+          }
+        >
+          <Trash2 />
+        </Button>
+      </div>
+    );
+  }
+
+  const field = (name: keyof Draft, label: string, mode: "numeric" | "decimal") => (
+    <label className="min-w-0 flex-1">
+      <span className="text-muted-foreground block text-[11px] font-medium">{label}</span>
+      <Input
+        inputMode={mode}
+        enterKeyHint="done"
+        value={draft[name]}
+        onChange={(event) => setDraft({ ...draft, [name]: event.target.value })}
+        onKeyDown={(event) => event.key === "Enter" && submit()}
+        className="h-11 text-center text-base tabular-nums"
+      />
+    </label>
+  );
+
+  return (
+    <div className="flex items-end gap-2 px-4 py-2.5">
+      <span className="text-muted-foreground flex h-11 w-7 shrink-0 items-center justify-center text-sm font-semibold tabular-nums">
+        {setNumber}
+      </span>
+      {kind === "cardio" && (
+        <>
+          {field("minutes", t.minutes, "decimal")}
+          {field("km", t.km, "decimal")}
+        </>
+      )}
+      {kind === "timed" && field("seconds", t.seconds, "numeric")}
+      {kind === "strength" && (
+        <>
+          {field("reps", t.reps, "numeric")}
+          {field("weight", t.weight, "decimal")}
+        </>
+      )}
+      {field("rpe", "RPE", "decimal")}
+      <Button
+        size="icon-lg"
+        className="size-11 shrink-0"
+        aria-label={editing ? common.save : t.log}
+        disabled={log.isPending || update.isPending}
+        onClick={submit}
+      >
+        <Check />
+      </Button>
+      {editing && (
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          className="size-11 shrink-0"
+          aria-label={common.cancel}
+          onClick={() => setEditing(false)}
+        >
+          <X />
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The rest between sets, counting down above the tab bar. Counts from a start time
+ * rather than ticking a counter, so it stays right when the phone sleeps mid-rest.
+ */
+function RestTimer({
+  seconds,
+  startedAt,
+  onDone,
+}: {
+  seconds: number;
+  startedAt: number;
+  onDone: () => void;
+}) {
+  const t = useMessages(messages);
+  const [now, setNow] = useState(startedAt);
+  const announced = useRef(false);
+  const left = Math.max(0, seconds - Math.floor((now - startedAt) / 1000));
+
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 250);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (left === 0 && !announced.current) {
+      announced.current = true;
+      navigator.vibrate?.([200, 100, 200]);
+      toast(t.restOver);
+      onDone();
+    }
+  }, [left, onDone, t.restOver]);
+
+  return (
+    <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 px-4 md:bottom-6">
+      <div className="bg-foreground text-background mx-auto flex max-w-md items-center gap-3 rounded-full py-2 pr-2 pl-4 shadow-lg">
+        <Timer className="size-5" />
+        <span className="text-sm">{t.rest}</span>
+        <span
+          className={cn("flex-1 text-lg font-semibold tabular-nums", left <= 10 && "text-primary")}
+          role="timer"
+          aria-live="off"
+        >
+          {formatDuration(left)}
+        </span>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="rounded-full"
+          onClick={onDone}
+          aria-label={t.skipRest}
+        >
+          <SkipForward />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function FinishDialog({
+  workout,
+  open,
+  onOpenChange,
+}: {
+  workout: WorkoutDetail;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useMessages(messages);
+  const common = useMessages(trainingMessages);
+  const [effort, setEffort] = useState<number | null>(workout.perceivedExertion);
+  const [notes, setNotes] = useState(workout.notes ?? "");
+  const complete = useCompleteWorkout(workout.id);
+
+  function finish() {
+    complete.mutate(
+      { status: "completed", perceivedExertion: effort, notes: notes.trim() || null },
+      {
+        onSuccess: () => {
+          onOpenChange(false);
+          toast.success(t.completed);
+        },
+        onError: () => toast.error(common.saveFailed),
+      },
+    );
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t.finishTitle}</DialogTitle>
+          <DialogDescription>{t.finishBody}</DialogDescription>
+        </DialogHeader>
+        <ScalePicker
+          label={t.effort}
+          value={effort}
+          onChange={setEffort}
+          lowLabel={t.easy}
+          highLabel={t.maximal}
+        />
+        <label className="block">
+          <span className="mb-2 block text-sm font-medium">{t.notes}</span>
+          <textarea
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            placeholder={t.notesPlaceholder}
+            rows={3}
+            maxLength={1000}
+            className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full rounded-lg border bg-transparent px-2.5 py-2 text-base outline-none focus-visible:ring-3 md:text-sm"
+          />
+        </label>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {common.cancel}
+          </Button>
+          <Button onClick={finish} disabled={complete.isPending}>
+            <Check />
+            {t.done}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

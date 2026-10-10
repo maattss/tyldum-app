@@ -1,13 +1,16 @@
-import { generateText, type LanguageModel, Output } from "ai";
+import { generateText, type LanguageModel, tool } from "ai";
 import type { z } from "zod";
 import type { Locale } from "../../../../src/lib/i18n/locale.js";
 
 /**
  * The model behind the coach, through Vercel AI Gateway: a "provider/model" string, so
- * there is no provider key, and changing model is this one line. Pinned to Terra: the
- * bare "gpt-5.6" alias routes to Sol, a different model.
+ * there is no provider key, and changing model is this one line.
+ *
+ * A free-tier model for now, while the AI Gateway account has no paid credits: the free
+ * tier refuses "openai/gpt-5.6-terra", which train-smart used. Switch back to that (Terra
+ * pinned explicitly; the bare "gpt-5.6" alias routes to Sol) once credits are bought.
  */
-export const TRAINING_MODEL = "openai/gpt-5.6-terra";
+export const TRAINING_MODEL = "inclusionai/ling-3.1-flash-free";
 
 export const SYSTEM_PROMPT = `You are an expert strength and conditioning coach inside Tyldum Space, a personal app.
 
@@ -80,24 +83,30 @@ export function buildSystemPrompt(taskPrompt: string, locale: Locale): string {
 /**
  * Ask the model for an object of a schema's shape, validated against it.
  *
- * Strict JSON schema is off for OpenAI: strict mode demands every property be required,
- * and these schemas lean on optional fields (an exercise may have an RPE and no weight),
- * so OpenAI would reject them outright. The schema still steers the model, and the reply
- * is still validated here.
+ * The answer comes as a forced call to a single "respond" tool whose input is the schema,
+ * rather than through a JSON response format: tool calling is what every provider behind
+ * AI Gateway supports, while some (the free-tier models among them) reject a response
+ * format outright. The input is validated against the schema here, defaults applied, so
+ * a reply that does not fit fails here rather than further in.
  */
 export async function generateStructured<Schema extends z.ZodType>(
   model: LanguageModel,
   { system, prompt, schema }: { system: string; prompt: string; schema: Schema },
 ): Promise<z.infer<Schema>> {
-  const { output } = await generateText({
+  const { toolCalls } = await generateText({
     model,
     system,
     prompt,
-    output: Output.object({ schema }),
-    providerOptions: { openai: { strictJsonSchema: false } },
+    tools: { respond: tool({ description: "Give your answer.", inputSchema: schema }) },
+    toolChoice: { type: "tool", toolName: "respond" },
   });
+  const [call] = toolCalls;
 
-  return output as z.infer<Schema>;
+  if (call === undefined) {
+    throw new Error("The model did not answer with the respond tool");
+  }
+
+  return schema.parse(call.input) as z.infer<Schema>;
 }
 
 /** The model sometimes writes Markdown anyway; replies are shown as plain text. */

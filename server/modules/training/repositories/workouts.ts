@@ -52,7 +52,7 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
     ...workout,
     weekNumber: week.weekNumber,
     isDeload: week.isDeload,
-    program: { id: program.id, name: program.name },
+    program: { id: program.id, name: program.name, totalWeeks: program.totalWeeks },
     date: workoutDate(program.startDate, week.weekNumber, workout.dayOfWeek),
     exercises: prescriptions.map(({ prescription, exercise }) => ({
       ...prescription,

@@ -25,8 +25,16 @@ const model = new MockLanguageModelV4({
     }
 
     return {
-      content: [{ type: "text", text: JSON.stringify(reply) }],
-      finishReason: { unified: "stop", raw: undefined },
+      // generateStructured asks for its answer as a call to the "respond" tool.
+      content: [
+        {
+          type: "tool-call",
+          toolCallId: crypto.randomUUID(),
+          toolName: "respond",
+          input: JSON.stringify(reply),
+        },
+      ],
+      finishReason: { unified: "tool-calls", raw: undefined },
       usage: {
         inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
         outputTokens: { total: 1, text: 1, reasoning: undefined },
@@ -201,6 +209,16 @@ describe("programs", () => {
       [first.id, "archived"],
     ]);
     expect((await read(call(user, "GET", "/programs/active"))).program.id).toBe(second.id);
+  });
+
+  test("a reply that does not fit the schema answers 502", async () => {
+    const user = newUser();
+    replies.push({ ...blueprint, workouts: [{ name: "Tom", dayOfWeek: 1, exercises: [] }] });
+
+    const response = await call(user, "POST", "/programs", { description: "x", locale: "en" });
+
+    expect(response.status).toBe(502);
+    expect((await read(call(user, "GET", "/programs"))).programs).toEqual([]);
   });
 
   test("a failed model call answers 502 and stores nothing", async () => {

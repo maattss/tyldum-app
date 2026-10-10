@@ -6,17 +6,18 @@ commit per phase, reviewed between phases.
 ## Status — 2026-10-10
 
 **Live:** https://tyldum.space (Mats signs in as `tyldum@live.no`). Phase 0 is
-commit `a691074` on `main`. **Next up: Phase 1, the training module.**
+commit `a691074` on `main`. **Phase 1 (training) is on `phase-1-training`, in review**;
+left: paid AI credits, then the train-smart import.
 
-| Phase                        | State   |
-| ---------------------------- | ------- |
-| 0. Foundation                | Done    |
-| 1. Training module (port)    | Planned |
-| 2. Golf: library and faults  | Planned |
-| 3. Golf: swing video tools   | Planned |
-| 4. Golf: pose analysis       | Planned |
-| 5. Golf: AI swing coach      | Planned |
-| 6. Golf: practice and rounds | Planned |
+| Phase                        | State     |
+| ---------------------------- | --------- |
+| 0. Foundation                | Done      |
+| 1. Training module (port)    | In review |
+| 2. Golf: library and faults  | Planned   |
+| 3. Golf: swing video tools   | Planned   |
+| 4. Golf: pose analysis       | Planned   |
+| 5. Golf: AI swing coach      | Planned   |
+| 6. Golf: practice and rounds | Planned   |
 
 ## Decisions
 
@@ -127,42 +128,41 @@ AI SDK with OpenAI `gpt-5.6-terra`, routes under `src/app/[lang]/dashboard/*`, A
 `src/app/api/*`, logic in `src/lib/programs/*` and `src/lib/ai/*`, about 2,000 lines of
 logic plus about 3,000 of pages). Port behaviour, not code: React pages over Hono routes.
 
-- [ ] **Schema** `server/modules/training/schema.ts`, exported from `server/db/schema.ts`:
-      `exercises`, `programs`, `weeks`, `workouts`, `workout_exercises`, `logged_sets`,
-      `check_ins`, `chat_messages`. `user_id` is Better Auth's text id (as in the budget),
-      not train-smart's uuid users table. Train-smart's auth and invite tables are not
-      ported. Generate one migration with `npm run db:generate`.
-- [ ] **Repositories** in `server/modules/training/repositories/`, each taking `userId`;
-      ownership checks as in train-smart's `src/lib/api.ts` (`ownProgram`, `ownWorkout`, …),
-      answering 404 for another user's rows. Tests against PGlite like the budget's.
-- [ ] **Routes** `server/modules/training/routes.ts` mounted at `/api/training`: programs,
-      program by id, workouts (get, log a set, complete), logged sets, exercises, check-in,
-      coach chat, onboarding chat. Mirror train-smart's `src/app/api/*` handlers.
-- [ ] **AI** through Vercel AI Gateway rather than OpenAI directly: add `ai` (AI SDK 7,
-      Node 22+, ESM) and pass the model as a string, `"openai/gpt-5.6-terra"`, so there is
-      no `OPENAI_API_KEY`. The function authenticates with Vercel's OIDC token; locally,
-      `vercel env pull` provides it. Spend shows in the dashboard and the model can change
-      in one place, which the golf coach (Phase 5, images) will want. Check the installed
-      docs in `node_modules/ai/docs/` rather than train-smart's v6-era code. Port
-      `src/lib/ai/*` and `src/lib/programs/{generate,plan,persist,coach,context,dates}.ts`
-      with their tests. Prompts take the locale, as train-smart's do.
-- [ ] **Frontend** `src/modules/training/`: `module.ts` (name Training/Trening, Dumbbell
-      icon), pages: this week (front page), program, workout, exercises, check-in, coach
-      chat, onboarding. Copy as `{ en, no }`; train-smart's `src/lib/i18n/translations.ts`
-      already has both languages to reuse. Mobile first: the workout logger is used at the
-      gym on a phone.
-- [ ] **Exercise library** seed from train-smart's `src/lib/constants/exercises.ts`.
-- [ ] **Data import** `scripts/import-train-smart.ts`, like `import-saldo.ts`: dry run by
-      default, `--apply` to write, read-only on Supabase (`TRAIN_SMART_DATABASE_URL`, from
-      train-smart's `.env.local`; it is a pooled Supabase URL, so use `postgres` or `pg`
-      rather than the Neon driver for the source). Map train-smart's user (by email) to
-      `tyldum@live.no` here; new ids, so re-point foreign keys as the Saldo import does.
-      Compare row counts afterwards.
-- [ ] **Web app manifest** (`public/manifest.webmanifest`: name, icons, `display:
-      standalone`, theme colours), so Tyldum Space opens from the home screen without the
-      browser bar, for the gym.
-- [ ] Check every page on a phone in both languages; then a pull request, merged when CI
-      is green.
+- [x] **Schema** `server/modules/training/schema.ts`: eight tables prefixed `training_`
+      (exercises, programs, weeks, workouts, workout exercises, logged sets, check-ins, chat
+      messages), integer ids as in the budget, enums from `src/modules/training/domain/kinds.ts`,
+      one workout per day of a week, exercise names unique per owner ignoring case.
+- [x] **Exercise library** (51 exercises from train-smart) inserted by migration `0004`, so
+      production, every preview branch and the tests have the same library.
+- [x] **Repositories** in `server/modules/training/repositories/`, every row reached through
+      the user's programs; another user's ids answer 404.
+- [x] **Routes** at `/api/training`: programs (list, active, by id, generate, rename,
+      activate, delete), workouts (detail, log a set, complete), sets (correct, delete),
+      exercises, check-ins, coach (history, send, accept a proposal, clear), onboarding.
+      20 tests against PGlite with a fake model.
+- [x] **AI** through AI Gateway: prompts, plan expansion, coach and onboarding ported with
+      their tests. Answers come as a forced call to one `respond` tool, validated with Zod,
+      rather than a JSON response format, which some providers reject.
+- [x] **Frontend** `src/modules/training/`: this week, workout logger (sets prefilled from
+      the targets or the set before, reps and kilos, seconds for holds, time and distance
+      for cardio, a rest timer, finish with effort and notes), program, coach with
+      proposals to accept, check-in, exercises, and the onboarding conversation.
+- [x] **Web app manifest** and 192/512 icons, so it opens from the home screen like an app.
+- [ ] **Model**: `inclusionai/ling-3.1-flash-free` for now (`server/modules/training/ai/prompts.ts`),
+      since AI Gateway's free tier refuses `openai/gpt-5.6-terra`. It is limited to five
+      requests a minute and is often briefly unavailable; a program takes about 35 s. Buy
+      AI Gateway credits, set a budget, and switch back to Terra.
+- [ ] **Data import** `npm run import:train-smart -- --email tyldum@live.no` (dry run;
+      `--apply` copies), written. It could not reach train-smart's Supabase project: its
+      pooler answers "tenant/user not found", which usually means the project is paused.
+      Restore it in Supabase, run the dry run, compare the counts, then `--apply` against
+      production.
+- [ ] Merge the pull request when CI is green.
+
+Not ported, on purpose: train-smart's own sign-in, registration and invite codes (Better
+Auth covers them), and its `/api/user`. Fixed on the way: program generation offered the
+model every user's custom exercises, and the current week was found by row offset rather
+than week number.
 
 ### 2. Golf: library and fault finder
 

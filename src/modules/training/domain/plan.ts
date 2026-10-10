@@ -26,7 +26,9 @@ export const plannedWorkoutSchema = z.object({
   name: z.string().min(1).max(120),
   /** ISO: 1 = Monday .. 7 = Sunday. */
   dayOfWeek: z.number().int().min(1).max(7),
-  exercises: z.array(plannedExerciseSchema).default([]),
+  // Required, not defaulted: a default makes the field optional in the JSON schema the
+  // model sees, and models then leave a workout's exercises out altogether.
+  exercises: z.array(plannedExerciseSchema).min(1),
 });
 
 export const plannedWeekSchema = z.object({
