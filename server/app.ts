@@ -6,6 +6,7 @@ import type { IndexRow } from "./modules/budget/integrations/ssb.js";
 import type { VehicleLookup } from "./modules/budget/integrations/vegvesen.js";
 import { saveHousePriceIndex } from "./modules/budget/repositories/estimators.js";
 import { budgetRoutes } from "./modules/budget/routes.js";
+import { golfRoutes } from "./modules/golf/routes.js";
 import { trainingRoutes } from "./modules/training/routes.js";
 
 /**
@@ -84,6 +85,7 @@ export function createApp({
 
       .route("/budget", budgetRoutes({ database, lookupVehicle }))
       .route("/training", trainingRoutes({ database, model: trainingModel }))
+      .route("/golf", golfRoutes({ database }))
   );
 }
 
