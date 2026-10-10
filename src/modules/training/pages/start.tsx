@@ -1,95 +1,72 @@
-import { CalendarDays, Check, LoaderCircle, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { LoaderCircle, Sparkles } from "lucide-react";
+import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLocale, useMessages } from "@/lib/i18n/context";
-import { ChatComposer, ChatLog, type ChatTurn } from "../components/chat";
-import { trainingMessages } from "../messages";
-import { type ProgramPreview, useCreateProgram, useOnboardingReply } from "../queries";
+import { ScalePicker } from "../components/scale-picker";
+import { useActiveProgram, useCreateProgram } from "../queries";
 
 const en = {
   title: "Make a program",
   intro:
-    "What do you want to train for? Say it in your own words: your goal, how many days a week, how long a session can be, what equipment you have, and anything to avoid.",
-  placeholder: "E.g. Get stronger, three days a week, an hour each, full gym, sore left knee",
-  send: "Send",
-  thinking: "The coach is thinking…",
-  proposeNow: "Suggest a program now",
-  daysPerWeek: (days: number) => (days === 1 ? "1 day a week" : `${days} days a week`),
-  accept: "Make this program",
-  notQuite: "Not quite",
-  notQuiteHint: "Say what to change, and the coach suggests another.",
+    "Say in your own words what you want to train for. The coach makes a block of training from it, which you can adjust with the coach afterwards.",
+  description: "What do you want?",
+  placeholder:
+    "E.g. Get stronger in squat and bench. An hour per session, full gym. I have trained steadily for two years. Sore left knee, so no jumping.",
+  hints:
+    "Worth mentioning: goal, experience, time per session, equipment, injuries, exercises you dislike.",
+  days: "Days a week",
+  make: "Make the program",
+  replaces: "Your current program is archived, and you can make it active again.",
   creating: "Making your program… this takes up to a minute.",
   created: "Your program is ready.",
-  createFailed: "Could not make the program. Try again.",
+  createFailed: "Could not make the program. Try again in a moment.",
+  describeFirst: "Say what you want to train for first.",
 };
 
 const no: typeof en = {
   title: "Lag et program",
   intro:
-    "Hva vil du trene mot? Si det med dine egne ord: målet ditt, hvor mange dager i uka, hvor lang en økt kan være, hvilket utstyr du har, og hva du bør unngå.",
-  placeholder: "F.eks. Bli sterkere, tre dager i uka, en time hver, fullt gym, vondt venstre kne",
-  send: "Send",
-  thinking: "Coachen tenker…",
-  proposeNow: "Foreslå et program nå",
-  daysPerWeek: (days: number) => (days === 1 ? "1 dag i uka" : `${days} dager i uka`),
-  accept: "Lag dette programmet",
-  notQuite: "Ikke helt",
-  notQuiteHint: "Si hva som skal endres, så foreslår coachen et nytt.",
+    "Si med dine egne ord hva du vil trene mot. Coachen lager en treningsblokk av det, som du kan justere med coachen etterpå.",
+  description: "Hva vil du?",
+  placeholder:
+    "F.eks. Bli sterkere i knebøy og benk. En time per økt, fullt gym. Har trent jevnt i to år. Vondt venstre kne, så ingen hopp.",
+  hints: "Verdt å nevne: mål, erfaring, tid per økt, utstyr, skader, øvelser du ikke liker.",
+  days: "Dager i uka",
+  make: "Lag programmet",
+  replaces: "Programmet du har nå blir arkivert, og du kan gjøre det aktivt igjen.",
   creating: "Lager programmet ditt… dette tar opptil et minutt.",
   created: "Programmet ditt er klart.",
-  createFailed: "Kunne ikke lage programmet. Prøv igjen.",
+  createFailed: "Kunne ikke lage programmet. Prøv igjen om litt.",
+  describeFirst: "Si først hva du vil trene mot.",
 };
 
 const messages = { en, no };
 
 /**
- * The conversation before a program: the coach asks what it needs, then offers a preview,
- * and accepting it makes the program from everything the user said.
+ * A new program from one description: what to train for and how many days a week. One
+ * model call; adjusting it afterwards is the coach's job.
  */
 export function StartPage() {
   const { locale } = useLocale();
   const t = useMessages(messages);
-  const common = useMessages(trainingMessages);
   const navigate = useNavigate();
-  const [turns, setTurns] = useState<ChatTurn[]>([{ role: "assistant", content: t.intro }]);
-  const [preview, setPreview] = useState<ProgramPreview | null>(null);
-  const reply = useOnboardingReply();
+  const active = useActiveProgram();
+  const [description, setDescription] = useState("");
+  const [days, setDays] = useState(3);
   const create = useCreateProgram();
 
-  function send(message: string, forcePreview = false) {
-    const history = turns.slice(1);
+  function submit(event: FormEvent) {
+    event.preventDefault();
 
-    setTurns([...turns, { role: "user", content: message }]);
-    setPreview(null);
-    reply.mutate(
-      { message, history, forcePreview, locale },
-      {
-        onSuccess: (answer) => {
-          setTurns((current) => [...current, { role: "assistant", content: answer.response }]);
-          setPreview(answer.programPreview ?? null);
-        },
-        onError: () => {
-          toast.error(common.aiFailed);
-          setTurns((current) => current.slice(0, -1));
-        },
-      },
-    );
-  }
-
-  function accept() {
-    if (preview === null) {
+    if (description.trim() === "") {
+      toast.error(t.describeFirst);
       return;
     }
 
-    const description = turns
-      .filter((turn) => turn.role === "user")
-      .map((turn) => turn.content)
-      .join("\n");
-
     create.mutate(
-      { description, daysPerWeek: preview.daysPerWeek, locale },
+      { description: description.trim(), daysPerWeek: days, locale },
       {
         onSuccess: () => {
           toast.success(t.created);
@@ -100,104 +77,49 @@ export function StartPage() {
     );
   }
 
-  const userHasSpoken = turns.some((turn) => turn.role === "user");
-
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+    <form onSubmit={submit} noValidate className="max-w-2xl space-y-5">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+        <p className="text-muted-foreground text-sm">{t.intro}</p>
+      </div>
 
-      <ChatLog turns={turns} thinking={reply.isPending} thinkingLabel={t.thinking}>
-        {preview && (
-          <PreviewCard
-            preview={preview}
-            creating={create.isPending}
-            onAccept={accept}
-            onReject={() => {
-              setPreview(null);
-              toast(t.notQuiteHint);
-            }}
-          />
-        )}
-      </ChatLog>
+      <label className="block">
+        <span className="mb-2 block text-sm font-medium">{t.description}</span>
+        <textarea
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          placeholder={t.placeholder}
+          rows={6}
+          maxLength={4000}
+          disabled={create.isPending}
+          className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full rounded-lg border bg-transparent px-3 py-2 text-base outline-none focus-visible:ring-3 md:text-sm"
+        />
+        <span className="text-muted-foreground mt-1 block text-xs">{t.hints}</span>
+      </label>
+
+      <ScalePicker
+        label={t.days}
+        value={days}
+        onChange={(value) => setDays(value ?? days)}
+        max={7}
+        allowClear={false}
+      />
 
       {create.isPending ? (
-        <p className="text-muted-foreground flex items-center gap-2 text-sm">
+        <p className="text-muted-foreground flex items-center gap-2 text-sm" aria-live="polite">
           <LoaderCircle className="size-4 animate-spin" />
           {t.creating}
         </p>
       ) : (
-        <>
-          <ChatComposer
-            placeholder={t.placeholder}
-            sendLabel={t.send}
-            disabled={reply.isPending}
-            onSend={(message) => send(message)}
-          />
-          {userHasSpoken && !preview && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="self-start"
-              disabled={reply.isPending}
-              onClick={() =>
-                send(locale === "no" ? "Foreslå et program nå." : "Suggest a program now.", true)
-              }
-            >
-              <Sparkles />
-              {t.proposeNow}
-            </Button>
-          )}
-        </>
+        <div className="space-y-2">
+          <Button type="submit" size="lg">
+            <Sparkles />
+            {t.make}
+          </Button>
+          {active.data && <p className="text-muted-foreground text-xs">{t.replaces}</p>}
+        </div>
       )}
-    </div>
-  );
-}
-
-function PreviewCard({
-  preview,
-  creating,
-  onAccept,
-  onReject,
-}: {
-  preview: ProgramPreview;
-  creating: boolean;
-  onAccept: () => void;
-  onReject: () => void;
-}) {
-  const t = useMessages(messages);
-
-  return (
-    <section className="bg-card space-y-3 rounded-xl border p-4">
-      <div>
-        <h2 className="font-semibold">{preview.name}</h2>
-        <p className="text-muted-foreground text-sm">{preview.description}</p>
-      </div>
-      <p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span className="inline-flex items-center gap-1">
-          <CalendarDays className="size-4" />
-          {t.daysPerWeek(preview.daysPerWeek)}
-        </span>
-        <span>{preview.duration}</span>
-        <span>{preview.focus}</span>
-      </p>
-      {preview.sampleWorkouts.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
-          {preview.sampleWorkouts.map((workout) => (
-            <li key={workout} className="bg-muted rounded-full px-2.5 py-0.5 text-xs">
-              {workout}
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={onAccept} disabled={creating}>
-          <Check />
-          {t.accept}
-        </Button>
-        <Button variant="outline" onClick={onReject} disabled={creating}>
-          {t.notQuite}
-        </Button>
-      </div>
-    </section>
+    </form>
   );
 }

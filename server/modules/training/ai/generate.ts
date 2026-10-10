@@ -22,7 +22,10 @@ Rules:
 - Weights are kilograms. Only prescribe a weight when the user has told you
   enough to pick one; otherwise leave it out and prescribe an RPE instead.
 - RPE is 1-10 and may use one decimal (e.g. 7.5).
-- reps is free text, so ranges ("8-12") and "AMRAP" are both fine.
+- Every strength exercise has sets and reps. reps is free text, so ranges
+  ("8-12") and "AMRAP" are both fine.
+- A hold (a plank, a dead hang) has sets and durationSeconds per set instead of reps.
+- Cardio has durationSeconds and/or distanceMeters and no sets.
 - totalWeeks should suit the goal; 4 is a sensible default.
 - Respect stated constraints: injuries, available equipment, time per session,
   and exercises the user dislikes.`;

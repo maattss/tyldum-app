@@ -1,15 +1,17 @@
-import { ChevronLeft, ChevronRight, Dumbbell, MessageCircle, Smile } from "lucide-react";
+import { ChevronLeft, ChevronRight, Dumbbell, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { CheckInCard } from "../components/check-in-card";
 import { StatusBadge } from "../components/status-badge";
 import { today, weekEndDate, weekStartDate, workoutDate } from "../domain/dates";
 import { describeTargets, formatDay, formatShortDate } from "../format";
 import { trainingMessages } from "../messages";
 import { type ProgramTree, type ProgramWorkout, useActiveProgram } from "../queries";
+import { exerciseName } from "../domain/exercise-names";
 
 const en = {
   title: "This week",
@@ -18,7 +20,6 @@ const en = {
   previousWeek: "Previous week",
   nextWeek: "Next week",
   backToThisWeek: "Back to this week",
-  checkIn: "Check in",
   askCoach: "Ask the coach",
   exercises: (count: number) => (count === 1 ? "1 exercise" : `${count} exercises`),
   logged: (count: number) => `${count} logged`,
@@ -31,7 +32,6 @@ const no: typeof en = {
   previousWeek: "Forrige uke",
   nextWeek: "Neste uke",
   backToThisWeek: "Tilbake til denne uken",
-  checkIn: "Sjekk inn",
   askCoach: "Spør coachen",
   exercises: (count: number) => (count === 1 ? "1 øvelse" : `${count} øvelser`),
   logged: (count: number) => `${count} logget`,
@@ -153,13 +153,14 @@ function Week({ program, title }: { program: ProgramTree; title: string }) {
         </ul>
       )}
 
+      {/* How the week is going belongs to the week the calendar is in. */}
+      {isThisWeek && (
+        <div className="mt-4">
+          <CheckInCard />
+        </div>
+      )}
+
       <div className="mt-6 flex flex-wrap gap-2">
-        <Button asChild variant="outline" size="sm">
-          <Link to="/training/check-in">
-            <Smile />
-            {t.checkIn}
-          </Link>
-        </Button>
         <Button asChild variant="outline" size="sm">
           <Link to="/training/coach">
             <MessageCircle />
@@ -198,7 +199,9 @@ function WorkoutCard({ workout, date }: { workout: ProgramWorkout; date: string 
       <ul className="text-muted-foreground mt-2 space-y-0.5 text-sm">
         {workout.exercises.map((exercise) => (
           <li key={exercise.id} className="flex justify-between gap-3">
-            <span className="text-foreground truncate">{exercise.exercise.name}</span>
+            <span className="text-foreground truncate">
+              {exerciseName(exercise.exercise.name, locale)}
+            </span>
             <span className="shrink-0 tabular-nums">{describeTargets(exercise, locale)}</span>
           </li>
         ))}

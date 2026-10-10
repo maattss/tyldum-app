@@ -81,17 +81,6 @@ export const applyProposalInput = z.object({
   workouts: z.array(plannedWorkoutSchema).max(7),
 });
 
-export const onboardingMessageInput = z.object({
-  message: z.string().trim().min(1).max(4000),
-  history: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1) }))
-    .max(40)
-    .default([]),
-  /** Ask for a program preview now rather than another question. */
-  forcePreview: z.boolean().default(false),
-  locale,
-});
-
 export type CreateProgramInput = z.infer<typeof createProgramInput>;
 export type LogSetInput = z.infer<typeof logSetInput>;
 export type UpdateSetInput = z.infer<typeof updateSetInput>;

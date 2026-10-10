@@ -57,7 +57,11 @@ export function describeTargets(targets: Targets, locale: Locale): string {
     (targets.targetDurationSeconds ? formatDuration(targets.targetDurationSeconds) : null);
 
   if (targets.targetSets) {
-    parts.push(perSet ? `${targets.targetSets} × ${perSet}` : `${targets.targetSets} ×`);
+    parts.push(
+      perSet
+        ? `${targets.targetSets} × ${perSet}`
+        : `${targets.targetSets} ${locale === "no" ? "sett" : targets.targetSets === 1 ? "set" : "sets"}`,
+    );
   }
 
   if (targets.targetWeightKg) {

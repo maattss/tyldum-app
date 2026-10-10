@@ -138,15 +138,21 @@ logic plus about 3,000 of pages). Port behaviour, not code: React pages over Hon
       the user's programs; another user's ids answer 404.
 - [x] **Routes** at `/api/training`: programs (list, active, by id, generate, rename,
       activate, delete), workouts (detail, log a set, complete), sets (correct, delete),
-      exercises, check-ins, coach (history, send, accept a proposal, clear), onboarding.
+      exercises, check-ins, coach (history, send, accept a proposal, clear).
       20 tests against PGlite with a fake model.
-- [x] **AI** through AI Gateway: prompts, plan expansion, coach and onboarding ported with
-      their tests. Answers come as a forced call to one `respond` tool, validated with Zod,
+- [x] **AI** through AI Gateway: prompts, plan expansion and the coach ported with their
+      tests. Answers come as a forced call to one `respond` tool, validated with Zod,
       rather than a JSON response format, which some providers reject.
 - [x] **Frontend** `src/modules/training/`: this week, workout logger (sets prefilled from
       the targets or the set before, reps and kilos, seconds for holds, time and distance
       for cardio, a rest timer, finish with effort and notes), program, coach with
-      proposals to accept, check-in, exercises, and the onboarding conversation.
+      proposals to accept, exercises, and a new program from one description.
+- [x] **Simpler than train-smart** (agreed 2026-10-10): a new program is one form (what you
+      want, days a week) and one model call, not an onboarding chat of one or two calls per
+      message; the check-in is a card on this week, not a page of its own; the built-in
+      exercises, muscle groups and equipment show in Norwegian
+      (`src/modules/training/domain/exercise-names.ts`), while the database and the AI keep
+      the English names, so matching against the library still works.
 - [x] **Web app manifest** and 192/512 icons, so it opens from the home screen like an app.
 - [ ] **Model**: `inclusionai/ling-3.1-flash-free` for now (`server/modules/training/ai/prompts.ts`),
       since AI Gateway's free tier refuses `openai/gpt-5.6-terra`. It is limited to five

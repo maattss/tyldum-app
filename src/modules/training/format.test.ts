@@ -26,6 +26,11 @@ describe("describeTargets", () => {
     );
   });
 
+  test("sets without reps say how many sets", () => {
+    expect(describeTargets({ ...none, targetSets: 4, targetRpe: 8 }, "no")).toBe("4 sett · RPE 8");
+    expect(describeTargets({ ...none, targetSets: 4, targetRpe: 8 }, "en")).toBe("4 sets · RPE 8");
+  });
+
   test("cardio: duration and distance", () => {
     expect(
       describeTargets({ ...none, targetDurationSeconds: 1800, targetDistanceMeters: 5000 }, "en"),

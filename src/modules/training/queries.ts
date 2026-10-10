@@ -10,7 +10,6 @@ import type {
   ExerciseInput,
   exerciseInput,
   LogSetInput,
-  onboardingMessageInput,
   UpdateSetInput,
   updateProgramInput,
 } from "./contract";
@@ -44,10 +43,6 @@ export type Exercise = InferResponseType<typeof training.exercises.$get, 200>["e
 export type CoachProposal = NonNullable<
   InferResponseType<typeof training.coach.$post, 200>["proposal"]
 >;
-export type ProgramPreview = NonNullable<
-  InferResponseType<typeof training.onboarding.$post, 200>["programPreview"]
->;
-
 /** The active program in full, or null before there is one. */
 export function useActiveProgram() {
   return useQuery({
@@ -237,12 +232,5 @@ export function useClearCoach() {
   return useMutation({
     mutationFn: async () => ok(training.coach.$delete()),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.coach }),
-  });
-}
-
-export function useOnboardingReply() {
-  return useMutation({
-    mutationFn: async (input: z.input<typeof onboardingMessageInput>) =>
-      okJson(training.onboarding.$post({ json: input })),
   });
 }

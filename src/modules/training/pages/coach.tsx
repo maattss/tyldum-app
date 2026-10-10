@@ -28,6 +28,7 @@ import {
   useSendToCoach,
 } from "../queries";
 import { NoProgram } from "./this-week";
+import { exerciseName } from "../domain/exercise-names";
 
 const en = {
   title: "Coach",
@@ -221,7 +222,7 @@ function ProposalCard({
             <ul className="text-muted-foreground">
               {workout.exercises.map((exercise, index) => (
                 <li key={index} className="flex justify-between gap-3">
-                  <span className="truncate">{exercise.exerciseName}</span>
+                  <span className="truncate">{exerciseName(exercise.exerciseName, locale)}</span>
                   <span className="shrink-0 tabular-nums">
                     {describeTargets(
                       {

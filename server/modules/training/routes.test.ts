@@ -132,7 +132,6 @@ describe("authentication", () => {
       ["GET", "/exercises"],
       ["GET", "/check-ins"],
       ["POST", "/coach"],
-      ["POST", "/onboarding"],
     ] as const) {
       const response = await call(null, method, path, method === "GET" ? undefined : {});
 
@@ -465,43 +464,5 @@ describe("coach", () => {
 
     expect((await call(user, "DELETE", "/coach")).status).toBe(204);
     expect((await read(call(user, "GET", "/coach"))).messages).toEqual([]);
-  });
-});
-
-describe("onboarding", () => {
-  const preview = {
-    name: "Tre dager styrke",
-    description: "Grunnleggende styrke",
-    daysPerWeek: 3,
-    duration: "6 uker",
-    focus: "Styrke",
-    sampleWorkouts: ["Helkropp A", "Helkropp B"],
-  };
-
-  test("asks, and offers a preview when it has enough", async () => {
-    replies.push({ response: "Hvor mange dager i uka kan du trene?" });
-
-    expect(
-      await read(call(newUser(), "POST", "/onboarding", { message: "Bli sterk", locale: "no" })),
-    ).toEqual({ response: "Hvor mange dager i uka kan du trene?" });
-  });
-
-  test("asks a second time for a preview when one is demanded and the first lacks it", async () => {
-    replies.push(
-      { response: "La meg oppsummere." },
-      { response: "Her er den.", programPreview: preview },
-    );
-
-    const answer = await read(
-      call(newUser(), "POST", "/onboarding", {
-        message: "Lag den nå",
-        history: [{ role: "user", content: "Bli sterk, tre dager" }],
-        forcePreview: true,
-        locale: "no",
-      }),
-    );
-
-    expect(answer).toEqual({ response: "La meg oppsummere.", programPreview: preview });
-    expect(prompts).toHaveLength(2);
   });
 });

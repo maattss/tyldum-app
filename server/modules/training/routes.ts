@@ -8,7 +8,6 @@ import {
   createProgramInput,
   exerciseInput,
   logSetInput,
-  onboardingMessageInput,
   updateProgramInput,
   updateSetInput,
 } from "../../../src/modules/training/contract.js";
@@ -17,7 +16,6 @@ import { type AppEnv, idFrom, json } from "../../http.js";
 import { askCoach } from "./ai/coach.js";
 import { describeProgram } from "./ai/context.js";
 import { generateProgramPlan } from "./ai/generate.js";
-import { onboardingReply } from "./ai/onboarding.js";
 import { appendMessages, clearMessages, recentMessages } from "./repositories/chat.js";
 import { recentCheckIns, saveCheckIn } from "./repositories/check-ins.js";
 import { createExercise, exerciseLibraryNames, listExercises } from "./repositories/exercises.js";
@@ -329,19 +327,6 @@ export function trainingRoutes({ database, model }: Dependencies) {
         await clearMessages(database(), c.get("userId"));
 
         return c.body(null, 204);
-      })
-
-      // The conversation before the first program; nothing is stored until the user
-      // accepts a preview and the page creates the program with POST /programs.
-      .post("/onboarding", json(onboardingMessageInput), async (c) => {
-        const { locale, ...input } = c.req.valid("json");
-        const reply = await withModel(() => onboardingReply(model, input, locale));
-
-        if (!reply.ok) {
-          return c.json({ error: "ai_failed" }, 502);
-        }
-
-        return c.json(reply.value);
       })
   );
 }

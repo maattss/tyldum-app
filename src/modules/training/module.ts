@@ -1,11 +1,4 @@
-import {
-  BookOpen,
-  CalendarCheck,
-  ClipboardList,
-  Dumbbell,
-  MessageCircle,
-  Smile,
-} from "lucide-react";
+import { BookOpen, CalendarCheck, ClipboardList, Dumbbell, MessageCircle } from "lucide-react";
 import type { AppModule } from "../types";
 
 export const trainingModule: AppModule = {
@@ -21,7 +14,6 @@ export const trainingModule: AppModule = {
     { path: "", label: { en: "This week", no: "Denne uken" }, icon: CalendarCheck },
     { path: "/program", label: { en: "Program", no: "Program" }, icon: ClipboardList },
     { path: "/coach", label: { en: "Coach", no: "Coach" }, icon: MessageCircle },
-    { path: "/check-in", label: { en: "Check-in", no: "Innsjekk" }, icon: Smile },
     { path: "/exercises", label: { en: "Exercises", no: "Øvelser" }, icon: BookOpen },
   ],
   routes: [
@@ -40,10 +32,6 @@ export const trainingModule: AppModule = {
     {
       path: "coach",
       lazy: async () => ({ Component: (await import("./pages/coach")).CoachPage }),
-    },
-    {
-      path: "check-in",
-      lazy: async () => ({ Component: (await import("./pages/check-in")).CheckInPage }),
     },
     {
       path: "exercises",

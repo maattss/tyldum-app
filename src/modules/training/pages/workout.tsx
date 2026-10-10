@@ -37,6 +37,7 @@ import {
   useWorkout,
   type WorkoutDetail,
 } from "../queries";
+import { exerciseName } from "../domain/exercise-names";
 
 /** Rest after a set when the program does not say. */
 const DEFAULT_REST_SECONDS = 90;
@@ -263,7 +264,7 @@ function ExerciseCard({
   return (
     <section className="bg-card rounded-xl border">
       <header className="border-b px-4 py-3">
-        <h2 className="font-semibold">{prescription.exercise.name}</h2>
+        <h2 className="font-semibold">{exerciseName(prescription.exercise.name, locale)}</h2>
         {targets && <p className="text-muted-foreground text-sm tabular-nums">{targets}</p>}
         {prescription.notes && (
           <p className="text-muted-foreground mt-1 text-xs">{prescription.notes}</p>

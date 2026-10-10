@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { MODALITIES, MODALITY_LABELS, type Modality } from "../domain/kinds";
 import { trainingMessages } from "../messages";
 import { type Exercise, useCreateExercise, useExercises } from "../queries";
+import { equipmentName, exerciseName, muscleGroupName } from "../domain/exercise-names";
 
 const en = {
   title: "Exercises",
@@ -66,7 +67,13 @@ export function ExercisesPage() {
 
   const matches = (exercise: Exercise) =>
     (modality === null || exercise.modality === modality) &&
-    [exercise.name, ...exercise.muscleGroups, ...exercise.equipment]
+    // Both languages' words, so "knebøy" and "squat" both find Back Squat.
+    [
+      exercise.name,
+      exerciseName(exercise.name, "no"),
+      ...exercise.muscleGroups.flatMap((group) => [group, muscleGroupName(group, "no")]),
+      ...exercise.equipment.flatMap((item) => [item, equipmentName(item, "no")]),
+    ]
       .join(" ")
       .toLowerCase()
       .includes(query.trim().toLowerCase());
@@ -117,7 +124,17 @@ export function ExercisesPage() {
       ) : exercises.isError ? (
         <p className="text-destructive text-sm">{common.loadFailed}</p>
       ) : (
-        <ExerciseList exercises={exercises.data.filter(matches)} />
+        <ExerciseList
+          // By the name as shown, so Norwegian reads alphabetically in Norwegian.
+          exercises={exercises.data
+            .filter(matches)
+            .sort((a, b) =>
+              exerciseName(a.name, locale).localeCompare(
+                exerciseName(b.name, locale),
+                locale === "no" ? "nb" : "en",
+              ),
+            )}
+        />
       )}
     </div>
   );
@@ -136,7 +153,7 @@ function ExerciseList({ exercises }: { exercises: Exercise[] }) {
       {exercises.map((exercise) => (
         <li key={exercise.id} className="px-4 py-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="font-medium">{exercise.name}</span>
+            <span className="font-medium">{exerciseName(exercise.name, locale)}</span>
             <span className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
               {exercise.custom && (
                 <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 font-medium">
@@ -148,7 +165,10 @@ function ExerciseList({ exercises }: { exercises: Exercise[] }) {
           </div>
           {(exercise.muscleGroups.length > 0 || exercise.equipment.length > 0) && (
             <p className="text-muted-foreground mt-0.5 text-sm">
-              {[exercise.muscleGroups.join(", "), exercise.equipment.join(", ")]
+              {[
+                exercise.muscleGroups.map((group) => muscleGroupName(group, locale)).join(", "),
+                exercise.equipment.map((item) => equipmentName(item, locale)).join(", "),
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </p>

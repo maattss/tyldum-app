@@ -40,6 +40,7 @@ import {
   useUpdateProgram,
 } from "../queries";
 import { NoProgram } from "./this-week";
+import { exerciseName } from "../domain/exercise-names";
 
 const en = {
   title: "Program",
@@ -285,7 +286,7 @@ function WorkoutSummary({
       <ul className="text-muted-foreground mt-1 text-sm">
         {workout.exercises.map((exercise) => (
           <li key={exercise.id} className="flex justify-between gap-3">
-            <span className="truncate">{exercise.exercise.name}</span>
+            <span className="truncate">{exerciseName(exercise.exercise.name, locale)}</span>
             <span className="shrink-0 tabular-nums">{describeTargets(exercise, locale)}</span>
           </li>
         ))}
