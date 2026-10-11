@@ -21,6 +21,8 @@ import type {
  *   and he lost posture in the backswing. So: thoracic rotation (open book, woodchop),
  *   anti-rotation (Pallof), hip hinge and single-leg strength to hold posture, and in
  *   March rotational power (med ball throws) as the season nears.
+ * - The heavy phase is two blocks with a light week over Christmas between them (his
+ *   choice), rather than thirteen weeks without one.
  * - Starting weights come from his September and October lifts, lowered for higher reps
  *   in the volume phase; where there was nothing to go on they are left out, and the first
  *   session sets them. After that the progression rule takes over within each phase.
@@ -178,8 +180,8 @@ const volume: PhaseDefinition = {
   ],
 };
 
-const heavy: PhaseDefinition = {
-  name: "Tung styrke",
+const heavy1: PhaseDefinition = {
+  name: "Tung styrke 1",
   startsOn: "2026-12-01",
   focus:
     "Styrke: hovedløftene 4-6 reps, RPE 8, lengre pauser. Tilbehøret holdes på 8-10 for muskelmassen.",
@@ -256,6 +258,38 @@ const heavy: PhaseDefinition = {
     },
     run,
   ],
+};
+
+/**
+ * The light week over Christmas that splits the heavy phase in two (Mats asked for it on
+ * 11 October): the same sessions with about 60 % of the sets and the weights eased off, so
+ * strength holds while joints and sleep catch up.
+ */
+const christmas: PhaseDefinition = {
+  name: "Lett uke (jul)",
+  startsOn: "2026-12-21",
+  focus:
+    "Nedlasting: omtrent 85 % av vektene fra siste tunge økt, færre sett, RPE 6. Ingen rekorder.",
+  sessions: heavy1.sessions.map((session) =>
+    session.optional
+      ? session
+      : {
+          ...session,
+          exercises: session.exercises.map((exercise) => ({
+            ...exercise,
+            sets: exercise.sets ? Math.max(1, Math.round(exercise.sets * 0.6)) : undefined,
+            notes: [exercise.notes, "Lett: ca. 85 % av sist."].filter(Boolean).join(" "),
+          })),
+        },
+  ),
+};
+
+/** The second heavy block, after Christmas, the same sessions as the first. */
+const heavy2: PhaseDefinition = {
+  ...heavy1,
+  name: "Tung styrke 2",
+  startsOn: "2026-12-28",
+  focus: "Styrke igjen etter jul: start på vektene fra siste økt i Tung styrke 1, så samme regel.",
 };
 
 const transition: PhaseDefinition = {
@@ -343,5 +377,5 @@ export const winter2026: ProgramDefinition = {
   goalType: "muscle_gain",
   startsOn: "2026-10-20",
   endsOn: "2027-03-31",
-  phases: [volume, heavy, transition],
+  phases: [volume, heavy1, christmas, heavy2, transition],
 };
