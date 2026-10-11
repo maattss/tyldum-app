@@ -8,7 +8,7 @@
 export function topReps(reps: string | null): number | null {
   const numbers = (reps ?? "").match(/\d+/g);
 
-  return numbers ? Number(numbers.at(-1)) : null;
+  return numbers ? Number(numbers[numbers.length - 1]) : null;
 }
 
 export type Target = {

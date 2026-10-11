@@ -161,6 +161,23 @@ describe("loading a program", () => {
   });
 });
 
+describe("replacing a program", () => {
+  test("swaps in an edited definition while nothing is logged on it, and not after", async () => {
+    const user = newUser();
+    await loadProgram(db, user, winter2026);
+
+    const edited = { ...winter2026, name: "Vinter, endret" };
+    const replaced = await loadProgram(db, user, edited, { replace: true });
+
+    expect(replaced).toMatchObject({ name: "Vinter, endret" });
+    expect((await read(call(user, "GET", "/programs"))).programs).toHaveLength(1);
+
+    await startNext(user, "2026-10-21");
+
+    expect(await loadProgram(db, user, winter2026, { replace: true })).toBe("has_workouts");
+  });
+});
+
 describe("the rotation", () => {
   test("after B on 6 October, A is next, with two sessions done that week", async () => {
     const user = await withSeason();

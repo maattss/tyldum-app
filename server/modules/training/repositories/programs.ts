@@ -232,21 +232,39 @@ function prescriptionRow(
 /**
  * Store a program definition and its history for a user, in one transaction. Null if the
  * user already has a program from that definition, so loading twice changes nothing.
- * A history entry goes to the session with its label in the phase current on its date.
+ * With `replace`, an existing one is swapped for the new definition, but only while no
+ * workout has been logged on it: after that, edits go through the coach, so the history
+ * keeps pointing at the sessions it was done in. A history entry goes to the session with
+ * its label in the phase current on its date.
  */
 export async function loadProgram(
   db: Database,
   userId: string,
   definition: ProgramDefinition,
-): Promise<Program | null> {
+  { replace = false }: { replace?: boolean } = {},
+): Promise<Program | null | "has_workouts"> {
   return db.transaction(async (tx) => {
     const [existing] = await tx
       .select({ id: programs.id })
       .from(programs)
       .where(and(eq(programs.userId, userId), eq(programs.slug, definition.slug)));
 
-    if (existing) {
+    if (existing && !replace) {
       return null;
+    }
+
+    if (existing) {
+      const [done] = await tx
+        .select({ id: workouts.id })
+        .from(workouts)
+        .where(eq(workouts.programId, existing.id))
+        .limit(1);
+
+      if (done) {
+        return "has_workouts";
+      }
+
+      await tx.delete(programs).where(eq(programs.id, existing.id));
     }
 
     const names = [

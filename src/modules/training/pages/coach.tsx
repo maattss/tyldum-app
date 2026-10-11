@@ -26,7 +26,7 @@ import {
   useCoachMessages,
   useSendToCoach,
 } from "../queries";
-import { exerciseName } from "../domain/exercise-names";
+import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 
 const en = {
   title: "Coach",
@@ -225,6 +225,7 @@ function ProposalCard({
                   targetDistanceMeters: exercise.distanceMeters ?? null,
                 },
                 locale,
+                { added: addsToBodyweight(exercise.exerciseName) },
               )}
             </span>
           </li>

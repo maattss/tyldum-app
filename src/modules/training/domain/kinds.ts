@@ -51,9 +51,3 @@ export const MODALITY_LABELS: Record<Modality, Localized> = {
 export const CHAT_ROLES = ["user", "assistant"] as const;
 
 export type ChatRole = (typeof CHAT_ROLES)[number];
-
-/** ISO days, 1 = Monday .. 7 = Sunday, as a workout's `dayOfWeek` counts them. */
-export const DAY_NAMES: Localized<readonly string[]> = {
-  en: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-  no: ["Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag", "Søndag"],
-};

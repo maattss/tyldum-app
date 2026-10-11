@@ -23,11 +23,6 @@ export async function listExercises(db: Database, userId: string) {
     .orderBy(asc(sql`lower(${exercises.name})`));
 }
 
-/** The names the AI may choose from. */
-export async function exerciseLibraryNames(db: Database, userId: string): Promise<string[]> {
-  return (await listExercises(db, userId)).map((exercise) => exercise.name);
-}
-
 /**
  * Add one of the user's own. Null if they already have one by that name, or the built-in
  * library does, ignoring case.
