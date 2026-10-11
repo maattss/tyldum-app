@@ -147,6 +147,11 @@ rm "$TMPDIR/prod.env"
 
 ## Gotchas found so far
 
+- **Safari opens the passkey dialog only shortly after the tap.** Better Auth's
+  `signIn.passkey()` fetches the challenge after the tap; with the function and Neon's
+  database asleep that took long enough for Safari to refuse ("did not work", then fine on
+  the second try). `src/lib/passkey.ts` fetches it ahead and keeps it fresh;
+  `e2e/passkey.spec.ts` checks the dialog opens without waiting on the server.
 - **Imports need `.js` extensions** in anything the API imports. Vercel compiles function
   files one by one without bundling, so Node resolves imports at runtime.
   `tsconfig.server.json` (`module: nodenext`) makes a missing extension a type error.
