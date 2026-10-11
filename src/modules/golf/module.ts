@@ -1,4 +1,4 @@
-import { BookOpen, Flag, Stethoscope, UserRound } from "lucide-react";
+import { BookOpen, Flag, ListChecks, Stethoscope, UserRound } from "lucide-react";
 import { lazy } from "react";
 import type { AppModule } from "../types";
 
@@ -14,6 +14,7 @@ export const golfModule: AppModule = {
   home: { kind: "row", Component: lazy(() => import("./components/home-row")) },
   nav: [
     { path: "", label: { en: "Fault finder", no: "Feilsøking" }, icon: Stethoscope },
+    { path: "/practice", label: { en: "Practice", no: "Øving" }, icon: ListChecks },
     { path: "/drills", label: { en: "Drills", no: "Drills" }, icon: BookOpen },
     { path: "/profile", label: { en: "Profile", no: "Profil" }, icon: UserRound },
   ],
@@ -25,6 +26,10 @@ export const golfModule: AppModule = {
     {
       path: "faults/:id",
       lazy: async () => ({ Component: (await import("./pages/fault")).FaultPage }),
+    },
+    {
+      path: "practice",
+      lazy: async () => ({ Component: (await import("./pages/practice")).PracticePage }),
     },
     {
       path: "drills",

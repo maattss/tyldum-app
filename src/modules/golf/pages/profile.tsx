@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { Bag } from "../components/bag";
 import { FAULTS } from "../content/faults";
 import type { FaultId } from "../domain/kinds";
 import { useGolfProfile, useSaveGolfProfile } from "../queries";
@@ -14,7 +15,7 @@ import { formatHandicap, parseHandicap } from "../domain/handicap";
 
 const en = {
   title: "Golf profile",
-  subtitle: "The fault finder puts your main fault first.",
+  subtitle: "Your handicap, your main fault and what is in the bag.",
   handicap: "Handicap index",
   handicapHint: "One decimal, e.g. 18.4. A plus handicap with a plus sign: +1.2.",
   handicapInvalid: "Write it as a number between +10 and 54, with at most one decimal.",
@@ -28,7 +29,7 @@ const en = {
 
 const no: typeof en = {
   title: "Golfprofil",
-  subtitle: "Feilsøkingen viser hovedfeilen din først.",
+  subtitle: "Handicap, hovedfeil og hva som er i bagen.",
   handicap: "Handicap",
   handicapHint: "Én desimal, f.eks. 18,4. Et plusshandicap med plusstegn: +1,2.",
   handicapInvalid: "Skriv det som et tall mellom +10 og 54, med høyst én desimal.",
@@ -59,6 +60,9 @@ export function ProfilePage() {
       ) : (
         <ProfileForm handicap={profile.data.handicap} mainFault={profile.data.mainFault} />
       )}
+      <div className="mt-8">
+        <Bag />
+      </div>
     </div>
   );
 }

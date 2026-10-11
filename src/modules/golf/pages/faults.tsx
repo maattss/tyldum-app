@@ -1,7 +1,9 @@
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 import { useLocale, useMessages } from "@/lib/i18n/context";
+import { DrillLinks } from "../components/drill-links";
 import { FAULTS } from "../content/faults";
+import { FOCUS_POINTS } from "../content/focus";
 import { formatHandicap } from "../domain/handicap";
 import { useGolfProfile } from "../queries";
 
@@ -13,7 +15,9 @@ const en = {
   setProfile: "Set your handicap and main fault, and it shows here first.",
   profile: "Profile",
   causes: (count: number) => `${count} likely causes`,
+  focus: "Your focus points",
   others: "Something else?",
+  all: "All faults",
 };
 
 const no: typeof en = {
@@ -24,7 +28,9 @@ const no: typeof en = {
   setProfile: "Legg inn handicap og hovedfeil, så vises den her først.",
   profile: "Profil",
   causes: (count: number) => `${count} sannsynlige årsaker`,
+  focus: "Fokuspunktene dine",
   others: "Noe annet?",
+  all: "Alle feil",
 };
 
 const messages = { en, no };
@@ -72,7 +78,20 @@ export function FaultsPage() {
         </Link>
       )}
 
-      {mainFault && <h2 className="text-muted-foreground mb-1 text-[13px]">{t.others}</h2>}
+      <h2 className="text-muted-foreground mb-1 text-[13px]">{t.focus}</h2>
+      <ul className="mb-7 divide-y">
+        {FOCUS_POINTS.map((point) => (
+          <li key={point.id} className="flex flex-col gap-0.5 py-3.5">
+            <span className="text-base">{point.name[locale]}</span>
+            <span className="text-muted-foreground text-[13px]">{point.cue[locale]}</span>
+            <span className="mt-1">
+              <DrillLinks ids={point.drills} />
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <h2 className="text-muted-foreground mb-1 text-[13px]">{mainFault ? t.others : t.all}</h2>
       <ul className="divide-y">
         {others.map((fault) => (
           <li key={fault.id}>
