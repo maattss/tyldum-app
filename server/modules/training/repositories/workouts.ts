@@ -1,13 +1,17 @@
-import { and, asc, desc, eq, gte, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import type {
   FinishWorkoutInput,
   LogSetInput,
   UpdateSetInput,
 } from "../../../../src/modules/training/contract.js";
 import type { IsoDate } from "../../../../src/modules/training/domain/dates.js";
-import { suggestWeight, type Target } from "../../../../src/modules/training/domain/progression.js";
+import {
+  type SetLog,
+  suggestWeight,
+  type Target,
+} from "../../../../src/modules/training/domain/progression.js";
 import type { Database } from "../../../db/database.js";
-import { exercises, loggedSets, sessionExercises, sessions, workouts } from "../schema.js";
+import { exercises, loggedSets, phases, sessionExercises, sessions, workouts } from "../schema.js";
 
 export type Workout = typeof workouts.$inferSelect;
 
@@ -24,7 +28,7 @@ export async function ownWorkout(
   return workout ?? null;
 }
 
-/** The workout started and not yet finished, if any: there is only ever one. */
+/** The workout started and not yet finished, if any: a unique index keeps it to one. */
 export async function inProgressWorkout(db: Database, userId: string): Promise<Workout | null> {
   const [workout] = await db
     .select()
@@ -47,12 +51,6 @@ export async function startWorkout(
   programId: number,
   performedOn: IsoDate,
 ): Promise<Workout> {
-  const open = await inProgressWorkout(db, userId);
-
-  if (open) {
-    return open;
-  }
-
   const [workout] = await db
     .insert(workouts)
     .values({
@@ -63,9 +61,11 @@ export async function startWorkout(
       name: session.name,
       performedOn,
     })
+    // One already in progress, perhaps from a tap a moment ago: carry on with that one.
+    .onConflictDoNothing()
     .returning();
 
-  return workout!;
+  return workout ?? (await inProgressWorkout(db, userId))!;
 }
 
 /** Completed workouts, newest first, with how many sets each logged. */
@@ -163,39 +163,42 @@ export async function recentWorkoutsWithSets(db: Database, userId: string, limit
   }));
 }
 
+/** The phase a session belongs to: which sets count, and whether it is a deload. */
+type PhaseScope = { id: number; deload: boolean };
+
 /**
- * The sets logged for each exercise the last time it was done in this phase, before this
- * workout: what the progression rule reads. Within the phase, so the first heavy session in
- * December starts from December's targets, not November's volume weights.
+ * The sets logged for each exercise the last time it was done before a workout, among
+ * completed workouts matching `scope`.
  */
-async function lastSetsInPhase(
+async function lastSets(
   db: Database,
   userId: string,
-  phaseId: number,
+  scope: SQL | undefined,
   before: Pick<Workout, "performedOn" | "id">,
   exerciseIds: number[],
-) {
+): Promise<Map<number, SetLog[]>> {
+  const sets = new Map<number, SetLog[]>();
+
   if (exerciseIds.length === 0) {
-    return new Map<number, { reps: number | null; weightKg: number | null }[]>();
+    return sets;
   }
 
   const rows = await db
     .select({
       exerciseId: loggedSets.exerciseId,
       workoutId: workouts.id,
-      performedOn: workouts.performedOn,
-      setNumber: loggedSets.setNumber,
       reps: loggedSets.reps,
       weightKg: loggedSets.weightKg,
     })
     .from(loggedSets)
     .innerJoin(workouts, eq(loggedSets.workoutId, workouts.id))
     .innerJoin(sessions, eq(workouts.sessionId, sessions.id))
+    .innerJoin(phases, eq(sessions.phaseId, phases.id))
     .where(
       and(
         eq(workouts.userId, userId),
         eq(workouts.state, "completed"),
-        eq(sessions.phaseId, phaseId),
+        scope,
         inArray(loggedSets.exerciseId, exerciseIds),
         or(
           lt(workouts.performedOn, before.performedOn),
@@ -205,7 +208,6 @@ async function lastSetsInPhase(
     )
     .orderBy(desc(workouts.performedOn), desc(workouts.id), asc(loggedSets.setNumber));
   const latest = new Map<number, number>();
-  const sets = new Map<number, { reps: number | null; weightKg: number | null }[]>();
 
   for (const row of rows) {
     const workoutId = latest.get(row.exerciseId) ?? row.workoutId;
@@ -224,21 +226,54 @@ async function lastSetsInPhase(
 }
 
 /**
+ * What the progression rule reads for each exercise: the sets from the last time in this
+ * phase (so the first heavy session in December is judged by December, not November's
+ * volume) and, for an exercise not yet done in the phase, the last time in an earlier
+ * phase that was not a deload, for a phase without target weights to start from.
+ */
+async function history(
+  db: Database,
+  userId: string,
+  phase: PhaseScope,
+  before: Pick<Workout, "performedOn" | "id">,
+  exerciseIds: number[],
+) {
+  const inPhase = await lastSets(db, userId, eq(sessions.phaseId, phase.id), before, exerciseIds);
+  const earlier = await lastSets(
+    db,
+    userId,
+    and(ne(sessions.phaseId, phase.id), eq(phases.deload, false)),
+    before,
+    exerciseIds.filter((id) => !inPhase.has(id)),
+  );
+
+  return {
+    suggest: (target: Target, exerciseId: number) =>
+      suggestWeight(target, inPhase.get(exerciseId) ?? [], {
+        earlier: earlier.get(exerciseId) ?? [],
+        deload: phase.deload,
+      }),
+    /** The sets the suggestion came from, for "last time" in the logger. */
+    last: (exerciseId: number) => inPhase.get(exerciseId) ?? earlier.get(exerciseId) ?? [],
+  };
+}
+
+/**
  * Today's weight for each exercise of a session not yet started, keyed by the session
  * exercise's id: what the logger will suggest once it is. Counts every workout finished
- * in the phase up to and including the day.
+ * up to and including the day.
  */
 export async function suggestedWeights(
   db: Database,
   userId: string,
-  phaseId: number,
+  phase: PhaseScope,
   prescriptions: (Target & { id: number; exerciseId: number })[],
   on: string,
 ): Promise<Record<number, number | null>> {
-  const last = await lastSetsInPhase(
+  const past = await history(
     db,
     userId,
-    phaseId,
+    phase,
     // After every workout of the day: ids are Postgres integers, so its largest.
     { performedOn: on, id: 2_147_483_647 },
     prescriptions.map((prescription) => prescription.exerciseId),
@@ -247,7 +282,7 @@ export async function suggestedWeights(
   return Object.fromEntries(
     prescriptions.map((prescription) => [
       prescription.id,
-      suggestWeight(prescription, last.get(prescription.exerciseId) ?? []).weightKg,
+      past.suggest(prescription, prescription.exerciseId).weightKg,
     ]),
   );
 }
@@ -264,9 +299,14 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
     return null;
   }
 
-  const [session] = workout.sessionId
-    ? await db.select().from(sessions).where(eq(sessions.id, workout.sessionId))
+  const [row] = workout.sessionId
+    ? await db
+        .select({ session: sessions, phase: { id: phases.id, deload: phases.deload } })
+        .from(sessions)
+        .innerJoin(phases, eq(sessions.phaseId, phases.id))
+        .where(eq(sessions.id, workout.sessionId))
     : [];
+  const session = row?.session;
   const prescriptions = session
     ? await db
         .select({
@@ -287,15 +327,15 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
     .innerJoin(exercises, eq(loggedSets.exerciseId, exercises.id))
     .where(eq(loggedSets.workoutId, workout.id))
     .orderBy(asc(loggedSets.setNumber));
-  const previous = session
-    ? await lastSetsInPhase(
+  const past = row
+    ? await history(
         db,
         userId,
-        session.phaseId,
+        row.phase,
         workout,
-        prescriptions.map((row) => row.exercise.id),
+        prescriptions.map(({ exercise }) => exercise.id),
       )
-    : new Map<number, { reps: number | null; weightKg: number | null }[]>();
+    : null;
   const listed = new Set(prescriptions.map((row) => row.exercise.id));
   const extras = [
     ...new Map(
@@ -310,14 +350,12 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
     sessionNotes: session?.notes ?? null,
     exercises: [
       ...prescriptions.map(({ prescription, exercise }) => {
-        const last = previous.get(exercise.id) ?? [];
-
         return {
           key: `p${prescription.id}`,
           exercise,
           target: prescription,
-          last,
-          suggestion: suggestWeight(prescription, last),
+          last: past?.last(exercise.id) ?? [],
+          suggestion: past?.suggest(prescription, exercise.id) ?? null,
           sets: sets.filter((row) => row.exercise.id === exercise.id).map((row) => row.set),
         };
       }),
@@ -402,15 +440,32 @@ export async function deleteSet(db: Database, userId: string, setId: number): Pr
   return true;
 }
 
-/** Finish a workout as done or skipped, or open it again. */
-export async function finishWorkout(db: Database, workoutId: number, input: FinishWorkoutInput) {
+/**
+ * Finish a workout as done or skipped, or open it again. Effort and notes change only when
+ * sent, so opening a workout again to fix a set keeps them. Null when opening it again
+ * would make a second workout in progress.
+ */
+export async function finishWorkout(
+  db: Database,
+  userId: string,
+  workoutId: number,
+  input: FinishWorkoutInput,
+): Promise<Workout | null> {
+  if (input.state === "in_progress") {
+    const open = await inProgressWorkout(db, userId);
+
+    if (open !== null && open.id !== workoutId) {
+      return null;
+    }
+  }
+
   const [updated] = await db
     .update(workouts)
     .set({
       state: input.state,
       completedAt: input.state === "completed" ? new Date() : null,
-      perceivedExertion: input.perceivedExertion ?? null,
-      notes: input.notes ?? null,
+      ...(input.perceivedExertion !== undefined && { perceivedExertion: input.perceivedExertion }),
+      ...(input.notes !== undefined && { notes: input.notes }),
     })
     .where(eq(workouts.id, workoutId))
     .returning();

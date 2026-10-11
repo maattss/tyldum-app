@@ -1,11 +1,4 @@
-import {
-  BookOpen,
-  CalendarCheck,
-  ClipboardList,
-  Dumbbell,
-  MessageCircle,
-  ScrollText,
-} from "lucide-react";
+import { CalendarCheck, ClipboardList, Dumbbell, MessageCircle, ScrollText } from "lucide-react";
 import { lazy } from "react";
 import type { AppModule } from "../types";
 
@@ -24,7 +17,6 @@ export const trainingModule: AppModule = {
     { path: "/log", label: { en: "Log", no: "Logg" }, icon: ScrollText },
     { path: "/program", label: { en: "Program", no: "Program" }, icon: ClipboardList },
     { path: "/coach", label: { en: "Coach", no: "Coach" }, icon: MessageCircle },
-    { path: "/exercises", label: { en: "Exercises", no: "Øvelser" }, icon: BookOpen },
   ],
   routes: [
     {
@@ -46,7 +38,8 @@ export const trainingModule: AppModule = {
       lazy: async () => ({ Component: (await import("./pages/coach")).CoachPage }),
     },
     {
-      path: "exercises",
+      // Under the program, so the Program tab stays current: four tabs fit a phone.
+      path: "program/exercises",
       lazy: async () => ({ Component: (await import("./pages/exercises")).ExercisesPage }),
     },
     {

@@ -105,7 +105,39 @@ export async function generateStructured<Schema extends z.ZodType>(
     throw new Error("The model did not answer with the respond tool");
   }
 
-  return schema.parse(call.input) as z.infer<Schema>;
+  return schema.parse(unstringify(call.input)) as z.infer<Schema>;
+}
+
+/**
+ * The tool input with any top-level field the model sent as JSON in a string ("null",
+ * "{...}") parsed, and a null one dropped, as an optional field would have been. Claude
+ * Haiku 5.5 sends the coach's optional proposal as a string, often "null", which the
+ * schema would otherwise reject, losing the whole reply.
+ */
+export function unstringify(input: unknown): unknown {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return input;
+  }
+
+  const fields: [string, unknown][] = [];
+
+  for (const [key, value] of Object.entries(input)) {
+    let parsed = value;
+
+    if (typeof value === "string" && /^\s*(\{|\[|null\s*$)/.test(value)) {
+      try {
+        parsed = JSON.parse(value);
+      } catch {
+        // Text that merely starts like JSON, such as a reply beginning with "[": keep it.
+      }
+    }
+
+    if (parsed !== null) {
+      fields.push([key, parsed]);
+    }
+  }
+
+  return Object.fromEntries(fields);
 }
 
 /** The model sometimes writes Markdown anyway; replies are shown as plain text. */

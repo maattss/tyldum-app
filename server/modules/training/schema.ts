@@ -112,6 +112,8 @@ export const phases = pgTable(
     startsOn: date("starts_on", { mode: "string" }).notNull(),
     /** What the phase is for, shown with it. */
     focus: text("focus"),
+    /** A lighter stretch: weights eased off the phase before, and never raised. */
+    deload: boolean("deload").notNull().default(false),
   },
   (table) => [unique("training_phases_program_position").on(table.programId, table.position)],
 );
@@ -186,6 +188,10 @@ export const workouts = pgTable(
   },
   (table) => [
     index("training_workouts_user_id").on(table.userId, table.performedOn),
+    // At most one workout in progress: a double tap on a slow start makes one, not two.
+    uniqueIndex("training_workouts_one_in_progress")
+      .on(table.userId)
+      .where(sql`${table.state} = 'in_progress'`),
     check(
       "training_workouts_perceived_exertion",
       sql`${table.perceivedExertion} is null or ${table.perceivedExertion} between 1 and 10`,

@@ -180,6 +180,9 @@ const volume: PhaseDefinition = {
   ],
 };
 
+/** The heavy squat starts where the phase before ended, as the logger suggests. */
+const START_FROM_LAST_PHASE = "Start på vekten fra siste økt i forrige fase.";
+
 const heavy1: PhaseDefinition = {
   name: "Tung styrke 1",
   startsOn: "2026-12-01",
@@ -195,7 +198,7 @@ const heavy1: PhaseDefinition = {
           sets: 4,
           reps: "5",
           restSeconds: 210,
-          notes: "Start på vekten du tok 3 × 6 med i oktober.",
+          notes: START_FROM_LAST_PHASE,
         },
         {
           exercise: "Bulgarian Split Squat",
@@ -268,6 +271,7 @@ const heavy1: PhaseDefinition = {
 const christmas: PhaseDefinition = {
   name: "Lett uke (jul)",
   startsOn: "2026-12-21",
+  deload: true,
   focus:
     "Nedlasting: omtrent 85 % av vektene fra siste tunge økt, færre sett, RPE 6. Ingen rekorder.",
   sessions: heavy1.sessions.map((session) =>
@@ -278,7 +282,13 @@ const christmas: PhaseDefinition = {
           exercises: session.exercises.map((exercise) => ({
             ...exercise,
             sets: exercise.sets ? Math.max(1, Math.round(exercise.sets * 0.6)) : undefined,
-            notes: [exercise.notes, "Lett: ca. 85 % av sist."].filter(Boolean).join(" "),
+            // The light week eases off instead, so it leaves out where heavy starts.
+            notes: [
+              exercise.notes === START_FROM_LAST_PHASE ? undefined : exercise.notes,
+              "Lett: ca. 85 % av sist.",
+            ]
+              .filter(Boolean)
+              .join(" "),
           })),
         },
   ),

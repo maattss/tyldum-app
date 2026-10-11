@@ -1,7 +1,10 @@
 /**
  * The progression rule: keep the weight until every set reaches the top of the rep target,
- * then add the exercise's increment (2.5 kg unless it says otherwise). A deload or a
- * stall is a decision made by hand, not by this rule.
+ * then add the exercise's increment (2.5 kg unless it says otherwise).
+ *
+ * A new phase starts from its own target weight; without one, from the last working weight
+ * in an earlier phase, so a heavy block picks up where the one before it ended. A deload
+ * phase takes about 85 % of that and never adds weight.
  */
 
 /** The reps every set must reach: "6" is 6, "6-8" is 8. Null for "AMRAP" or no target. */
@@ -22,23 +25,60 @@ export type SetLog = { reps: number | null; weightKg: number | null };
 
 export type Suggestion = {
   weightKg: number | null;
-  /** start: the program's weight; repeat: not all reps yet; increase: all reps made. */
-  reason: "start" | "repeat" | "increase";
+  /**
+   * start: the program's weight; repeat: not all reps yet; increase: all reps made;
+   * carried: the last weight from an earlier phase; deload: eased off from that.
+   */
+  reason: "start" | "repeat" | "increase" | "carried" | "deload";
 };
 
+/** How much of the last working weight a deload phase uses. */
+export const DELOAD_SHARE = 0.85;
+
+/** Sets with both reps and weight: the others say nothing about whether the reps were made. */
+function weighed(sets: SetLog[]) {
+  return sets.filter((set) => set.weightKg !== null && set.reps !== null);
+}
+
+/** The heaviest weight used: lighter sets were warm-ups or back-offs. */
+function workingWeight(sets: SetLog[]): number {
+  return Math.max(...sets.map((set) => set.weightKg!));
+}
+
 /**
- * Today's weight for an exercise, from the sets logged for it last time. Sets without
- * both reps and weight say nothing about whether the reps were made, so they are left out.
+ * Today's weight for an exercise, from the sets logged for it last time in this phase
+ * (`last`) and, for a phase's first time, the last time in an earlier phase (`earlier`).
  */
-export function suggestWeight(target: Target, last: SetLog[]): Suggestion {
-  const weighted = last.filter((set) => set.weightKg !== null && set.reps !== null);
+export function suggestWeight(
+  target: Target,
+  last: SetLog[],
+  { earlier = [], deload = false }: { earlier?: SetLog[]; deload?: boolean } = {},
+): Suggestion {
+  const weighted = weighed(last);
 
   if (weighted.length === 0) {
+    const before = weighed(earlier);
+
+    if (deload && before.length > 0) {
+      const eased = (workingWeight(before) * DELOAD_SHARE) / target.incrementKg;
+
+      return { weightKg: Math.round(eased) * target.incrementKg, reason: "deload" };
+    }
+
+    if (target.targetWeightKg === null && before.length > 0) {
+      return { weightKg: workingWeight(before), reason: "carried" };
+    }
+
     return { weightKg: target.targetWeightKg, reason: "start" };
   }
 
-  // The working weight is the heaviest used; lighter sets were warm-ups or back-offs.
-  const working = Math.max(...weighted.map((set) => set.weightKg!));
+  const working = workingWeight(weighted);
+
+  // A deload holds its weight, whatever the reps.
+  if (deload) {
+    return { weightKg: working, reason: "repeat" };
+  }
+
   const top = topReps(target.targetReps);
   const neededSets = target.targetSets ?? weighted.length;
   const madeSets = weighted.filter(

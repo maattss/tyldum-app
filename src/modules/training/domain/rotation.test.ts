@@ -121,4 +121,66 @@ describe("progression", () => {
 
     expect(suggestWeight(press, last)).toEqual({ weightKg: 25, reason: "increase" });
   });
+
+  describe("a new phase", () => {
+    const heavySquat = { targetSets: 4, targetReps: "5", targetWeightKg: null, incrementKg: 2.5 };
+    const volume = [8, 8, 8, 8].map((reps) => ({ reps, weightKg: 82.5 }));
+
+    test("without a target weight, carries the last working weight from an earlier phase", () => {
+      expect(suggestWeight(heavySquat, [], { earlier: volume })).toEqual({
+        weightKg: 82.5,
+        reason: "carried",
+      });
+    });
+
+    test("its own target weight comes before an earlier phase's", () => {
+      expect(suggestWeight(squat, [], { earlier: volume })).toEqual({
+        weightKg: 80,
+        reason: "start",
+      });
+    });
+
+    test("once done in the phase, the phase's own sets decide", () => {
+      const first = [5, 5, 5, 5].map((reps) => ({ reps, weightKg: 82.5 }));
+
+      expect(suggestWeight(heavySquat, first, { earlier: volume })).toEqual({
+        weightKg: 85,
+        reason: "increase",
+      });
+    });
+
+    test("nothing to go on is no suggestion", () => {
+      expect(suggestWeight(heavySquat, [])).toEqual({ weightKg: null, reason: "start" });
+    });
+  });
+
+  describe("a deload phase", () => {
+    const bench = { targetSets: 2, targetReps: "5", targetWeightKg: null, incrementKg: 2.5 };
+    const heavy = [5, 5, 5].map((reps) => ({ reps, weightKg: 80 }));
+
+    test("starts at about 85 % of the last heavy weight, rounded to the increment", () => {
+      // 85 % of 80 is 68, and the nearest 2.5 kg step is 67.5.
+      expect(suggestWeight(bench, [], { earlier: heavy, deload: true })).toEqual({
+        weightKg: 67.5,
+        reason: "deload",
+      });
+    });
+
+    test("rounds to small increments too", () => {
+      const raise = { ...bench, incrementKg: 1 };
+      const last = [{ reps: 12, weightKg: 9 }];
+
+      // 85 % of 9 is 7.65, so 8 kg.
+      expect(suggestWeight(raise, [], { earlier: last, deload: true }).weightKg).toBe(8);
+    });
+
+    test("never adds weight, even when every rep was made", () => {
+      const done = [5, 5].map((reps) => ({ reps, weightKg: 67.5 }));
+
+      expect(suggestWeight(bench, done, { earlier: heavy, deload: true })).toEqual({
+        weightKg: 67.5,
+        reason: "repeat",
+      });
+    });
+  });
 });

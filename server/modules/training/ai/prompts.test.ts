@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { SYSTEM_PROMPT, buildSystemPrompt, languageInstruction } from "./prompts.js";
+import { SYSTEM_PROMPT, buildSystemPrompt, languageInstruction, unstringify } from "./prompts.js";
 
 const TASK = "TASK RULES\n\nDo the task.";
 
@@ -56,5 +56,25 @@ describe("buildSystemPrompt", () => {
 
   it("differs by locale so the cache key does too", () => {
     expect(buildSystemPrompt(TASK, "en")).not.toBe(buildSystemPrompt(TASK, "no"));
+  });
+});
+
+describe("unstringify", () => {
+  it("parses a field sent as JSON in a string, and drops one that is null", () => {
+    expect(
+      unstringify({
+        reply: "Ok.",
+        proposal: '{"summary":"x","sessionLabel":"B","exercises":[]}',
+        other: "null",
+        none: null,
+      }),
+    ).toEqual({ reply: "Ok.", proposal: { summary: "x", sessionLabel: "B", exercises: [] } });
+  });
+
+  it("leaves text alone, even text that starts like JSON", () => {
+    expect(unstringify({ reply: "[Merk] Hold vekten." })).toEqual({
+      reply: "[Merk] Hold vekten.",
+    });
+    expect(unstringify({ reply: "nullpunkt" })).toEqual({ reply: "nullpunkt" });
   });
 });

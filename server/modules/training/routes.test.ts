@@ -282,6 +282,94 @@ describe("weight suggestions", () => {
 
     expect(byName(u1, "Back Squat").suggestion).toEqual({ weightKg: 70, reason: "start" });
   });
+
+  test("through the winter: heavy carries on from volume, Christmas eases off, heavy 2 picks up heavy 1", async () => {
+    const user = newUser();
+    await loadProgram(db, user, winter2026);
+
+    /** Do the phase's U1 on a day, with every squat set at one weight and rep count. */
+    async function squats(on: string, weightKg: number, reps: number) {
+      const { phase } = await today(user, on);
+      const session = phase.sessions.find((s: any) => s.label === "U1");
+      const { workout } = await read(
+        call(user, "POST", "/workouts", { sessionId: session.id, performedOn: on }),
+      );
+      const detail = (await read(call(user, "GET", `/workouts/${workout.id}`))).workout;
+      const squat = byName(detail, "Back Squat");
+
+      for (let set = 0; set < (squat.target.targetSets ?? 1); set++) {
+        await call(user, "POST", `/workouts/${workout.id}/sets`, {
+          exerciseId: squat.exercise.id,
+          reps,
+          weightKg,
+        });
+      }
+
+      await call(user, "POST", `/workouts/${workout.id}/finish`, {});
+
+      return squat.suggestion;
+    }
+
+    await squats("2026-11-25", 80, 8);
+    // Tung styrke 1 names no weight: the last volume weight, not nothing.
+    expect(await squats("2026-12-02", 85, 5)).toEqual({ weightKg: 80, reason: "carried" });
+    // The light week: 85 % of 85 kg is 72.25, so 72.5.
+    expect(await squats("2026-12-22", 72.5, 5)).toEqual({ weightKg: 72.5, reason: "deload" });
+    // Tung styrke 2 starts from Tung styrke 1's last weight, skipping the light week.
+    expect(await squats("2026-12-29", 85, 5)).toEqual({ weightKg: 85, reason: "carried" });
+  });
+});
+
+describe("finishing and opening again", () => {
+  test("opening a workout again keeps its effort and notes", async () => {
+    const user = await withSeason();
+    const a = await startNext(user, "2026-10-12");
+
+    await call(user, "POST", `/workouts/${a.id}/finish`, {
+      perceivedExertion: 8,
+      notes: "Tung dag",
+    });
+    await call(user, "POST", `/workouts/${a.id}/finish`, { state: "in_progress" });
+    const reopened = (await read(call(user, "GET", `/workouts/${a.id}`))).workout;
+
+    expect([reopened.state, reopened.perceivedExertion, reopened.notes]).toEqual([
+      "in_progress",
+      8,
+      "Tung dag",
+    ]);
+
+    await call(user, "POST", `/workouts/${a.id}/finish`, {});
+    const done = (await read(call(user, "GET", `/workouts/${a.id}`))).workout;
+
+    expect([done.state, done.perceivedExertion, done.notes]).toEqual(["completed", 8, "Tung dag"]);
+  });
+
+  test("only one workout is in progress at a time", async () => {
+    const user = await withSeason();
+    const { nextSessionId } = await today(user, "2026-10-12");
+    const start = () =>
+      read(
+        call(user, "POST", "/workouts", { sessionId: nextSessionId, performedOn: "2026-10-12" }),
+      );
+    // Two taps at once start one workout.
+    const [first, second] = await Promise.all([start(), start()]);
+
+    expect(second.workout.id).toBe(first.workout.id);
+
+    await call(user, "POST", `/workouts/${first.workout.id}/finish`, {});
+    const b = await startNext(user, "2026-10-14");
+    const reopen = await call(user, "POST", `/workouts/${first.workout.id}/finish`, {
+      state: "in_progress",
+    });
+
+    // B is open, so A cannot be opened again until B is finished.
+    expect(reopen.status).toBe(409);
+    await call(user, "POST", `/workouts/${b.id}/finish`, {});
+    expect(
+      (await call(user, "POST", `/workouts/${first.workout.id}/finish`, { state: "in_progress" }))
+        .status,
+    ).toBe(200);
+  });
 });
 
 describe("logging", () => {
@@ -440,6 +528,81 @@ describe("coach", () => {
     replies.push(new Error("provider down"));
 
     expect((await call(user, "POST", "/coach", { message: "Hei", locale: "no" })).status).toBe(502);
+  });
+
+  test("an accepted proposal keeps what it leaves out of the exercises that stay", async () => {
+    const user = await withSeason();
+
+    replies.push({
+      reply: "Jeg tar bort skulderpresset.",
+      proposal: {
+        summary: "Uten skulderpress",
+        sessionLabel: "B",
+        exercises: [
+          { exerciseName: "Bench Press", sets: 3, reps: "6-8", weightKg: 65 },
+          { exerciseName: "Bulgarian Split Squat" },
+          { exerciseName: "Face Pulls" },
+          { exerciseName: "Tricep Pushdowns" },
+        ],
+      },
+    });
+
+    const answer = await read(
+      call(user, "POST", "/coach?on=2026-10-10", { message: "Skulderen verker", locale: "no" }),
+    );
+
+    // The model sees the library, increments and supersets, so it can name and keep them.
+    expect(prompts[0]).toContain("EXERCISE LIBRARY:");
+    expect(prompts[0]).toContain("Face Pulls");
+    expect(prompts[0]).toContain("+1.25 kg steps");
+    expect(prompts[0]).toContain("superset S");
+
+    await call(user, "PUT", "/coach/proposal", {
+      sessionId: answer.proposal.sessionId,
+      exercises: answer.proposal.exercises,
+    });
+
+    const { phase } = await today(user, "2026-10-10");
+    const b = phase.sessions.find((s: any) => s.label === "B");
+    const byExercise = (name: string) => b.exercises.find((e: any) => e.exercise.name === name);
+
+    expect(b.exercises).toHaveLength(4);
+    expect(byExercise("Face Pulls")).toMatchObject({ incrementKg: 1.25, targetWeightKg: 28 });
+    expect(byExercise("Tricep Pushdowns")).toMatchObject({ superset: "S", restSeconds: 60 });
+    expect(byExercise("Bench Press")).toMatchObject({ restSeconds: 180 });
+  });
+
+  test("a proposal naming an exercise outside the library is left out, and the reply says so", async () => {
+    const user = await withSeason();
+    const { exercises } = await read(call(user, "GET", "/exercises"));
+
+    replies.push({
+      reply: "Bytt til skrå benkpress.",
+      proposal: {
+        summary: "Skrå benk",
+        sessionLabel: "B",
+        exercises: [{ exerciseName: "Incline Smith Press", sets: 3, reps: "8" }],
+      },
+    });
+
+    const answer = await read(
+      call(user, "POST", "/coach?on=2026-10-10", { message: "Noe annet enn benk?", locale: "no" }),
+    );
+
+    expect(answer.proposal).toBeNull();
+    expect(answer.messages.at(-1).content).toContain(
+      "Incline Smith Press finnes ikke i øvelsesbiblioteket",
+    );
+
+    const { phase } = await today(user, "2026-10-10");
+    const accept = await call(user, "PUT", "/coach/proposal", {
+      sessionId: phase.sessions[0].id,
+      exercises: [{ exerciseName: "Incline Smith Press" }],
+    });
+
+    expect(accept.status).toBe(422);
+    // Nothing new was added to the library on the way.
+    expect((await read(call(user, "GET", "/exercises"))).exercises).toHaveLength(exercises.length);
   });
 
   test("needs a program, and rewrites only the user's own sessions", async () => {

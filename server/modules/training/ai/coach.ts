@@ -33,7 +33,9 @@ const COACH_PROMPT = `You are the user's training coach, discussing the program 
 
 The program is a rotation of sessions (A, B, and optional ones like C), not fixed
 weekdays: the next session is whichever comes next, whatever the day. Weights follow a
-rule: keep the weight until every set makes every rep, then add 2.5 kg.
+rule: keep the weight until every set makes every rep, then add the exercise's
+increment (2.5 kg unless the session lists another). A deload phase eases the weights
+off and never adds.
 
 Answer their message in "reply".
 
@@ -44,7 +46,10 @@ only asking a question.
 When you do propose:
 - "sessionLabel" must be a session of the current phase.
 - "exercises" is the COMPLETE session as it should look afterwards, in order, not a diff.
-  Include the exercises that stay the same, unchanged.
+  Include the exercises that stay the same, unchanged. For those, the name is enough:
+  what you leave out (increment, superset, rest, notes) is kept as it is.
+- Every exerciseName must be one from EXERCISE LIBRARY, written exactly as there. If
+  nothing there fits, say so in "reply" and do not propose.
 - At most ${MAX_EXERCISES_PER_SESSION} exercises.
 - Weights are kilograms; for pull-ups and chin-ups the weight is what is added to the body.
 - Reduce volume before intensity: cut sets and exercises before cutting weight.
@@ -54,6 +59,8 @@ export type CoachContext = {
   programSummary: string;
   sessions: string;
   recentHistory: string;
+  /** Every exercise name the user can be given, built-in and their own. */
+  library: string[];
   conversation: { role: ChatRole; content: string }[];
 };
 
@@ -67,6 +74,9 @@ export function buildCoachPrompt(message: string, context: CoachContext): string
     "",
     "RECENT TRAINING:",
     context.recentHistory,
+    "",
+    "EXERCISE LIBRARY:",
+    context.library.join(", "),
   ];
 
   if (context.conversation.length > 0) {

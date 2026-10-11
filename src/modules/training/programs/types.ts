@@ -23,6 +23,8 @@ export type PhaseDefinition = {
   name: string;
   startsOn: IsoDate;
   focus?: string;
+  /** A lighter stretch: weights eased off the phase before, and never raised. */
+  deload?: boolean;
   sessions: SessionDefinition[];
 };
 

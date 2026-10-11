@@ -14,6 +14,10 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:5299";
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: false,
+  // One at a time: the tests sign in through the real form, and sign-in is rate-limited.
+  workers: 1,
+  // vercel dev compiles each route and function on first use, which can take a while.
+  timeout: 60_000,
   retries: 0,
   reporter: "list",
   use: { baseURL, trace: "retain-on-failure" },

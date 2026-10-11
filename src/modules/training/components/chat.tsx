@@ -68,11 +68,12 @@ export function ChatComposer({
   placeholder: string;
   sendLabel: string;
   disabled: boolean;
-  onSend: (message: string) => void;
+  /** False when the message did not get through: it goes back in the box to try again. */
+  onSend: (message: string) => Promise<boolean>;
 }) {
   const [text, setText] = useState("");
 
-  function submit(event?: FormEvent) {
+  async function submit(event?: FormEvent) {
     event?.preventDefault();
     const message = text.trim();
 
@@ -80,12 +81,19 @@ export function ChatComposer({
       return;
     }
 
-    onSend(message);
     setText("");
+
+    if (!(await onSend(message))) {
+      // Unless something new has been typed in the meantime.
+      setText((current) => current || message);
+    }
   }
 
   return (
-    <form onSubmit={submit} className="bg-background flex items-end gap-2 rounded-2xl border p-2">
+    <form
+      onSubmit={(event) => void submit(event)}
+      className="bg-background flex items-end gap-2 rounded-2xl border p-2"
+    >
       <textarea
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -96,7 +104,7 @@ export function ChatComposer({
             window.matchMedia("(pointer: fine)").matches
           ) {
             event.preventDefault();
-            submit();
+            void submit();
           }
         }}
         placeholder={placeholder}
