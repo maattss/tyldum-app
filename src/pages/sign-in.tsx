@@ -1,5 +1,5 @@
 import { KeyRound, Lock } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,13 @@ import { Label } from "@/components/ui/label";
 import { authClient, useSession } from "@/lib/auth-client";
 import { useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
+import {
+  type Challenge,
+  FRESH_FOR_MS,
+  fetchChallenge,
+  isFresh,
+  signInWithChallenge,
+} from "@/lib/passkey";
 import { safeRedirect } from "@/lib/redirect";
 import { cn } from "@/lib/utils";
 
@@ -59,24 +66,53 @@ export function SignInPage() {
   // On a phone the password form waits behind a link; the passkey is the way in.
   const [showPassword, setShowPassword] = useState(false);
 
-  // Offer saved passkeys in the email field's autofill, where the browser supports it.
-  useEffect(() => {
-    let cancelled = false;
+  // A passkey challenge fetched ahead, so the button goes straight to the dialog.
+  const challenge = useRef<Challenge | null>(null);
+  const refreshChallenge = useRef<() => void>(() => {});
 
-    void (async () => {
-      if (!(await window.PublicKeyCredential?.isConditionalMediationAvailable?.())) {
+  useEffect(() => {
+    let active = true;
+    const autoFill =
+      window.PublicKeyCredential?.isConditionalMediationAvailable?.() ?? Promise.resolve(false);
+
+    async function refresh() {
+      const next = await fetchChallenge();
+
+      if (!active || next === null) {
         return;
       }
 
-      const result = await authClient.signIn.passkey({ autoFill: true });
+      challenge.current = next;
 
-      if (!cancelled && !result?.error) {
-        void navigate(destination, { replace: true });
+      // Offer saved passkeys in the email field's autofill, where the browser supports it.
+      // The new challenge replaced the old one on the server, so autofill restarts with it.
+      if (
+        (await autoFill) &&
+        (await signInWithChallenge(next, { autoFill: true })) === "signed-in"
+      ) {
+        if (active) {
+          void navigate(destination, { replace: true });
+        }
       }
-    })();
+    }
+
+    function refreshIfStale() {
+      if (document.visibilityState === "visible" && !isFresh(challenge.current)) {
+        void refresh();
+      }
+    }
+
+    refreshChallenge.current = () => void refresh();
+    void refresh();
+    // Kept fresh while the page is open, and on coming back to it (a phone wakes a
+    // backgrounded app with the page as it was).
+    const timer = setInterval(refreshIfStale, FRESH_FOR_MS / 4);
+    document.addEventListener("visibilitychange", refreshIfStale);
 
     return () => {
-      cancelled = true;
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshIfStale);
     };
   }, [destination, navigate]);
 
@@ -108,10 +144,15 @@ export function SignInPage() {
 
   async function signInWithPasskey() {
     setError(null);
-    const result = await authClient.signIn.passkey();
+    // No waiting before the dialog when the challenge is ready: Safari opens it only
+    // shortly after the tap.
+    const ready = isFresh(challenge.current) ? challenge.current : await fetchChallenge();
+    const result = ready === null ? "failed" : await signInWithChallenge(ready);
 
-    if (result?.error) {
+    if (result !== "signed-in") {
       setError(t.passkeyFailed);
+      // The dialog took the autofill's place; start that again with a new challenge.
+      refreshChallenge.current();
       return;
     }
 
