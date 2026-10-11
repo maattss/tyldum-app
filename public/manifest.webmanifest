@@ -1,6 +1,6 @@
 {
-  "name": "Tyldum",
-  "short_name": "Tyldum",
+  "name": "tyldum.app",
+  "short_name": "tyldum.app",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -1,4 +1,4 @@
-# Tyldum
+# tyldum.app
 
 A personal all-in-one app, organised as modules:
 
@@ -15,7 +15,7 @@ For one person (Mats): no sign-up, in English and Norwegian, built to be used on
 
 ## Where it comes from
 
-Tyldum started as a clone of [maattss/saldo-web](https://github.com/maattss/saldo-web)
+tyldum.app started as a clone of [maattss/saldo-web](https://github.com/maattss/saldo-web)
 (Saldo, itself a TypeScript rewrite of the Laravel `budget-app`), with its history kept.
 Saldo's screens became the budget module; the stack is Saldo's.
 

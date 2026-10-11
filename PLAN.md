@@ -1,4 +1,4 @@
-# Tyldum plan
+# tyldum.app plan
 
 One personal app for budget, training and golf, built as modules on Saldo's stack. One
 commit per phase, reviewed between phases.
@@ -102,7 +102,7 @@ rm "$TMPDIR/prod.env"
 
 | Area      | Choice                                                                                                  |
 | --------- | ------------------------------------------------------------------------------------------------------- |
-| Base      | A clone of saldo-web with its history; Saldo keeps running untouched until Tyldum replaces it           |
+| Base      | A clone of saldo-web with its history; Saldo keeps running untouched until tyldum.app replaces it       |
 | Stack     | Saldo's: Vite+ SPA, React Router, TanStack Query, shadcn/ui, Hono in one Vercel Function, Drizzle       |
 | Database  | A new Neon database (`tyldum-os`, free, `fra1`), not Saldo's and not Supabase                           |
 | Auth      | Better Auth, password and passkeys, no sign-up                                                          |
@@ -197,8 +197,8 @@ rm "$TMPDIR/prod.env"
 - [x] Module registry; home page with a card per module; sidebar grouped by module; phone
       tab bar and module sub-navigation.
 - [x] Renamed to Tyldum OS: titles, sign-in, passkey name, icon. Later Tyldum Space, on
-      `tyldum.space`, then Tyldum on `tyldum.app` (2026-10-11); the
-      repo, Vercel project and folder keep the name `tyldum-os`.
+      `tyldum.space`, then tyldum.app (2026-10-11); the repo, Vercel project and folder
+      keep the name `tyldum-os`.
 - [x] English and Norwegian throughout, language and theme on the account page. Asset
       types, SSB regions and form errors are translated; data from outside (fuel names
       from Vegvesen, passkey device names) stays as it comes.

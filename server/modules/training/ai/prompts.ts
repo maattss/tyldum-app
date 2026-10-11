@@ -12,7 +12,7 @@ import type { Locale } from "../../../../src/lib/i18n/locale.js";
  */
 export const TRAINING_MODEL = "inclusionai/ling-3.1-flash-free";
 
-export const SYSTEM_PROMPT = `You are an expert strength and conditioning coach inside Tyldum, a personal app.
+export const SYSTEM_PROMPT = `You are an expert strength and conditioning coach inside tyldum.app, a personal app.
 
 OUTPUT FORMAT
 
