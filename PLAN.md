@@ -15,10 +15,9 @@ Mats alone: programs, profile and content are his, not a product for others.
 | 1b. Training as Mats's rotation   | Done (`4ab46aa`), programs loaded |
 | 2. Golf: library and fault finder | Done (`14acd1e`)                  |
 | Polish and review, first round    | Done (`1ba3031`)                  |
-| **Next: Mats's open questions**   | Waiting on Mats, see below        |
-| **Then: polish, second round**    | Planned, small                    |
-| **Then: UI redesign**             | Built (PR #11)                    |
-| **Then: 2b. Golf made Mats's**    | Planned                           |
+| UI redesign                       | Done (PR #11)                     |
+| **Now: 2b. Golf made Mats's**     | In progress                       |
+| **Then: polish, second round**    | After a real gym session          |
 | 3. Golf: swing video tools        | Planned                           |
 | 4. Golf: pose analysis            | Planned                           |
 | 5. Golf: AI swing coach           | Planned                           |
@@ -43,9 +42,10 @@ logged yet, so it can still be replaced).
       `openai/gpt-5.6-terra` (one line in `server/modules/training/ai/prompts.ts`). The
       free model answers but is slow (~70 s), long-winded and got a date wrong.
 - [ ] **Neon:** untick Development on the integration (Vercel → Storage → tyldum-os →
-      Projects), so `.env.local` stops holding the production password.
-- [x] **Supabase:** the train-smart project deleted (2026-10-11). Retire the saldo-web and
-      train-smart deployments when ready.
+      Projects), so `.env.local` stops holding the production password. Local development
+      already uses `DEVELOPMENT_DATABASE_URL`, so nothing else changes.
+- [x] **Supabase and the old apps:** the train-smart project deleted, and the saldo-web and
+      train-smart deployments retired (2026-10-11).
 - [x] **Golf bag details** (2026-10-11): see the bag in 2b.
 - [ ] **New passkey on tyldum.app:** a passkey belongs to one domain, so the
       one made on tyldum.space stops working with the move. Sign in with the password
@@ -56,26 +56,18 @@ logged yet, so it can still be replaced).
 - [ ] **Holding a weight during a deload:** the rule suggests +2.5 kg after bench 65 × 8 × 3
       even mid-deload. Decide: a "hold until" on a session exercise, or keep overriding by
       hand at the gym.
-- [ ] **Home page:** the training card could show the next session (e.g. "Neste: A, Bein +
-      trekk") instead of the module's description.
 - [ ] **Training sub-navigation** has five tabs (Neste, Logg, Program, Coach, Øvelser) and
       scrolls on a phone; consider folding Øvelser into Program, or Logg into Neste.
 - [ ] Anything the real gym session turns up.
 
-The home page and sub-navigation items may be easier to settle in the redesign (3).
+The home page now shows the next session (done in the redesign).
 
-### 3. UI redesign
-
-The app works but looks like stock shadcn. Every screen is sketched, dark and light, on a
-design canvas (https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd). See the
-redesign section under Phases.
-
-### 4. 2b. Golf made Mats's (one PR)
+### 3. 2b. Golf made Mats's (one PR, in progress)
 
 See the 2b section under Phases: profile and focus points, content for his own diagnosis
 (grip, posture, arm-driven swing), his four practice templates, and the bag page.
 
-### 5. Then the golf phases 3-6 as planned
+### 4. Then the golf phases 3-6 as planned
 
 Swing video tools, pose analysis, the AI swing coach, practice and rounds.
 
@@ -93,6 +85,11 @@ rm "$TMPDIR/prod.env"
 ## Done
 
 **2026-10-11**
+
+- Renamed to tyldum-app: GitHub repo, Vercel project and folder (PR #12);
+  `tyldum-app.vercel.app` added to the project and redirected to tyldum.app.
+- Mats's account email changed to `ma.tyldum@gmail.com`.
+- UI redesign built and merged (PR #11).
 
 - `training-rotation` merged (`4ab46aa`), migrations 0006-0008 applied in production.
 - Both programs loaded into production: Sesong 2026 (8 workouts, 68 sets of history) and
@@ -192,7 +189,7 @@ rm "$TMPDIR/prod.env"
       (2026-10-10). It was copied from `main`, so it holds a copy of the real data. The e2e
       test account `e2e@tyldum-os.test` (password in the gitignored `.env.e2e`) lives
       only there now, with both programs loaded; it was deleted from production.
-- [ ] **Retire the old apps** and the Supabase project: see Next steps, 1.
+- [x] **Retire the old apps** and the Supabase project (2026-10-11).
 - [x] **Clerk-era claim code** removed; `create-user.ts` only creates the account now.
 - [ ] **Norwegian copy review** (Mats): skim the translated budget screens, especially
       SSB's housing-type names ("Småhus", "Blokkleilighet").
@@ -285,7 +282,7 @@ that must survive missed days, so the module was rebuilt around a rotation:
 - [x] Twelve exercises added to the library (seated row, dumbbell shoulder press, chins,
       woodchop, open book, med ball throw…), all with Norwegian names.
 
-### UI redesign
+### UI redesign — done, live
 
 Direction chosen 2026-10-11 on the sketch canvas
 (https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd), which now holds only the chosen
