@@ -111,7 +111,71 @@ are S (an hour or less), M (a few hours).
 - [x] **Leftovers from Saldo:** comments and test hosts, the Clerk-era comment on user
       ids, `.trim()` in `loadProgram`.
 
-### 3. Golf: swing video tools
+### 3. Budget: prices, a real budget and the rental
+
+October 2026 is in production (2026-10-11): the two homes at the bank's estimates, three
+stock and fund accounts, two mortgages and the student loan, plus the car. October's cash
+flow waits for the month's end. Mats enters asset values by hand each month from
+screenshots of the bank apps. The aim:
+type only what changes (a trade, a new loan term), and see each month what is left over,
+for the household and for the rental flat on its own. Amounts are data in the app, never
+in the repo.
+
+**Prices for stocks and funds (M-L):**
+
+- [ ] **Holdings under an asset:** `asset_holdings` (asset, instrument, units, cost
+      basis); an instrument has a name, ISIN or ticker, exchange and currency. One asset
+      per account (the fund ASK, the stock ASK, the stock account), as today.
+- [ ] **A `market` estimator:** the account's value for a month is units × closing price
+      on the month's last trading day × the currency rate that day, the same way the house
+      index fills months between recorded values. A value typed by hand still wins.
+- [ ] **Prices by cron:** a daily job after Oslo Børs closes stores closing prices in an
+      `instrument_prices` table, so pages never wait on a provider. Currency from Norges
+      Bank's open API (official, free, no key).
+- [ ] **Provider behind an interface**, one adapter per source, so a dead one can be
+      swapped: Oslo Børs and US shares from one quote API (Yahoo's unofficial chart
+      endpoint, or a keyed free tier such as Twelve Data or Finnhub); Norwegian funds' NAV
+      by ISIN (Yahoo carries many under Morningstar ids; otherwise the fund manager's own
+      data). Check each of Mats's eight instruments has a source before choosing.
+- [ ] **Editing holdings:** buy, sell or change units on the asset page; a trade is the
+      only thing typed. Show return per holding (value − cost basis) like the bank does.
+- [ ] Gotcha to plan for: a price can be missing (holiday, provider down), so a month
+      falls back to the last known price and says how old it is.
+
+**Budget from recurring items (M-L):**
+
+- [ ] **Recurring items:** `budget_items` with name, kind (income, cost, saving), amount,
+      cadence (monthly, every 3 months, yearly) and the month it starts, an optional end,
+      and a category (housing, food, transport, insurance, subscriptions, loans). An item
+      every 3 months counts a third per month in the averages, and in full in the month it
+      falls due.
+- [ ] **Income:** net pay from the payslip (gross, tax, benefits in kind and deductions
+      kept so a raise or a new tax rate is one change), plus rent.
+- [ ] **Loans split into interest and principal:** a loan's term has interest, principal
+      and fees; interest and fees are costs, principal is saving (it lowers debt). Store
+      each loan's rate and term amount (mortgages, student loan) and estimate the split
+      from the remaining balance, so the liability's monthly value can also be estimated
+      instead of typed.
+- [ ] **The month view:** budgeted income − fixed costs − food = what is left for own
+      spending and saving; then actual (from `monthly_finances`) against budget. A forecast
+      for the next months, with quarterly bills in the months they fall.
+- [ ] Later, maybe: import of the bank's due-payments list or transactions (CSV or open
+      banking) to suggest items; not before the manual model works.
+
+**The rental flat (M):**
+
+- [ ] **A rental unit** linking the property, its mortgage and its own items: rent in,
+      common costs, municipal fees, insurance share, maintenance, the loan's interest, fees
+      and principal.
+- [ ] **Monthly result:** rent − costs − interest − fees = result before tax; tax at 22 %
+      on that (a rented-out second home is taxable); cash left after tax and principal;
+      principal shown as equity built, not as a cost. Equity (estimated value − loan) and
+      return on equity per year.
+- [ ] **Months without a tenant** and one-off costs (repairs) recorded as they happen, so
+      the year's figures are real; a yearly summary to help with the tax return
+      (rental income and deductible costs).
+
+### 4. Golf: swing video tools
 
 - [ ] Record with the phone camera (`<input type="file" accept="video/*" capture>`) or
       upload. Videos stay on the device (IndexedDB); nothing large goes to the server.
@@ -119,7 +183,7 @@ are S (an hour or less), M (a few hours).
 - [ ] Drawing on the video: lines, angles, a circle, a head-position box, a plane line.
 - [ ] Side by side: two swings synced by a chosen frame (e.g. address or impact).
 
-### 4. Golf: pose analysis
+### 5. Golf: pose analysis
 
 - [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
 - [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
@@ -130,13 +194,13 @@ are S (an hour or less), M (a few hours).
 - [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
       keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
 
-### 5. Golf: AI swing coach
+### 6. Golf: AI swing coach
 
 - [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
       and recommended drills from the library, saved with the analysis.
 - [ ] The training coach can see golf data (e.g. rotation and mobility work).
 
-### 6. Golf: practice and rounds
+### 7. Golf: practice and rounds
 
 - [ ] Log a practice session from the Practice page's templates, with a timer.
 - [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
