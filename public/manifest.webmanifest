@@ -1,6 +1,6 @@
 {
-  "name": "Tyldum Personal",
-  "short_name": "Personal",
+  "name": "Tyldum",
+  "short_name": "Tyldum",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

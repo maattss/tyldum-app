@@ -1,11 +1,11 @@
-# Tyldum Personal plan
+# Tyldum plan
 
 One personal app for budget, training and golf, built as modules on Saldo's stack. One
 commit per phase, reviewed between phases.
 
 ## Status — 2026-10-11
 
-**Live:** https://personal.tyldum.app (Mats signs in as `tyldum@live.no`). The app is for
+**Live:** https://tyldum.app (Mats signs in as `tyldum@live.no`). The app is for
 Mats alone: programs, profile and content are his, not a product for others.
 
 | Step                              | State                             |
@@ -46,7 +46,7 @@ logged yet, so it can still be replaced).
 - [x] **Supabase:** the train-smart project deleted (2026-10-11). Retire the saldo-web and
       train-smart deployments when ready.
 - [x] **Golf bag details** (2026-10-11): see the bag in 2b.
-- [ ] **New passkey on personal.tyldum.app:** a passkey belongs to one domain, so the
+- [ ] **New passkey on tyldum.app:** a passkey belongs to one domain, so the
       one made on tyldum.space stops working with the move. Sign in with the password
       once and add a new passkey on the account page.
 
@@ -102,7 +102,7 @@ rm "$TMPDIR/prod.env"
 
 | Area      | Choice                                                                                                  |
 | --------- | ------------------------------------------------------------------------------------------------------- |
-| Base      | A clone of saldo-web with its history; Saldo keeps running untouched until Tyldum Personal replaces it  |
+| Base      | A clone of saldo-web with its history; Saldo keeps running untouched until Tyldum replaces it           |
 | Stack     | Saldo's: Vite+ SPA, React Router, TanStack Query, shadcn/ui, Hono in one Vercel Function, Drizzle       |
 | Database  | A new Neon database (`tyldum-os`, free, `fra1`), not Saldo's and not Supabase                           |
 | Auth      | Better Auth, password and passkeys, no sign-up                                                          |
@@ -116,11 +116,11 @@ rm "$TMPDIR/prod.env"
 ## Infrastructure
 
 - **Vercel project** `tyldum-os` in team `maattss-projects` (Hobby), functions in `fra1`,
-  connected to `maattss/tyldum-os`. Production address `https://personal.tyldum.app`
-  (`tyldum.app` bought through Vercel 2026-10-11, renews 2027-10-11). `tyldum.space`
-  (renews 2027-10-10), `www.tyldum.space` and `tyldum-os.vercel.app` redirect there
-  permanently, except `/api/cron/*`; the bare `tyldum.app` redirects there temporarily,
-  since it may get a page of its own. `work.tyldum.app` is kept for the work app.
+  connected to `maattss/tyldum-os`. Production address `https://tyldum.app` (bought
+  through Vercel 2026-10-11, renews 2027-10-11). `www.tyldum.app`, `personal.tyldum.app`,
+  `tyldum.space` (renews 2027-10-10), `www.tyldum.space` and `tyldum-os.vercel.app`
+  redirect there permanently, except `/api/cron/*`. `work.tyldum.app` is kept for a
+  future work app, as a separate project with its own database and sign-in.
 - **Neon** `tyldum-os`, free plan, `fra1`, created through the Vercel Marketplace and
   connected to Production, Preview and Development. Each preview deployment gets its own
   Neon branch (reconnected 2026-10-10 with Deployments Configuration → Preview on), and
@@ -133,7 +133,7 @@ rm "$TMPDIR/prod.env"
   to `main` and every pull request. Vercel deploys regardless, so merge only when it is
   green.
 - **Env:** `BETTER_AUTH_SECRET` (all environments, generated, never printed),
-  `BETTER_AUTH_URL=https://personal.tyldum.app` and `CRON_SECRET` (Production).
+  `BETTER_AUTH_URL=https://tyldum.app` and `CRON_SECRET` (Production).
   `VEGVESEN_API_KEY` in all environments.
 
 ## Gotchas found so far
@@ -197,7 +197,7 @@ rm "$TMPDIR/prod.env"
 - [x] Module registry; home page with a card per module; sidebar grouped by module; phone
       tab bar and module sub-navigation.
 - [x] Renamed to Tyldum OS: titles, sign-in, passkey name, icon. Later Tyldum Space, on
-      `tyldum.space`, then Tyldum Personal on `personal.tyldum.app` (2026-10-11); the
+      `tyldum.space`, then Tyldum on `tyldum.app` (2026-10-11); the
       repo, Vercel project and folder keep the name `tyldum-os`.
 - [x] English and Norwegian throughout, language and theme on the account page. Asset
       types, SSB regions and form errors are translated; data from outside (fuel names
