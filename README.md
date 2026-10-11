@@ -3,11 +3,15 @@
 A personal all-in-one app, organised as modules:
 
 - **Budget**: monthly income and spending, what you own and owe, and net worth over time.
-- **Training** (coming): an AI-generated program, workouts, check-ins and a coach, ported
-  from [maattss/train-smart](https://github.com/maattss/train-smart).
-- **Golf** (coming): drills, a fault finder, swing video analysis and an AI swing coach.
+- **Training**: Mats's own programs as a rotation of sessions (A, B, optional C), the next
+  session with today's weight from his progression rule, a set-by-set logger with a rest
+  timer, a weekly check-in and an AI coach. Started as a port of
+  [maattss/train-smart](https://github.com/maattss/train-smart).
+- **Golf**: a fault finder (slice, hook, fat, thin, shank, three-putts) with causes and
+  drills, a drill library and a golf profile. Swing video, pose analysis and an AI swing
+  coach are planned.
 
-Single user, no sign-up, in English and Norwegian, built to be used on a phone.
+For one person (Mats): no sign-up, in English and Norwegian, built to be used on a phone.
 
 ## Where it comes from
 
@@ -34,9 +38,13 @@ Requires Node 24+ and the [Vercel CLI](https://vercel.com/docs/cli), with access
 
 ```bash
 npm install
-vercel env pull .env.local --yes   # database URL and auth secret
+vercel env pull .env.local --yes   # database URLs, auth secret, AI Gateway token
 vercel dev --listen 5299           # SPA and API together on http://localhost:5299
 ```
+
+Local development uses its own Neon branch, `development`, through
+`DEVELOPMENT_DATABASE_URL` (set only in Vercel's Development environment), never the
+production database. Preview deployments each get a branch of their own.
 
 There is no sign-up. Create an account from the command line; it asks for the password
 without echoing it:
@@ -47,17 +55,18 @@ npm run user:create -- --email you@example.com --name "Your Name"
 
 ## Scripts
 
-| Command                        | What it does                                                     |
-| ------------------------------ | ---------------------------------------------------------------- |
-| `vercel dev --listen 5299`     | Run the app locally (Vite + the API function)                    |
-| `npm test`                     | Unit and integration tests (Vitest; API and auth against PGlite) |
-| `npm run check`                | Format, lint and type check (Vite+)                              |
-| `npm run build`                | Type check and build the SPA                                     |
-| `npm run e2e`                  | Playwright smoke test; the signed-in part needs `.env.e2e`       |
-| `npm run db:generate`          | Generate a migration after changing a schema file                |
-| `npm run db:migrate`           | Apply migrations to the database in `.env.local`                 |
-| `npm run db:seed -- --email …` | Fill an empty account with 18 months of demo budget data         |
-| `npm run user:create -- …`     | Create an account                                                |
+| Command                        | What it does                                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `vercel dev --listen 5299`     | Run the app locally (Vite + the API function)                                                  |
+| `npm test`                     | Unit and integration tests (Vitest; API and auth against PGlite)                               |
+| `npm run check`                | Format, lint and type check (Vite+)                                                            |
+| `npm run build`                | Type check and build the SPA                                                                   |
+| `npm run e2e`                  | Playwright smoke test; the signed-in part needs `.env.e2e`                                     |
+| `npm run db:generate`          | Generate a migration after changing a schema file                                              |
+| `npm run db:migrate`           | Apply migrations to the database in `.env.local`                                               |
+| `npm run db:seed -- --email …` | Fill an empty account with 18 months of demo budget data                                       |
+| `npm run user:create -- …`     | Create an account                                                                              |
+| `npm run training:load -- …`   | Load a program from `src/modules/training/programs` into an account (dry run unless `--apply`) |
 
 ## Project layout
 
@@ -68,11 +77,13 @@ server/modules/<module>/   a module's routes, Drizzle schema, repositories, inte
 server/db/                 Neon client, schema index, generated SQL migrations
 src/modules/<module>/      a module's definition (module.ts), pages, components, domain
                            logic, zod contract and TanStack Query hooks
+src/modules/training/programs/  Mats's training programs, as data
+src/modules/golf/content/  the drill library and the fault finder, as data
 src/modules/index.ts       the list of modules the shell is built from
 src/components/            the shell: layout, sidebar, phone tab bar, shadcn/ui
 src/lib/i18n/              locale, language switch, the shell's copy
 src/pages/                 home, account, sign-in
-scripts/                   migrations on deploy, account creation, demo data
+scripts/                   migrations on deploy, account creation, program loading, demo data
 e2e/                       Playwright smoke test
 ```
 

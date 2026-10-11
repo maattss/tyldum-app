@@ -16,7 +16,8 @@ export function currentPhase<P extends Phase>(phases: P[], today: IsoDate): P | 
   const sorted = [...phases].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
   const started = sorted.filter((phase) => phase.startsOn <= today);
 
-  return started.at(-1) ?? sorted[0];
+  // Indexing rather than .at(): Vercel type-checks the function against an older lib.
+  return started[started.length - 1] ?? sorted[0];
 }
 
 /**

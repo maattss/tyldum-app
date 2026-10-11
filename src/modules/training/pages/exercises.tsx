@@ -23,14 +23,14 @@ import { equipmentName, exerciseName, muscleGroupName } from "../domain/exercise
 
 const en = {
   title: "Exercises",
-  subtitle: "The library the coach builds programs from, and any you have added.",
+  subtitle: "The exercises your programs and the coach draw on, and any you have added.",
   search: "Search exercises",
   all: "All",
   none: "No exercises match.",
   yours: "Yours",
   add: "Add exercise",
   addTitle: "Add an exercise",
-  addBody: "The coach can use it in programs, and you can log it like any other.",
+  addBody: "You can log it in any workout, and the coach can put it in a session.",
   name: "Name",
   type: "Type",
   added: (name: string) => `${name} added.`,
@@ -40,14 +40,14 @@ const en = {
 
 const no: typeof en = {
   title: "Øvelser",
-  subtitle: "Biblioteket coachen lager programmer fra, og de du har lagt til selv.",
+  subtitle: "Øvelsene programmene dine og coachen bruker, og de du har lagt til selv.",
   search: "Søk i øvelser",
   all: "Alle",
   none: "Ingen øvelser passer.",
   yours: "Din",
   add: "Legg til øvelse",
   addTitle: "Legg til en øvelse",
-  addBody: "Coachen kan bruke den i programmer, og du kan logge den som alle andre.",
+  addBody: "Du kan logge den i hvilken som helst økt, og coachen kan legge den inn i en økt.",
   name: "Navn",
   type: "Type",
   added: (name: string) => `${name} er lagt til.`,

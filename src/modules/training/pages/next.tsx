@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { CheckInCard } from "../components/check-in-card";
-import { exerciseName } from "../domain/exercise-names";
+import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { describeTargets, formatShortDate } from "../format";
 import { trainingMessages } from "../messages";
 import { type ProgramSession, type TodaySummary, useStartWorkout, useToday } from "../queries";
@@ -217,7 +217,11 @@ function SessionCard({
               ) : null}
               {exerciseName(exercise.exercise.name, locale)}
             </span>
-            <span className="shrink-0 tabular-nums">{describeTargets(exercise, locale)}</span>
+            <span className="shrink-0 tabular-nums">
+              {describeTargets(exercise, locale, {
+                added: addsToBodyweight(exercise.exercise.name),
+              })}
+            </span>
           </li>
         ))}
       </ul>

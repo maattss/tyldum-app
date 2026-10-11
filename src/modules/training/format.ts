@@ -22,6 +22,11 @@ export function formatNumber(value: number, locale: Locale): string {
   return new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 2 }).format(value);
 }
 
+/** "62,5 kg", or "+5 kg" when the weight is added to the body (pull-ups with a belt). */
+export function formatWeight(kg: number, locale: Locale, added = false): string {
+  return `${added ? "+" : ""}${formatNumber(kg, locale)} kg`;
+}
+
 /** "1:30" for a rest or "45 min" for a session, from seconds. */
 export function formatDuration(seconds: number): string {
   if (seconds >= 600) {
@@ -48,7 +53,11 @@ type Targets = {
 };
 
 /** What an exercise asks for, in one line: "4 × 5 · 100 kg · RPE 7", or "30 min · 5 km". */
-export function describeTargets(targets: Targets, locale: Locale): string {
+export function describeTargets(
+  targets: Targets,
+  locale: Locale,
+  { added = false }: { added?: boolean } = {},
+): string {
   const parts: string[] = [];
 
   // "4 × 5" for reps, "3 × 0:45" for a hold, where the duration is per set.
@@ -65,7 +74,7 @@ export function describeTargets(targets: Targets, locale: Locale): string {
   }
 
   if (targets.targetWeightKg) {
-    parts.push(`${formatNumber(targets.targetWeightKg, locale)} kg`);
+    parts.push(formatWeight(targets.targetWeightKg, locale, added));
   }
 
   if (targets.targetRpe) {

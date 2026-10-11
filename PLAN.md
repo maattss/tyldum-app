@@ -21,28 +21,21 @@ alone: programs, profile and content are his, not a product for others.
 | 5. Golf: AI swing coach                | Planned                         |
 | 6. Golf: practice and rounds           | Planned                         |
 
-## Start here tomorrow
+## Done on 2026-10-11
 
-1. **Merge the `training-rotation` pull request** once CI is green. It deploys and runs
-   migrations 0006-0008, which replace the weekday training tables (production had no
-   training data) and add twelve exercises.
-2. **Load the two programs into production**, dry run first, then for real:
+- `training-rotation` merged (`4ab46aa`), migrations 0006-0008 applied in production.
+- Both programs loaded into production for `tyldum@live.no`: Sesong 2026 (8 workouts and
+  68 sets of history) and Vinter 2026/27 (starts 20 October by itself).
+- Polish pass, first round (branch `polish`): see the ticks below.
 
-   ```bash
-   vercel env pull "$TMPDIR/prod.env" --environment=production --yes
-   npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email tyldum@live.no --program season-2026
-   npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email tyldum@live.no --program season-2026 --apply
-   npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email tyldum@live.no --program winter-2026 --apply
-   rm "$TMPDIR/prod.env"
-   ```
+**Loading or replacing a program in production** (dry run without `--apply`;
+`--replace` only works while no workout is logged on it):
 
-   (`npm run training:load` does the same against the development branch.)
-
-3. **Read the winter program** (`src/modules/training/programs/winter-2026.ts`) before
-   20 October and argue with it: the exercises, the phase dates, the starting weights.
-   Changing it is editing that file, then deleting and reloading the program (it has no
-   history yet).
-4. **Then the polish and review pass** below, before any new golf features.
+```bash
+vercel env pull "$TMPDIR/prod.env" --environment=production --yes
+npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email tyldum@live.no --program winter-2026 --apply --replace
+rm "$TMPDIR/prod.env"
+```
 
 ## Next: polish and review
 
@@ -51,17 +44,26 @@ building, not yet done:
 
 **Check by hand**
 
-- [ ] Every page on a phone in **English** (only Norwegian has been looked at), and in
-      dark mode.
+- [x] Every page on a phone in **English** and in dark mode (2026-10-11): fine. Session
+      names stay Norwegian in English, since they are Mats's program, not app copy.
 - [ ] A real gym session end to end with the rotation: start, log, rest timer, finish,
-      the next session's suggested weights.
-- [ ] The coach on the free model with the real program; then buy AI Gateway credits, set
-      a budget and switch `TRAINING_MODEL` back to `openai/gpt-5.6-terra`.
+      the next session's suggested weights. (Mats, at the gym.)
+- [x] The coach on the free model with the real program (2026-10-11): it answers in
+      Norwegian from the real log, but takes about 70 s, runs long, and got a date wrong.
+- [ ] Buy AI Gateway credits, set a budget, and switch `TRAINING_MODEL` back to
+      `openai/gpt-5.6-terra`.
 
 **Training**
 
-- [ ] Added weight shows as "5 kg" for pull-ups and chins; it should read "+5 kg".
-- [ ] The logger cannot add an exercise the session does not list (the API can).
+- [x] `npm run training:load … --replace` swaps in an edited program while nothing is
+      logged on it, so the winter program can still be changed before 20 October.
+- [x] The winter program gained an optional K session (run + mobility) in each phase: his
+      own baseline counts one run a week, and the draft had none.
+
+- [x] Added weight reads "+5 kg" for pull-ups, chins and dips, and the weight field "+kg".
+- [x] The logger can add an exercise the session does not list.
+- [x] Discarding a workout did not return to the front page (its own refetch 404'd and
+      unmounted the page first); fixed, and the new e2e test covers it.
 - [ ] The weight rule suggests an increase even mid-deload (bench at 65 after 3 × 8);
       decide whether a session exercise can be held ("hold until …") or leave it manual.
 - [ ] The home page's training card could show the next session, not just the module.
@@ -69,10 +71,13 @@ building, not yet done:
 
 **Whole app**
 
-- [ ] Review leftovers from the train-smart port and the rework: unused copy and helpers,
-      comments that still describe the old weekday model.
-- [ ] e2e (`e2e/smoke.spec.ts`) covers only budget; add a training and a golf path.
-- [ ] README: the modules, `training:load`, the development branch.
+- [x] Leftovers from the port and the rework removed (unused day names, copy, the AI
+      library helper); copy that still spoke of the coach building programs updated.
+- [x] e2e: a training path (start, log a set, discard) and a golf path (slice → cause →
+      drill); the budget test's stale redirect fixed. All five pass locally.
+- [x] README: the modules as they are, `training:load`, the development branch.
+- [x] `Array.at()` in code the API imports broke Vercel's own type check of the function
+      (deploys still went out); replaced with indexing.
 - [ ] Neon still gives Development the production `DATABASE_URL` and password (the app
       uses `DEVELOPMENT_DATABASE_URL`, but the secret sits in `.env.local`): untick
       Development on the integration.
@@ -143,6 +148,8 @@ building, not yet done:
   a home's estimate moves in quarterly steps and lags the market slightly.
 - **Neon's integration shares one `DATABASE_URL` across all three environments**, so a
   Development-only database needs its own variable (`DEVELOPMENT_DATABASE_URL`).
+- **Vercel type-checks the API function with an older lib**, so `Array.at()` and the like
+  in anything the API imports fail its check (the build still deploys). Index instead.
 - **`vercel integration add` drops agent skills into the repo** (`.claude/`, `.agents/`,
   `skills-lock.json`). Delete them unless wanted.
 

@@ -141,3 +141,13 @@ export function muscleGroupName(group: string, locale: Locale): string {
 export function equipmentName(item: string, locale: Locale): string {
   return translate(EQUIPMENT, item, locale);
 }
+
+/**
+ * Exercises where the logged weight is what is added to the body (a belt or a vest), so
+ * it reads "+5 kg", and 0 means bodyweight alone.
+ */
+const ADDED_WEIGHT = new Set(["pull-ups", "chin-ups", "dips"]);
+
+export function addsToBodyweight(name: string): boolean {
+  return ADDED_WEIGHT.has(name.trim().toLowerCase());
+}

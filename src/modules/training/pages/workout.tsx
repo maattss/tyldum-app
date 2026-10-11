@@ -3,6 +3,7 @@ import {
   Check,
   Pencil,
   Plus,
+  Search,
   SkipForward,
   Timer,
   Trash2,
@@ -35,6 +36,7 @@ import {
   formatDistance,
   formatDuration,
   formatNumber,
+  formatWeight,
   parseDecimal,
 } from "../format";
 import { trainingMessages } from "../messages";
@@ -45,11 +47,12 @@ import {
   useFinishWorkout,
   useLogSet,
   useUpdateSet,
+  useExercises,
   useWorkout,
   type WorkoutDetail,
   type WorkoutExercise,
 } from "../queries";
-import { exerciseName } from "../domain/exercise-names";
+import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 
 /** Rest after a set when the program does not say. */
 const DEFAULT_REST_SECONDS = 90;
@@ -80,6 +83,9 @@ const en = {
   last: "Last time",
   today: "today",
   increase: "every rep made",
+  addExercise: "Add an exercise",
+  addTitle: "Add an exercise to this workout",
+  search: "Search exercises",
   finishTitle: "How did it go?",
   finishBody: "How hard the session felt as a whole helps the coach plan the next ones.",
   effort: "Effort (RPE)",
@@ -118,6 +124,9 @@ const no: typeof en = {
   last: "Forrige",
   today: "i dag",
   increase: "alle reps tatt",
+  addExercise: "Legg til en øvelse",
+  addTitle: "Legg til en øvelse i økten",
+  search: "Søk i øvelser",
   finishTitle: "Hvordan gikk det?",
   finishBody: "Hvor tung økten føltes totalt hjelper coachen å planlegge de neste.",
   effort: "Innsats (RPE)",
@@ -172,6 +181,22 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
   const common = useMessages(trainingMessages);
   const [rest, setRest] = useState<{ seconds: number; startedAt: number } | null>(null);
   const [finishing, setFinishing] = useState(false);
+  // Exercises picked to add, shown until their first set makes them part of the workout.
+  const [picked, setPicked] = useState<WorkoutExercise["exercise"][]>([]);
+  const shown = workout.exercises.map((entry) => entry.exercise.id);
+  const entries: WorkoutExercise[] = [
+    ...workout.exercises,
+    ...picked
+      .filter((exercise) => !shown.includes(exercise.id))
+      .map((exercise) => ({
+        key: `x${exercise.id}`,
+        exercise,
+        target: null,
+        last: [],
+        suggestion: null,
+        sets: [],
+      })),
+  ];
   const complete = useFinishWorkout(workout.id);
   const discard = useDeleteWorkout();
   const navigate = useNavigate();
@@ -218,7 +243,7 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
       </div>
 
       <ol className="space-y-4">
-        {workout.exercises.map((entry) => (
+        {entries.map((entry) => (
           <li key={entry.key}>
             <ExerciseCard
               workoutId={workout.id}
@@ -233,6 +258,13 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
           </li>
         ))}
       </ol>
+
+      {workout.state === "in_progress" && (
+        <AddExercise
+          exclude={entries.map((entry) => entry.exercise.id)}
+          onPick={(exercise) => setPicked([...picked, exercise])}
+        />
+      )}
 
       <div className="mt-6 flex flex-wrap gap-2">
         {workout.state === "in_progress" ? (
@@ -289,13 +321,14 @@ function setKind({ exercise, target }: WorkoutExercise): SetKind {
 function describeLast(
   sets: { reps: number | null; weightKg: number | null }[],
   locale: "en" | "no",
+  added: boolean,
 ) {
   const weight = Math.max(...sets.map((set) => set.weightKg ?? 0));
 
   // Reps that were never logged (an imported note) leave just the weight.
   return sets.every((set) => set.reps === null)
-    ? `${formatNumber(weight, locale)} kg`
-    : `${formatNumber(weight, locale)} × ${sets.map((set) => set.reps ?? "–").join("/")}`;
+    ? formatWeight(weight, locale, added)
+    : `${added ? "+" : ""}${formatNumber(weight, locale)} × ${sets.map((set) => set.reps ?? "–").join("/")}`;
 }
 
 function ExerciseCard({
@@ -317,6 +350,7 @@ function ExerciseCard({
   const rows = Math.max(planned, highestLogged) + extraRows;
   const targets = target ? describeTargets({ ...target, targetWeightKg: null }, locale) : "";
   const weighed = entry.last.filter((set) => set.weightKg !== null);
+  const added = addsToBodyweight(entry.exercise.name);
 
   return (
     <section className="bg-card rounded-xl border">
@@ -332,11 +366,11 @@ function ExerciseCard({
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums">
             {weighed.length > 0 && (
               <span className="text-muted-foreground">
-                {t.last}: {describeLast(weighed, locale)} →
+                {t.last}: {describeLast(weighed, locale, added)} →
               </span>
             )}
             <span className="font-semibold">
-              {t.today} {formatNumber(suggestion.weightKg, locale)} kg
+              {t.today} {formatWeight(suggestion.weightKg, locale, added)}
             </span>
             {suggestion.reason === "increase" && (
               <span className="text-primary inline-flex items-center gap-0.5 text-xs">
@@ -466,8 +500,13 @@ function parseDraft(draft: Draft, kind: SetKind) {
 }
 
 /** A logged set in one line: "5 × 100 kg", "0:45", or "30 min · 5 km". */
-function describeLogged(set: LoggedSet, kind: SetKind, locale: "en" | "no"): string {
-  const weight = set.weightKg === null ? null : `${formatNumber(set.weightKg, locale)} kg`;
+function describeLogged(
+  set: LoggedSet,
+  kind: SetKind,
+  locale: "en" | "no",
+  added: boolean,
+): string {
+  const weight = set.weightKg === null ? null : formatWeight(set.weightKg, locale, added);
 
   if (kind === "cardio") {
     return [
@@ -542,7 +581,7 @@ function SetRow({
           <Check className="size-4" />
         </span>
         <span className="flex-1 text-sm tabular-nums">
-          {describeLogged(logged, kind, locale)}
+          {describeLogged(logged, kind, locale, addsToBodyweight(entry.exercise.name))}
           {logged.rpe !== null && (
             <span className="text-muted-foreground"> · RPE {formatNumber(logged.rpe, locale)}</span>
           )}
@@ -594,7 +633,11 @@ function SetRow({
       {kind === "strength" && (
         <>
           {field("reps", t.reps, "numeric")}
-          {field("weight", t.weight, "decimal")}
+          {field(
+            "weight",
+            addsToBodyweight(entry.exercise.name) ? `+${t.weight}` : t.weight,
+            "decimal",
+          )}
         </>
       )}
       {field("rpe", "RPE", "decimal")}
@@ -743,6 +786,70 @@ function FinishDialog({
             {t.done}
           </Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Pick an exercise the session does not list, from the library, to log it today. */
+function AddExercise({
+  exclude,
+  onPick,
+}: {
+  exclude: number[];
+  onPick: (exercise: WorkoutExercise["exercise"]) => void;
+}) {
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const exercises = useExercises();
+  const needle = query.trim().toLowerCase();
+  const matches = (exercises.data ?? [])
+    .filter((exercise) => !exclude.includes(exercise.id))
+    .filter((exercise) =>
+      [exercise.name, exerciseName(exercise.name, "no")].join(" ").toLowerCase().includes(needle),
+    )
+    .slice(0, 30);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <Button variant="outline" className="mt-4 w-full" onClick={() => setOpen(true)}>
+        <Plus />
+        {t.addExercise}
+      </Button>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t.addTitle}</DialogTitle>
+        </DialogHeader>
+        <div className="relative">
+          <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+          <Input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t.search}
+            aria-label={t.search}
+            className="h-10 pl-8"
+          />
+        </div>
+        <ul className="-mx-2 max-h-80 overflow-y-auto">
+          {matches.map((exercise) => (
+            <li key={exercise.id}>
+              <button
+                type="button"
+                className="hover:bg-muted w-full rounded-md px-2 py-2 text-left text-sm"
+                onClick={() => {
+                  onPick({ id: exercise.id, name: exercise.name, modality: exercise.modality });
+                  setOpen(false);
+                  setQuery("");
+                }}
+              >
+                {exerciseName(exercise.name, locale)}
+              </button>
+            </li>
+          ))}
+        </ul>
       </DialogContent>
     </Dialog>
   );

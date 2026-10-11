@@ -26,7 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { exerciseName } from "../domain/exercise-names";
+import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { GOAL_LABELS } from "../domain/kinds";
 import { describeTargets, formatShortDate } from "../format";
 import { trainingMessages } from "../messages";
@@ -246,7 +246,9 @@ function ProgramView({ program }: { program: ProgramTree }) {
                               {exerciseName(exercise.exercise.name, locale)}
                             </span>
                             <span className="shrink-0 tabular-nums">
-                              {describeTargets(exercise, locale)}
+                              {describeTargets(exercise, locale, {
+                                added: addsToBodyweight(exercise.exercise.name),
+                              })}
                             </span>
                           </li>
                         ))}

@@ -170,7 +170,12 @@ export function useDeleteWorkout() {
   return useMutation({
     mutationFn: async (id: number) =>
       ok(training.workouts[":id"].$delete({ param: { id: String(id) } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.all }),
+    // Not the deleted workout itself: refetching it would 404 and swap the page for an
+    // error before the caller could navigate away.
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.today });
+      void client.invalidateQueries({ queryKey: queryKeys.workouts, exact: true });
+    },
   });
 }
 

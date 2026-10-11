@@ -13,22 +13,25 @@ import { PROGRAMS, programBySlug } from "../src/modules/training/programs/index.
  *
  *   npm run training:load -- --email you@example.com --program season-2026          # dry run
  *   npm run training:load -- --email you@example.com --program season-2026 --apply  # load
+ *   … --apply --replace   # swap in an edited definition, while nothing is logged on it
  *
  * Refuses a program the account already has (by its slug), so running it twice changes
- * nothing. The dry run checks that every exercise it names is in the library.
+ * nothing, unless --replace is given and no workout has been logged on it yet. The dry
+ * run checks that every exercise it names is in the library.
  */
 const { values } = parseArgs({
   options: {
     email: { type: "string" },
     program: { type: "string" },
     apply: { type: "boolean", default: false },
+    replace: { type: "boolean", default: false },
   },
 });
 const definition = values.program ? programBySlug(values.program) : undefined;
 
 if (!values.email || !definition) {
   console.error(
-    "Usage: npm run training:load -- --email you@example.com --program <slug> [--apply]\n" +
+    "Usage: npm run training:load -- --email you@example.com --program <slug> [--apply] [--replace]\n" +
       `Programs: ${PROGRAMS.map((program) => program.slug).join(", ")}`,
   );
   process.exit(1);
@@ -67,7 +70,13 @@ if (!values.apply) {
   process.exit(0);
 }
 
-const program = await loadProgram(db, user.id, definition);
+const program = await loadProgram(db, user.id, definition, { replace: values.replace });
 
-console.log(program ? `Loaded as program ${program.id}.` : "Already loaded; nothing was changed.");
+console.log(
+  program === "has_workouts"
+    ? "Workouts are logged on it, so it was not replaced; change it through the coach."
+    : program
+      ? `Loaded as program ${program.id}.`
+      : "Already loaded; nothing was changed. Use --replace to swap in an edited definition.",
+);
 process.exit(0);

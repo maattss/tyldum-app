@@ -20,6 +20,14 @@ describe("describeTargets", () => {
     ).toBe("4 × 5 · 62,5 kg · RPE 7,5");
   });
 
+  test("added weight reads as added", () => {
+    expect(
+      describeTargets({ ...none, targetSets: 3, targetReps: "6", targetWeightKg: 5 }, "no", {
+        added: true,
+      }),
+    ).toBe("3 × 6 · +5 kg");
+  });
+
   test("a hold: the duration per set", () => {
     expect(describeTargets({ ...none, targetSets: 3, targetDurationSeconds: 45 }, "en")).toBe(
       "3 × 0:45",

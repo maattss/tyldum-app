@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { hasAccount, signInAt } from "./sign-in.js";
 
 test.describe("signed out", () => {
   test("pages send you to sign-in and come back afterwards", async ({ page }) => {
     await page.goto("/budget/assets");
 
-    await expect(page).toHaveURL(/\/sign-in\?redirect=%2Fassets/);
+    await expect(page).toHaveURL(/\/sign-in\?redirect=%2Fbudget%2Fassets/);
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   });
 
@@ -19,25 +20,17 @@ test.describe("signed out", () => {
  * The whole loop as a user does it: add an asset, value it for this month, see it on the
  * dashboard, delete it again.
  *
- * Signs in through the real form as a dedicated test account (E2E_USER_EMAIL and
- * E2E_USER_PASSWORD in .env.e2e, created with npm run user:create), never a real one.
- * Skipped when no test account is configured. Everything it creates, it deletes.
+ * Signs in through the real form as the test account (see sign-in.ts). Everything it
+ * creates, it deletes.
  */
 test.describe("signed in", () => {
-  const email = process.env.E2E_USER_EMAIL;
-  const password = process.env.E2E_USER_PASSWORD;
-
-  test.skip(!email || !password, "set E2E_USER_EMAIL and E2E_USER_PASSWORD in .env.e2e");
+  test.skip(!hasAccount, "set E2E_USER_EMAIL and E2E_USER_PASSWORD in .env.e2e");
 
   test("an asset valued this month shows on the dashboard", async ({ page }) => {
     const name = `E2E konto ${Date.now()}`;
 
-    // Back to /assets after signing in, which is also part of what is being tested.
-    await page.goto("/budget/assets");
-    await page.getByLabel("Email").fill(email!);
-    await page.getByLabel("Password").fill(password!);
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL(/\/assets$/);
+    // Back to the assets page after signing in, which is also part of what is tested.
+    await signInAt(page, "/budget/assets");
 
     await page.getByLabel("Name").fill(name);
     await page.getByRole("combobox", { name: "Type" }).click();

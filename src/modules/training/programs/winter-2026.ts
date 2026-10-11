@@ -1,4 +1,9 @@
-import type { ExerciseDefinition, PhaseDefinition, ProgramDefinition } from "./types.js";
+import type {
+  ExerciseDefinition,
+  PhaseDefinition,
+  ProgramDefinition,
+  SessionDefinition,
+} from "./types.js";
 
 /**
  * Mats's winter program, 20 October 2026 to 31 March 2027: a proposal by Claude from his
@@ -25,6 +30,26 @@ const mobility: ExerciseDefinition[] = [
   { exercise: "Open Book", sets: 2, reps: "8", notes: "Per side. Rotasjon i brystryggen." },
   { exercise: "90/90 Hip Switch", sets: 2, reps: "8", notes: "Hofterotasjon." },
 ];
+
+/**
+ * The weekly run his own baseline counts (three strength sessions, one run, one range
+ * session), with the rotation and stability work from his season evening session. Outside
+ * the rotation, so a week without it moves nothing.
+ */
+const run: SessionDefinition = {
+  label: "K",
+  name: "Løp + mobilitet",
+  optional: true,
+  notes: "Ca. 45 min. Ikke dagen før U1 eller U2.",
+  exercises: [
+    { exercise: "Easy Run", durationSeconds: 1500, notes: "Rolig, du skal kunne snakke." },
+    { exercise: "Open Book", sets: 2, reps: "8", notes: "Per side." },
+    { exercise: "Thread the Needle", sets: 2, reps: "8", notes: "Per side." },
+    { exercise: "90/90 Hip Switch", sets: 2, reps: "8" },
+    { exercise: "Dead Bug", sets: 3, reps: "10" },
+    { exercise: "Bird Dog", sets: 2, reps: "10" },
+  ],
+};
 
 const volume: PhaseDefinition = {
   name: "Volum",
@@ -149,6 +174,7 @@ const volume: PhaseDefinition = {
         { exercise: "Hanging Leg Raise", sets: 3, reps: "10", restSeconds: 60 },
       ],
     },
+    run,
   ],
 };
 
@@ -228,6 +254,7 @@ const heavy: PhaseDefinition = {
         { exercise: "Hanging Leg Raise", sets: 3, reps: "12", restSeconds: 60 },
       ],
     },
+    run,
   ],
 };
 
@@ -304,6 +331,7 @@ const transition: PhaseDefinition = {
         { exercise: "Hanging Leg Raise", sets: 2, reps: "12", restSeconds: 60 },
       ],
     },
+    run,
   ],
 };
 
