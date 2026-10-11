@@ -32,6 +32,7 @@ function build(lookupVehicle: VehicleLookup | null) {
     fetchHousePriceIndex: async () => index,
     cronSecret: "cron-secret",
     trainingModel: "unused/in-these-tests",
+    aiCredits: async () => ({ balance: 0, used: 0 }),
   });
 }
 

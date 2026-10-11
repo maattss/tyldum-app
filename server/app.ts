@@ -30,7 +30,11 @@ type Dependencies = {
   cronSecret: string | null;
   /** The model behind the training module's AI: AI Gateway in production, a fake in tests. */
   trainingModel: LanguageModel;
+  /** What is left of the AI Gateway credits, in US dollars. */
+  aiCredits: () => Promise<AiCredits>;
 };
+
+export type AiCredits = { balance: number; used: number };
 
 /**
  * The whole API as one Hono app, served by the single function in api/index.ts.
@@ -49,6 +53,7 @@ export function createApp({
   fetchHousePriceIndex,
   cronSecret,
   trainingModel,
+  aiCredits,
 }: Dependencies) {
   return (
     new Hono<AppEnv>()
@@ -86,6 +91,18 @@ export function createApp({
       .route("/budget", budgetRoutes({ database, lookupVehicle }))
       .route("/training", trainingRoutes({ database, model: trainingModel }))
       .route("/golf", golfRoutes({ database }))
+
+      // The AI Gateway balance, for the account page. A failed lookup is a 502, not a
+      // crash: the page says it could not be fetched.
+      .get("/ai/credits", async (c) => {
+        try {
+          return c.json({ credits: await aiCredits() });
+        } catch (error) {
+          console.error("AI Gateway credits lookup failed:", error);
+
+          return c.json({ error: "credits_unavailable" }, 502);
+        }
+      })
   );
 }
 

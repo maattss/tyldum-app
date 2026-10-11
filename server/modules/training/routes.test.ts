@@ -57,6 +57,7 @@ beforeAll(async () => {
     fetchHousePriceIndex: async () => [],
     cronSecret: null,
     trainingModel: model,
+    aiCredits: async () => ({ balance: 0, used: 0 }),
   });
 });
 
