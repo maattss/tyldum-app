@@ -31,24 +31,18 @@ const integrations = {
   },
 };
 
-const app = secret
-  ? (() => {
-      const auth = createAuth({ database: getDatabase(), secret, ...authOrigins(process.env) });
+// Without a secret nobody could sign in, so the function refuses to start at all.
+if (!secret) {
+  throw new Error("BETTER_AUTH_SECRET must be set");
+}
 
-      return createApp({
-        database: getDatabase,
-        authenticate: authenticateWith(auth),
-        authHandler: (request) => auth.handler(request),
-        ...integrations,
-      });
-    })()
-  : // Fail closed: without a secret nobody can sign in and every data route answers 401.
-    createApp({
-      database: getDatabase,
-      authenticate: async () => null,
-      authHandler: async () => Response.json({ error: "auth_not_configured" }, { status: 503 }),
-      ...integrations,
-    });
+const auth = createAuth({ database: getDatabase(), secret, ...authOrigins(process.env) });
+const app = createApp({
+  database: getDatabase,
+  authenticate: authenticateWith(auth),
+  authHandler: (request) => auth.handler(request),
+  ...integrations,
+});
 
 const handler = handle(app);
 

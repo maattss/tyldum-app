@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
+import { Chips } from "@/components/chips";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +13,7 @@ import { FAULTS } from "../content/faults";
 import type { FaultId } from "../domain/kinds";
 import { useGolfProfile, useSaveGolfProfile } from "../queries";
 import { formatHandicap, parseHandicap } from "../domain/handicap";
+import { PageHeader } from "@/components/page-header";
 
 const en = {
   title: "Golf profile",
@@ -49,10 +51,7 @@ export function ProfilePage() {
 
   return (
     <div className="max-w-xl">
-      <div className="mb-5">
-        <h1 className="page-title">{t.title}</h1>
-        <p className="text-muted-foreground text-sm">{t.subtitle}</p>
-      </div>
+      <PageHeader title={t.title} subtitle={t.subtitle} />
       {profile.isPending ? (
         <Skeleton className="h-64" />
       ) : profile.isError ? (
@@ -124,24 +123,15 @@ function ProfileForm({
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">{t.mainFault}</legend>
-        <div className="flex flex-wrap gap-1.5">
-          {[null, ...FAULTS.map((f) => f.id)].map((option) => (
-            <button
-              key={option ?? "none"}
-              type="button"
-              aria-pressed={fault === option}
-              onClick={() => setFault(option)}
-              className={cn(
-                "rounded-full border px-3 py-1.5 text-sm",
-                fault === option
-                  ? "bg-muted text-highlight border-transparent font-semibold"
-                  : "hover:bg-muted",
-              )}
-            >
-              {option === null ? t.none : FAULTS.find((f) => f.id === option)!.name[locale]}
-            </button>
-          ))}
-        </div>
+        <Chips
+          label={t.mainFault}
+          value={fault}
+          onChange={setFault}
+          options={[
+            { value: null, label: t.none },
+            ...FAULTS.map((option) => ({ value: option.id, label: option.name[locale] })),
+          ]}
+        />
       </fieldset>
 
       <Button type="submit" disabled={save.isPending}>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test";
-import { createApp } from "./app.js";
+import { testApp } from "./test/app.js";
 import { authenticateWith, authOrigins, createAuth } from "./auth.js";
 import type { Database } from "./db/database.js";
 import { createTestDatabase } from "./test/database.js";
@@ -7,10 +7,10 @@ import { createTestDatabase } from "./test/database.js";
 describe("authOrigins", () => {
   test("production has exactly one origin, so passkeys belong to one domain", () => {
     expect(
-      authOrigins({ VERCEL_ENV: "production", BETTER_AUTH_URL: "https://saldo-budget.vercel.app" }),
+      authOrigins({ VERCEL_ENV: "production", BETTER_AUTH_URL: "https://tyldum.app" }),
     ).toEqual({
-      baseURL: "https://saldo-budget.vercel.app",
-      trustedOrigins: ["https://saldo-budget.vercel.app"],
+      baseURL: "https://tyldum.app",
+      trustedOrigins: ["https://tyldum.app"],
     });
   });
 
@@ -22,10 +22,10 @@ describe("authOrigins", () => {
     expect(
       authOrigins({
         VERCEL_ENV: "preview",
-        VERCEL_BRANCH_URL: "saldo-git-x.vercel.app",
-        VERCEL_URL: "saldo-abc.vercel.app",
+        VERCEL_BRANCH_URL: "tyldum-app-git-x.vercel.app",
+        VERCEL_URL: "tyldum-app-abc.vercel.app",
       }).trustedOrigins,
-    ).toEqual(["https://saldo-git-x.vercel.app", "https://saldo-abc.vercel.app"]);
+    ).toEqual(["https://tyldum-app-git-x.vercel.app", "https://tyldum-app-abc.vercel.app"]);
   });
 
   test("local development defaults to vercel dev's address", () => {
@@ -40,11 +40,11 @@ describe("authOrigins", () => {
 describe("signing in", () => {
   const origin = "http://localhost:5299";
   const secret = "test-secret-that-is-at-least-32-characters-long";
-  const email = "owner@saldo.test";
+  const email = "owner@tyldum.test";
   const password = "a-long-test-password";
 
   let db: Database;
-  let app: ReturnType<typeof createApp>;
+  let app: ReturnType<typeof testApp>;
 
   // A fresh database per test, so the sign-in attempt limit never carries between tests.
   beforeEach(async () => {
@@ -58,15 +58,9 @@ describe("signing in", () => {
       body: { name: "Owner", email, password },
     });
 
-    app = createApp({
-      database: () => db,
+    app = testApp(db, {
       authenticate: authenticateWith(auth),
       authHandler: (request) => auth.handler(request),
-      lookupVehicle: null,
-      fetchHousePriceIndex: async () => [],
-      cronSecret: null,
-      trainingModel: "unused/in-these-tests",
-      aiCredits: async () => ({ balance: 14.5, used: 0.5 }),
     });
   });
 
@@ -96,7 +90,7 @@ describe("signing in", () => {
   });
 
   test("nobody can sign up through the API", async () => {
-    const intruder = { email: "intruder@saldo.test", password: "another-long-password" };
+    const intruder = { email: "intruder@tyldum.test", password: "another-long-password" };
 
     expect((await post("/api/auth/sign-up/email", { name: "Intruder", ...intruder })).ok).toBe(
       false,

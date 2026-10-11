@@ -19,7 +19,10 @@ export function ModuleSubnav() {
   }
 
   return (
-    <nav className="-mx-5 mb-6 overflow-x-auto px-5 [scrollbar-width:none] md:hidden">
+    <nav
+      aria-label={module.name[locale]}
+      className="-mx-5 mb-6 overflow-x-auto px-5 [scrollbar-width:none] md:hidden"
+    >
       <div className="flex w-max min-w-full gap-6 border-b">
         {module.nav.map(({ path, label }) => {
           const to = module.path + path;

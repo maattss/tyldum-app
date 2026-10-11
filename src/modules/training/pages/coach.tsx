@@ -28,6 +28,7 @@ import {
   useSendToCoach,
 } from "../queries";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
+import { PageHeader } from "@/components/page-header";
 
 const en = {
   title: "Coach",
@@ -139,11 +140,7 @@ function Conversation({ saved }: { saved: { role: "user" | "assistant"; content:
 
   return (
     <div className="flex max-w-2xl flex-col gap-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="page-title">{t.title}</h1>
-          <p className="text-muted-foreground text-sm">{t.subtitle}</p>
-        </div>
+      <PageHeader title={t.title} subtitle={t.subtitle}>
         {saved.length > 0 && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -169,7 +166,7 @@ function Conversation({ saved }: { saved: { role: "user" | "assistant"; content:
             </AlertDialogContent>
           </AlertDialog>
         )}
-      </div>
+      </PageHeader>
 
       {turns.length === 0 && (
         <p className="text-muted-foreground bg-card rounded-[20px] p-4 text-sm">{t.empty}</p>

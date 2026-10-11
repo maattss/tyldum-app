@@ -13,6 +13,7 @@
   --color-good: var(--viz-good);
   --color-bad: var(--viz-bad);
   --color-highlight: var(--highlight);
+  --color-warning: var(--warning);
   --font-heading: "Barlow Condensed", sans-serif;
   --font-sans: "Barlow", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -75,6 +76,8 @@
   --accent: #ebe9e3;
   --accent-foreground: #151a17;
   --highlight: #8a6a1e;
+  /* Caution, quieter than destructive: "trained yesterday", "watch out for". */
+  --warning: #b45309;
   --destructive: oklch(0.577 0.245 27.325);
   --border: #e3e1da;
   --input: #d9d6ce;
@@ -111,6 +114,7 @@
   --accent: #1a221e;
   --accent-foreground: #e6e4dd;
   --highlight: #c9a758;
+  --warning: #f59e0b;
   --destructive: oklch(0.704 0.191 22.216);
   --border: #1d2521;
   --input: #2a332e;

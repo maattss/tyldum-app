@@ -1,26 +1,16 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { kr } from "../src/modules/budget/domain/money.js";
-import { createApp } from "./app.js";
+import { testApp } from "./test/app.js";
 import type { Database } from "./db/database.js";
 import { createTestDatabase } from "./test/database.js";
 
-let app: ReturnType<typeof createApp>;
+let app: ReturnType<typeof testApp>;
 
 beforeAll(async () => {
   const db: Database = await createTestDatabase();
 
   // Stands in for the session check: the signed-in user is whatever this header says.
-  app = createApp({
-    database: () => db,
-    authenticate: async (request) => request.headers.get("x-test-user"),
-    // Real sign-in is covered in auth.test.ts; these tests are about the data routes.
-    authHandler: async () => new Response(null, { status: 404 }),
-    lookupVehicle: null,
-    fetchHousePriceIndex: async () => [],
-    cronSecret: null,
-    trainingModel: "unused/in-these-tests",
-    aiCredits: async () => ({ balance: 14.5, used: 0.5 }),
-  });
+  app = testApp(db);
 });
 
 const newUser = () => `user_${crypto.randomUUID()}`;

@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { Chips } from "@/components/chips";
 import { useLocale, useMessages } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 import { DrillLinks } from "../components/drill-links";
 import { PRACTICE_TEMPLATES, type PracticeTemplate } from "../content/practice";
+import { PageHeader } from "@/components/page-header";
 
 const en = {
   title: "Practice",
@@ -31,28 +32,18 @@ export function PracticePage() {
 
   return (
     <div className="max-w-3xl">
-      <div className="mb-5">
-        <h1 className="page-title">{t.title}</h1>
-        <p className="text-muted-foreground text-sm">{t.subtitle}</p>
-      </div>
+      <PageHeader title={t.title} subtitle={t.subtitle} />
 
-      <div className="mb-5 flex flex-wrap gap-1.5">
-        {PRACTICE_TEMPLATES.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            aria-pressed={option.id === id}
-            onClick={() => setId(option.id)}
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm",
-              option.id === id
-                ? "bg-muted text-highlight border-transparent font-semibold"
-                : "hover:bg-muted",
-            )}
-          >
-            {option.name[locale]}
-          </button>
-        ))}
+      <div className="mb-5">
+        <Chips
+          label={t.title}
+          value={id}
+          onChange={setId}
+          options={PRACTICE_TEMPLATES.map((option) => ({
+            value: option.id,
+            label: option.name[locale],
+          }))}
+        />
       </div>
 
       <h2 className="font-heading text-2xl font-bold">

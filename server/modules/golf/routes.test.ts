@@ -1,22 +1,13 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
-import { createApp } from "../../app.js";
+import { testApp } from "../../test/app.js";
 import { createTestDatabase } from "../../test/database.js";
 
-let app: ReturnType<typeof createApp>;
+let app: ReturnType<typeof testApp>;
 
 beforeAll(async () => {
   const db = await createTestDatabase();
 
-  app = createApp({
-    database: () => db,
-    authenticate: async (request) => request.headers.get("x-test-user"),
-    authHandler: async () => new Response(null, { status: 404 }),
-    lookupVehicle: null,
-    fetchHousePriceIndex: async () => [],
-    cronSecret: null,
-    trainingModel: "unused/in-these-tests",
-    aiCredits: async () => ({ balance: 0, used: 0 }),
-  });
+  app = testApp(db);
 });
 
 const newUser = () => `user_${crypto.randomUUID()}`;

@@ -5,14 +5,7 @@ import { EstimateCard } from "@/modules/budget/components/estimate-card";
 import { Sparkline } from "@/modules/budget/components/sparkline";
 import { StatTile } from "@/modules/budget/components/stat-tile";
 import { TrendChart } from "@/modules/budget/components/trend-chart";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+import { BackLink } from "@/components/back-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -125,19 +118,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
 
   return (
     <div className="max-w-4xl">
-      <Breadcrumb className="mb-4">
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link to="/budget/assets">{common.assets}</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{asset.name}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      <BackLink to="/budget/assets" label={common.assets} history />
 
       <div className="flex items-start gap-4">
         <AssetIcon type={asset.type} size="lg" />
@@ -193,7 +174,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
 
       <EstimateCard asset={asset} portfolio={portfolio} />
 
-      <section className="bg-card mt-6 rounded-[20px] p-5">
+      <section className="mt-8 border-t pt-6">
         <h2 className="font-medium">{t.valueHistory}</h2>
         <p className="text-muted-foreground text-sm">{t.valueHistoryHint}</p>
         {values.length === 0 ? (
@@ -219,7 +200,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       </section>
 
       {rows.length > 0 && (
-        <section className="bg-card mt-6 rounded-[20px] p-5">
+        <section className="mt-8 border-t pt-6">
           <h2 className="mb-3 font-medium">{t.recordedValues}</h2>
           <Table>
             <TableHeader>
