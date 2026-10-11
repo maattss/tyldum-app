@@ -75,7 +75,7 @@ export function createAuth({
   allowSignUp = false,
 }: AuthOptions) {
   return betterAuth({
-    appName: "Tyldum Space",
+    appName: "Tyldum Personal",
     secret,
     baseURL,
     basePath: "/api/auth",
@@ -103,7 +103,7 @@ export function createAuth({
     // production has. With this, tests exercise exactly what is deployed.
     advanced: { disableOriginCheck: false, disableCSRFCheck: false },
     plugins: [
-      passkey({ rpID: new URL(baseURL).hostname, rpName: "Tyldum Space", origin: baseURL }),
+      passkey({ rpID: new URL(baseURL).hostname, rpName: "Tyldum Personal", origin: baseURL }),
     ],
   });
 }
