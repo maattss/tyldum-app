@@ -240,7 +240,9 @@ describe("the rotation", () => {
     expect(winter.program.name).toBe("Vinter 2026/27");
     expect(winter.phase.name).toBe("Volum");
     expect(winter.phase.sessions.find((s: any) => s.id === winter.nextSessionId).label).toBe("U1");
-    expect((await today(user, "2026-12-03")).phase.name).toBe("Tung styrke");
+    expect((await today(user, "2026-12-03")).phase.name).toBe("Tung styrke 1");
+    expect((await today(user, "2026-12-22")).phase.name).toBe("Lett uke (jul)");
+    expect((await today(user, "2027-01-05")).phase.name).toBe("Tung styrke 2");
   });
 });
 

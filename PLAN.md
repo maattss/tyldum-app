@@ -31,13 +31,11 @@ logged yet, so it can still be replaced).
 
 ### 1. Mats: answers and accounts (no code)
 
-- [ ] **Winter program, before 20 October** (`src/modules/training/programs/winter-2026.ts`):
-  - The heavy phase runs 1 December to 28 February, 13 weeks without a lighter week.
-    Split it in two blocks with a deload week over Christmas?
-  - The transition phase uses a medicine ball against a wall, and the split squats a
-    Smith machine: does the gym have both?
-  - Anything else to argue with: exercises, starting weights, phase dates.
-    Changes are made in the file and reloaded with `--replace` (commands below).
+- [x] **Winter program** (answered 2026-10-11): split the heavy phase with a light week
+      over Christmas (done: Tung styrke 1 from 1 December, Lett uke (jul) from
+      21 December, Tung styrke 2 from 28 December); the gym has a medicine ball and a Smith
+      machine; nothing else to change. After this PR merges, reload it in production with
+      `--replace`.
 - [ ] **A real gym session** with the rotation: start, log, rest timer, finish, and the
       next session's suggested weights. Note anything awkward on the phone.
 - [ ] **AI Gateway credits** and a budget; then the model goes back to
@@ -45,11 +43,9 @@ logged yet, so it can still be replaced).
       free model answers but is slow (~70 s), long-winded and got a date wrong.
 - [ ] **Neon:** untick Development on the integration (Vercel → Storage → tyldum-os →
       Projects), so `.env.local` stops holding the production password.
-- [ ] **Supabase:** delete the train-smart project (org "Train Smart"); check what the
-      "Bemanning AS" project is before touching it. Retire the saldo-web and train-smart
-      deployments when ready.
-- [ ] **Golf bag details** for 2b: which irons are in the set (e.g. 5-PW), shafts, wedge
-      bounce, and carry distances per club (rough is fine).
+- [x] **Supabase:** the train-smart project deleted (2026-10-11). Retire the saldo-web and
+      train-smart deployments when ready.
+- [x] **Golf bag details** (2026-10-11): see the bag in 2b.
 
 ### 2. Polish, second round (small, one PR)
 
@@ -286,10 +282,23 @@ little chest rotation):
 - [ ] His four practice templates (putting 20, range 45-60, short game 30, simulator
       45-60), filled with his drills, variable rather than blocked; the simulator one lists
       what to watch (face to path, strike, distance spread).
-- [ ] **Bag page** with his clubs: Cobra DS-Adapt Max-K driver, Callaway Rogue ST Max
-      5-wood, Cobra DS-Adapt 4-hybrid, Cobra Darkspeed irons, Cobra King X 50° and 56°,
-      Spider Tour X putter, regular flex throughout. Still missing: which irons, shafts,
-      wedge bounce, and carry distances; the page lets him fill them in.
+- [ ] **Bag page** with his clubs, regular flex throughout, and carry in metres:
+
+      | Club                              | Carry |
+      | --------------------------------- | ----- |
+      | Driver: Cobra DS-Adapt Max-K      | 225   |
+      | 5-wood: Callaway Rogue ST Max     | 195   |
+      | 4-hybrid: Cobra DS-Adapt          | 175   |
+      | Irons: Cobra Darkspeed 5, 6, 7, 8, 9 | 160, 155, 145, 135, 125 |
+      | Pitching wedge (Darkspeed)        | 115   |
+      | Cobra King X 50°                  | 100   |
+      | Cobra King X 56°                  | 80    |
+      | Putter: Spider Tour X             | –     |
+
+      Wedge bounce unknown (an odd variant with fairly large bounce, he says). Ball:
+      TaylorMade Speedsoft or Callaway Supersoft. The gaps (10 m in the irons, 20 m from
+      hybrid to 5-wood and 5-wood to driver, 15-20 m in the wedges) are worth showing; a
+      7- or 9-wood has been considered for the long gap.
 
 ### 2. Golf: library and fault finder
 
