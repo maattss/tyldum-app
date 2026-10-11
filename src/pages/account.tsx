@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { api, okJson } from "@/lib/api/client";
 import { authClient, signOut, useSession } from "@/lib/auth-client";
 import {
   intlLocale,
@@ -73,6 +74,11 @@ const en = {
   wrongCurrent: "Your current password is not right.",
   passwordChanged: "Password changed. Other devices have been signed out.",
   changePassword: "Change password",
+  ai: "AI credits",
+  aiHint: "What the coach draws on, in AI Gateway. Top up in Vercel when it runs low.",
+  aiLeft: "left",
+  aiUsed: (amount: string) => `${amount} used so far`,
+  aiFailed: "Could not fetch the balance right now.",
   otherDevices: "Other devices",
   otherDevicesHint: "Sign out every other browser and device that is signed in as you.",
   signOutOthers: "Sign out other devices",
@@ -108,6 +114,11 @@ const no: typeof en = {
   wrongCurrent: "Det nåværende passordet er feil.",
   passwordChanged: "Passordet er endret. Andre enheter er logget ut.",
   changePassword: "Endre passord",
+  ai: "AI-kreditt",
+  aiHint: "Det coachen bruker, i AI Gateway. Fyll på i Vercel når det blir lite.",
+  aiLeft: "igjen",
+  aiUsed: (amount: string) => `${amount} brukt så langt`,
+  aiFailed: "Kunne ikke hente saldoen akkurat nå.",
   otherDevices: "Andre enheter",
   otherDevicesHint: "Logg ut alle andre nettlesere og enheter som er logget inn som deg.",
   signOutOthers: "Logg ut andre enheter",
@@ -136,6 +147,7 @@ export function AccountPage() {
       <Passkeys />
       <ChangePassword />
       <OtherSessions />
+      <AiCredits />
 
       {/* The sidebar has this on a wide screen; on a phone this is the only way out. */}
       <Button
@@ -419,6 +431,44 @@ function OtherSessions() {
       >
         {t.signOutOthers}
       </Button>
+    </section>
+  );
+}
+
+/** The AI Gateway balance, so it is clear when to top up before the coach stops. */
+function AiCredits() {
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+  const credits = useQuery({
+    queryKey: ["ai", "credits"],
+    queryFn: async () => (await okJson(api.api.ai.credits.$get())).credits,
+  });
+  const dollars = (amount: number) =>
+    new Intl.NumberFormat(intlLocale(locale), { style: "currency", currency: "USD" }).format(
+      amount,
+    );
+
+  return (
+    <section className="border-t pt-6">
+      <h2 className="font-medium">{t.ai}</h2>
+      <p className="text-muted-foreground text-sm">{t.aiHint}</p>
+      <div className="mt-4">
+        {credits.isPending ? (
+          <Skeleton className="h-12 w-40" />
+        ) : credits.isError ? (
+          <p className="text-muted-foreground text-sm">{t.aiFailed}</p>
+        ) : (
+          <>
+            <p className="font-heading text-3xl font-bold tabular-nums">
+              {dollars(credits.data.balance)}{" "}
+              <span className="text-muted-foreground font-sans text-base font-normal">
+                {t.aiLeft}
+              </span>
+            </p>
+            <p className="text-muted-foreground text-sm">{t.aiUsed(dollars(credits.data.used))}</p>
+          </>
+        )}
+      </div>
     </section>
   );
 }

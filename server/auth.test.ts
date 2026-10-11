@@ -66,6 +66,7 @@ describe("signing in", () => {
       fetchHousePriceIndex: async () => [],
       cronSecret: null,
       trainingModel: "unused/in-these-tests",
+      aiCredits: async () => ({ balance: 14.5, used: 0.5 }),
     });
   });
 

@@ -19,6 +19,7 @@ beforeAll(async () => {
     fetchHousePriceIndex: async () => [],
     cronSecret: null,
     trainingModel: "unused/in-these-tests",
+    aiCredits: async () => ({ balance: 14.5, used: 0.5 }),
   });
 });
 
@@ -46,11 +47,21 @@ describe("authentication", () => {
       ["GET", "/api/budget/finances"],
       ["POST", "/api/budget/assets"],
       ["PUT", "/api/budget/asset-values/2026/8"],
+      ["GET", "/api/ai/credits"],
     ] as const) {
       const response = await call(null, method, path, method === "GET" ? undefined : {});
 
       expect(response.status, `${method} ${path}`).toBe(401);
     }
+  });
+});
+
+describe("AI credits", () => {
+  test("the AI Gateway balance and what has been used, in dollars", async () => {
+    const response = await call(newUser(), "GET", "/api/ai/credits");
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ credits: { balance: 14.5, used: 0.5 } });
   });
 });
 

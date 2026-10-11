@@ -1,6 +1,7 @@
 // Vercel type-checks this entry with its own settings, not tsconfig.server.json, so it
 // needs Node's types (for process.env) named explicitly.
 /// <reference types="node" />
+import { gateway } from "ai";
 import { handle } from "hono/vercel";
 import { createApp } from "../server/app.js";
 import { authenticateWith, authOrigins, createAuth } from "../server/auth.js";
@@ -23,6 +24,11 @@ const integrations = {
   // A plain "provider/model" string goes through Vercel AI Gateway, which the function
   // authenticates to with its OIDC token, so there is no provider key to keep.
   trainingModel: TRAINING_MODEL,
+  aiCredits: async () => {
+    const { balance, totalUsed } = await gateway.getCredits();
+
+    return { balance: Number(balance), used: Number(totalUsed) };
+  },
 };
 
 const app = secret
