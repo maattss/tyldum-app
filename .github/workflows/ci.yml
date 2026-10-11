@@ -18,5 +18,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # A schema change without its migration would only fail at deploy: generating again
+      # must find nothing new.
+      - name: Migrations match the schema
+        run: |
+          npx drizzle-kit generate
+          git add --intent-to-add server/db/migrations
+          git diff --exit-code server/db/migrations
       - run: npm test
       - run: npm run build

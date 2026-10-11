@@ -95,7 +95,11 @@ export function useDeleteProgram() {
   return useMutation({
     mutationFn: async (id: number) =>
       ok(training.programs[":id"].$delete({ param: { id: String(id) } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.all }),
+    // The deleted program's own query goes rather than refetching into a 404.
+    onSuccess: (_, id) => {
+      client.removeQueries({ queryKey: queryKeys.program(id) });
+      void client.invalidateQueries({ queryKey: queryKeys.all });
+    },
   });
 }
 

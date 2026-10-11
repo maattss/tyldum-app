@@ -37,6 +37,8 @@ export function vegvesenLookup(apiKey: string, fetchImpl: typeof fetch = fetch):
       `${ENDPOINT}?kjennemerke=${encodeURIComponent(registration)}`,
       {
         headers: { "SVV-Authorization": `Apikey ${apiKey}`, accept: "application/json" },
+        // Someone is waiting for the answer on the asset page.
+        signal: AbortSignal.timeout(10_000),
       },
     );
 

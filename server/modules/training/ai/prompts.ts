@@ -98,6 +98,10 @@ export async function generateStructured<Schema extends z.ZodType>(
     prompt,
     tools: { respond: tool({ description: "Give your answer.", inputSchema: schema }) },
     toolChoice: { type: "tool", toolName: "respond" },
+    // A reply is a few sentences and at most one session; a minute is long enough to wait
+    // on a phone, and the cap keeps a runaway answer from costing credits.
+    maxOutputTokens: 4000,
+    abortSignal: AbortSignal.timeout(60_000),
   });
   const [call] = toolCalls;
 

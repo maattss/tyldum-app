@@ -59,6 +59,14 @@ export function createApp({
     new Hono<AppEnv>()
       .basePath("/api")
 
+      // Anything a route did not expect: logged, and answered as JSON like every other
+      // error, rather than Hono's plain-text 500.
+      .onError((error, c) => {
+        console.error("Unhandled API error:", error);
+
+        return c.json({ error: "internal" }, 500);
+      })
+
       // Signing in happens here, so these are the only routes without a session check.
       // Registered first: Hono runs matching handlers in order, and this one answers.
       .on(["GET", "POST"], "/auth/*", (c) => authHandler(c.req.raw))

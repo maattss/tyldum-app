@@ -222,6 +222,35 @@ describe("vehicle lookup", () => {
     });
 
     expect(response.status).toBe(422);
+    expect(lookups).toEqual([]);
+  });
+
+  test("never asks the register about someone else's asset", async () => {
+    const car = await newAsset("Bil", "car");
+
+    const response = await call(
+      "POST",
+      `/api/budget/assets/${car}/vehicle`,
+      { registration: "EK12345" },
+      "user_someone_else",
+    );
+
+    expect(response.status).toBe(404);
+    expect(lookups).toEqual([]);
+  });
+
+  test("answers 502 when the register fails, not a bare 500", async () => {
+    app = build(async () => {
+      throw new Error("Statens vegvesen answered 500");
+    });
+    const car = await newAsset("Bil", "car");
+
+    const response = await call("POST", `/api/budget/assets/${car}/vehicle`, {
+      registration: "EK12345",
+    });
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "lookup_failed" });
   });
 
   test("answers 503 when no API key is configured", async () => {

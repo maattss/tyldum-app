@@ -121,7 +121,14 @@ export function ProgramPage() {
         </Button>
       </div>
 
-      {shown.data ? <ProgramView program={shown.data} /> : <Skeleton className="h-40" />}
+      {shown.data ? (
+        // Keyed by program, so which phase is open does not carry over to another one.
+        <ProgramView key={shown.data.id} program={shown.data} onDeleted={() => setSelected(null)} />
+      ) : shown.isError ? (
+        <p className="text-destructive text-sm">{common.loadFailed}</p>
+      ) : (
+        <Skeleton className="h-40" />
+      )}
 
       {others.length > 0 && (
         <section className="mt-8">
@@ -178,7 +185,7 @@ function ProgramHeading({
   );
 }
 
-function ProgramView({ program }: { program: ProgramTree }) {
+function ProgramView({ program, onDeleted }: { program: ProgramTree; onDeleted: () => void }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
   const [open, setOpen] = useState<number | null>(program.currentPhaseId);
@@ -193,7 +200,7 @@ function ProgramView({ program }: { program: ProgramTree }) {
           <div className="flex shrink-0 gap-1">
             <RenameDialog id={program.id} name={program.name} />
             <ArchiveButton id={program.id} archived={program.status === "archived"} />
-            <DeleteButton id={program.id} name={program.name} />
+            <DeleteButton id={program.id} name={program.name} onDeleted={onDeleted} />
           </div>
         </div>
         {program.description && <p className="mt-3 text-sm">{program.description}</p>}
@@ -368,7 +375,16 @@ function ArchiveButton({ id, archived }: { id: number; archived: boolean }) {
   );
 }
 
-function DeleteButton({ id, name }: { id: number; name: string }) {
+function DeleteButton({
+  id,
+  name,
+  onDeleted,
+}: {
+  id: number;
+  name: string;
+  /** Back to the current program: the deleted one is gone. */
+  onDeleted: () => void;
+}) {
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
   const remove = useDeleteProgram();
@@ -391,7 +407,10 @@ function DeleteButton({ id, name }: { id: number; name: string }) {
             variant="destructive"
             onClick={() =>
               remove.mutate(id, {
-                onSuccess: () => toast.success(t.deleted),
+                onSuccess: () => {
+                  onDeleted();
+                  toast.success(t.deleted);
+                },
                 onError: () => toast.error(common.saveFailed),
               })
             }
