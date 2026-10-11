@@ -28,6 +28,15 @@ alone: programs, profile and content are his, not a product for others.
   68 sets of history) and Vinter 2026/27 (starts 20 October by itself).
 - Polish pass, first round (branch `polish`): see the ticks below.
 
+**Loading or replacing a program in production** (dry run without `--apply`;
+`--replace` only works while no workout is logged on it):
+
+```bash
+vercel env pull "$TMPDIR/prod.env" --environment=production --yes
+npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email tyldum@live.no --program winter-2026 --apply --replace
+rm "$TMPDIR/prod.env"
+```
+
 ## Next: polish and review
 
 A pass over the whole app before more features, so what is there is solid. Found while
