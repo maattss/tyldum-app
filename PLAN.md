@@ -121,6 +121,14 @@ what changes (a trade, a new loan term), and see each month what is left over,
 for the household and for the rental flat on its own. Amounts are data in the app, never
 in the repo.
 
+**Ownership share (S-M), first:**
+
+- [ ] Mats owns 55 % of Fabrikkgaten and 50 % of its mortgage. For now the stored values
+      are his share and the names say so ("Fabrikkgaten (55 %)"). Better: an
+      `ownership_share` on each asset (basis points, default 100 %), the full value stored
+      and shown, and net worth counting only the share. The house index then estimates
+      from the full bank value, and the share can change without rewriting history.
+
 **Prices for stocks and funds (M-L):**
 
 - [ ] **Holdings under an asset:** `asset_holdings` (asset, instrument, units, cost
@@ -206,6 +214,12 @@ in the repo.
 - [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
       penalties. Mulligan (`~/Developer/mulligan`) stays the scoring app for now.
 - [ ] Stats: trends over time, especially "drives missed right" for the slice.
+
+### 8. Last: a React Native app
+
+The end goal: the app as a React Native app (Expo), easier to use in the gym and on the
+golf course (offline logging, the rest timer and swing video on the phone). The Hono API
+and its contract stay; the web app keeps working. Decide after the golf steps.
 
 ## Decisions
 
