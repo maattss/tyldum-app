@@ -92,6 +92,13 @@
       "when": 1791743823963,
       "tag": "0012_training_heavy_squat_note",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1791745075955,
+      "tag": "0013_golf_bag",
+      "breakpoints": true
     }
   ]
 }

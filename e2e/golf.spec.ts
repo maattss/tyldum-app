@@ -30,4 +30,24 @@ test.describe("golf", () => {
     await expect(page.getByRole("heading", { name: "The bag" })).toBeVisible();
     await expect(page.getByText("30 m gap")).toBeVisible();
   });
+
+  test("a club's carry and name change, and change back", async ({ page }) => {
+    await signInAt(page, "/golf/profile");
+    const dialog = page.getByRole("dialog");
+
+    await page.getByRole("button", { name: "Edit 7-iron" }).click();
+    await dialog.getByLabel("Name").fill("7-iron (test)");
+    await dialog.getByLabel("Carry (m)").fill("150");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("button", { name: "Edit 7-iron (test)" })).toContainText("150 m");
+    await expect(page.getByText("Only 5 m apart").first()).toBeVisible();
+
+    // Back as it was, so the run leaves the bag alone.
+    await page.getByRole("button", { name: "Edit 7-iron (test)" }).click();
+    await dialog.getByLabel("Name").fill("7-iron");
+    await dialog.getByLabel("Carry (m)").fill("145");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("button", { name: "Edit 7-iron" })).toContainText("145 m");
+  });
 });

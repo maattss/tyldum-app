@@ -35,10 +35,12 @@ export function ModuleSubnav() {
               end={path === ""}
               aria-current={current ? "page" : undefined}
               className={cn(
-                "-mb-px border-b-2 pb-2.5 text-[15px] whitespace-nowrap",
+                // The underline grows from the middle when a tab becomes current.
+                "relative pb-2.5 text-[15px] whitespace-nowrap transition-colors",
+                "after:bg-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:transition-transform after:duration-300 after:ease-out",
                 current
-                  ? "border-foreground text-foreground font-semibold"
-                  : "text-muted-foreground border-transparent",
+                  ? "text-foreground font-semibold after:scale-x-100"
+                  : "text-muted-foreground hover:text-foreground after:scale-x-0",
               )}
             >
               {label[locale]}

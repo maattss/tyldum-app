@@ -1,0 +1,1 @@
+ALTER TABLE "golf_profiles" ADD COLUMN "bag" jsonb;

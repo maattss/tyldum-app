@@ -23,5 +23,9 @@ export function HomeRow({
 
 /** A figure in a home row, in the condensed face. */
 export function HomeFigure({ children }: { children: ReactNode }) {
-  return <span className="font-heading text-xl font-semibold tabular-nums">{children}</span>;
+  return (
+    <span className="font-heading animate-in fade-in text-xl font-semibold tabular-nums duration-500">
+      {children}
+    </span>
+  );
 }

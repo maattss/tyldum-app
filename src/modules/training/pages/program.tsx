@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
+import { Collapse } from "@/components/collapse";
 import { cn } from "@/lib/utils";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { GOAL_LABELS } from "../domain/kinds";
@@ -232,12 +233,12 @@ function ProgramView({ program, onDeleted }: { program: ProgramTree; onDeleted: 
                 </span>
                 <ChevronDown
                   className={cn(
-                    "text-muted-foreground size-4 shrink-0 transition-transform",
+                    "text-muted-foreground size-4 shrink-0 transition-transform duration-300",
                     expanded && "rotate-180",
                   )}
                 />
               </button>
-              {expanded && (
+              <Collapse open={expanded}>
                 <div className="space-y-4 pb-4">
                   {phase.sessions.map((session) => (
                     <div key={session.id}>
@@ -274,7 +275,7 @@ function ProgramView({ program, onDeleted }: { program: ProgramTree; onDeleted: 
                     </div>
                   ))}
                 </div>
-              )}
+              </Collapse>
             </li>
           );
         })}

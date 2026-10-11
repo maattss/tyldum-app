@@ -652,7 +652,7 @@ function SetRow({
   if (logged && !editing) {
     return (
       <div className="flex items-center gap-3 px-4 py-2.5">
-        <span className="bg-muted text-highlight flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+        <span className="bg-muted text-highlight animate-in zoom-in-50 fade-in flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold duration-300 ease-out">
           <Check className="size-4" />
         </span>
         <span className="flex-1 text-sm tabular-nums">
@@ -857,7 +857,7 @@ function RestTimer({
   }, [left, onDone, t.restOver]);
 
   return (
-    <div className="fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),1.25rem)] z-40 px-5 md:bottom-6">
+    <div className="animate-in fade-in slide-in-from-bottom-4 fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),1.25rem)] z-40 px-5 duration-300 ease-out md:bottom-6">
       <div className="bg-card mx-auto max-w-md overflow-hidden rounded-[20px] border shadow-lg shadow-black/10">
         <div className="flex items-center gap-3 py-2 pr-2 pl-4">
           <Timer className="text-muted-foreground size-4" />

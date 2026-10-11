@@ -31,13 +31,15 @@ export function ListRow({
         {meta && <span className="text-muted-foreground block text-[13px]">{meta}</span>}
       </span>
       {trailing}
-      {to && <ChevronRight className="text-muted-foreground size-4 shrink-0" />}
+      {to && (
+        <ChevronRight className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+      )}
     </>
   );
   const classes = cn("flex min-h-14 items-center gap-3 py-3", className);
 
   return to ? (
-    <Link to={to} className={cn(classes, "hover:text-highlight transition-colors")}>
+    <Link to={to} className={cn(classes, "group hover:text-highlight transition-colors")}>
       {content}
     </Link>
   ) : (

@@ -2,6 +2,7 @@ import { ChevronDown, Eye, Lightbulb, Wrench } from "lucide-react";
 import { useState } from "react";
 import { useParams } from "react-router";
 import { useLocale, useMessages } from "@/lib/i18n/context";
+import { Collapse } from "@/components/collapse";
 import { cn } from "@/lib/utils";
 import { drillById } from "../content/drills";
 import { faultById } from "../content/faults";
@@ -109,13 +110,13 @@ function CauseCard({
         </span>
         <ChevronDown
           className={cn(
-            "text-muted-foreground size-4 shrink-0 transition-transform",
+            "text-muted-foreground size-4 shrink-0 transition-transform duration-300",
             expanded && "rotate-180",
           )}
         />
       </button>
 
-      {expanded && (
+      <Collapse open={expanded}>
         <div className="space-y-4 border-t p-4">
           <div>
             <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
@@ -146,7 +147,7 @@ function CauseCard({
             </div>
           </div>
         </div>
-      )}
+      </Collapse>
     </section>
   );
 }

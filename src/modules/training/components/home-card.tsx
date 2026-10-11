@@ -103,7 +103,7 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-card flex flex-col gap-1 rounded-[20px] p-5">
+    <section className="bg-card animate-in fade-in flex flex-col gap-1 rounded-[20px] p-5 duration-500">
       <Link to="/training" className="text-muted-foreground text-[13px] hover:underline">
         {label}
       </Link>

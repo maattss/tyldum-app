@@ -36,7 +36,10 @@ export function AppLayout() {
         </header>
         <main className="px-5 pt-[max(env(safe-area-inset-top),2.5rem)] pb-32 md:px-8 md:pt-4 md:pb-10">
           <ModuleSubnav />
-          <Outlet />
+          {/* Keyed by the path, so each page eases in as it opens. */}
+          <div key={pathname} className="animate-page">
+            <Outlet />
+          </div>
         </main>
       </SidebarInset>
       <MobileTabBar />

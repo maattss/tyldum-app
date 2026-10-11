@@ -18,7 +18,11 @@ Mats alone: programs, profile and content are his, not a product for others.
   2026/27** (Volum, Tung styrke 1 from 1 December, Lett uke (jul) from 21 December, Tung
   styrke 2 from 28 December, Overgang og fart from 1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills, four practice
-  sessions, the bag with carry and gaps, profile (handicap 15, main fault slice).
+  sessions, the bag with carry and gaps (clubs renamed, added, removed and their carry
+  changed on the profile page; saved in `golf_profiles.bag`), profile (handicap 15, main
+  fault slice).
+- **Motion:** pages ease in, presses give a little, sections fold open, the logged set
+  and the rest timer arrive softly; none with reduced motion (`src/index.css`).
 - **Account:** language, theme, passkeys, password, other devices, AI credits left.
 
 ## Next steps, in order
