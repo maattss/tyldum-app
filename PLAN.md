@@ -17,7 +17,7 @@ alone: programs, profile and content are his, not a product for others.
 | Polish and review, first round    | Done (`1ba3031`)                  |
 | **Next: Mats's open questions**   | Waiting on Mats, see below        |
 | **Then: polish, second round**    | Planned, small                    |
-| **Then: UI redesign**             | Sketched, direction chosen        |
+| **Then: UI redesign**             | Sketched, ready to build          |
 | **Then: 2b. Golf made Mats's**    | Planned                           |
 | 3. Golf: swing video tools        | Planned                           |
 | 4. Golf: pose analysis            | Planned                           |
@@ -63,8 +63,8 @@ The home page and sub-navigation items may be easier to settle in the redesign (
 
 ### 3. UI redesign
 
-The app works but looks like stock shadcn. Sketched on 2026-10-11 on a design canvas
-(https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd); Mats chose a direction. See the
+The app works but looks like stock shadcn. Every screen is sketched, dark and light, on a
+design canvas (https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd). See the
 redesign section under Phases.
 
 ### 4. 2b. Golf made Mats's (one PR)
@@ -280,36 +280,47 @@ that must survive missed days, so the module was rebuilt around a rotation:
 
 ### UI redesign
 
-Direction chosen 2026-10-11 from three sketched ones (Kraft, Fjord, Bento) and four
-palettes:
+Direction chosen 2026-10-11 on the sketch canvas
+(https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd), which now holds only the chosen
+sketches, dark and light. It started from a louder "Kraft" layout with a "Skog + messing"
+palette; Mats found that too much, so it was toned down: darker, calmer and simpler.
 
-- **Layout "Kraft":** dark and sporty; big condensed numbers (Barlow Condensed for display
-  and figures, Barlow for text); home leads with the next session as a large accent card
-  with a start button, then the week (sessions done against the aim) and one small tile
-  per module; the next-session page shows each exercise's weight large, with up/hold
-  against last time and a start button fixed at the bottom; a floating, icon-only pill
-  for navigation on the phone.
-- **Palette "Skog + messing":** background `#0F1613`, surface `#19231F`, raised
-  `#26332D`, text `#EFEDE4`, muted `#A3AEA7`, accent (brass) `#D9B45B`, text on the
-  accent `#0F1613`. Dark is the main theme; a light theme still needs designing.
-- **Sign-in:** minimal and exclusive. "TYLDUM SPACE" with a small "Privat" badge, a large
-  "T" in the background, "Én app. Én bruker." (the second line in brass) and one line
-  under it; passkey as the main button, email and password as the quiet alternative.
-  Never list or name the modules there, since they will change, and never show data,
-  not even blurred.
+- **Look:** Barlow Condensed for headings and figures, Barlow for text. Headings in
+  normal case at about 32 px, no giant numbers or background letters. Lists with thin
+  dividers rather than a card for everything; at most one card per screen (e.g. the next
+  session on home). Sub-navigation as quiet tabs with an underline.
+- **Brass sparingly:** only the main button, the current item in the navigation (with a
+  small dot) and small highlights such as "+5" or a link. No large brass surfaces.
+- **Dark theme:** background `#0A0E0C`, surface `#121815`, line `#1D2521`, text
+  `#E6E4DD`, muted `#8B958F`, highlight (brass) `#C9A758`, main button `#C9A758` with
+  `#0A0E0C` text.
+- **Light theme:** background `#F5F4F0`, surface `#FFFFFF`, line `#E3E1DA`, text
+  `#151A17`, muted `#5F6661`, highlight `#8A6A1E` (darker brass, for contrast), main
+  button `#18211D` with `#F5F4F0` text. Same layout; only the tokens differ. Dark,
+  light or system, chosen on the account page.
+- **Navigation on the phone:** a floating pill with icons only (home and one per
+  module); the account behind the initials on home. Hidden during a workout.
+- **Screens sketched:** home, next session, workout in progress (a quiet rest row with a
+  thin progress line, steppers for reps and kilos), workout done (RPE 1-10, notes),
+  budget, golf, account, sign-in.
+- **Sign-in:** the wordmark "tyldum.app" (".app" in brass) with a small "Privat", "Én app. Én bruker." (the second
+  line in brass) and one line under it; passkey as the main button, email and password
+  as the quiet alternative. Never list or name the modules there, since they will
+  change, and never show data, not even blurred.
+- **Amounts** hidden behind a tap (an eye) in the budget and on home.
 
-Steps (sketch first, then build):
+Steps:
 
-- [ ] Sketch the remaining screens in the chosen look: budget, a workout in progress with
-      the rest timer, golf, account; and the light theme.
-- [ ] **Foundation:** palette and fonts as tokens in `src/index.css` (shadcn's variables),
-      so existing components pick them up; the floating pill navigation in place of the tab
-      bar; the sidebar restyled for desktop.
+- [x] Sketch every screen, dark and light (2026-10-11).
+- [ ] **Foundation:** both themes as tokens in `src/index.css` (shadcn's variables), so
+      existing components pick them up; Barlow and Barlow Condensed in place of Geist; the
+      floating pill navigation in place of the tab bar; the sidebar restyled for desktop.
 - [ ] **Sign-in page** as sketched, phone and desktop.
-- [ ] **Home and next session** as sketched; the module tiles come from each module, so a
-      new module brings its own.
-- [ ] The rest of the pages, module by module; check each on a phone in both languages.
-- [ ] Amounts hidden behind a tap (an eye on the budget tile), as sketched.
+- [ ] **Home and next session** as sketched; what home shows per module comes from each
+      module, so a new module brings its own.
+- [ ] **Workout in progress and done** as sketched.
+- [ ] The rest of the pages, module by module; check each on a phone in both languages
+      and both themes.
 
 ### 2b. Golf made Mats's
 
