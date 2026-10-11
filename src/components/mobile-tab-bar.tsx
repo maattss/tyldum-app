@@ -44,13 +44,16 @@ export function MobileTabBar() {
             aria-label={label}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "flex size-12 flex-col items-center justify-center gap-1",
+              "press flex size-12 flex-col items-center justify-center gap-1",
               current ? "text-highlight" : "text-muted-foreground",
             )}
           >
             <Icon className="size-[22px]" />
             <span
-              className={cn("size-1 rounded-full", current ? "bg-current" : "bg-transparent")}
+              className={cn(
+                "size-1 rounded-full bg-current transition-[scale,opacity] duration-300 ease-out",
+                current ? "scale-100 opacity-100" : "scale-0 opacity-0",
+              )}
             />
           </NavLink>
         ))}

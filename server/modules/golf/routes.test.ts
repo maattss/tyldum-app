@@ -12,14 +12,14 @@ beforeAll(async () => {
 
 const newUser = () => `user_${crypto.randomUUID()}`;
 
-function call(user: string | null, method: string, body?: unknown) {
+function call(user: string | null, method: string, body?: unknown, path = "/api/golf/profile") {
   const headers: Record<string, string> = { "content-type": "application/json" };
 
   if (user !== null) {
     headers["x-test-user"] = user;
   }
 
-  return app.request("/api/golf/profile", {
+  return app.request(path, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -58,5 +58,52 @@ describe("golf profile", () => {
     expect((await call(user, "PUT", { handicap: 60, mainFault: null })).status).toBe(422);
     expect((await call(user, "PUT", { handicap: 12.34, mainFault: null })).status).toBe(422);
     expect((await call(user, "PUT", { handicap: 12, mainFault: "yips" })).status).toBe(422);
+  });
+});
+
+describe("golf bag", () => {
+  const bag = (user: string | null, method: string, body?: unknown) =>
+    call(user, method, body, "/api/golf/bag");
+  const club = (id: string, carry: number | null, name = id) => ({ id, name, model: "", carry });
+  const saved = async (user: string) =>
+    ((await (await bag(user, "GET")).json()) as { clubs: { id: string }[] }).clubs;
+
+  test("needs a signed-in user", async () => {
+    expect((await bag(null, "GET")).status).toBe(401);
+    expect((await bag(null, "PUT", { clubs: [] })).status).toBe(401);
+  });
+
+  test("is null until saved, then saved longest first, beside the profile", async () => {
+    const user = newUser();
+
+    expect(await (await bag(user, "GET")).json()).toEqual({ clubs: null });
+
+    await call(user, "PUT", { handicap: 15, mainFault: "slice" });
+    const put = await bag(user, "PUT", {
+      clubs: [club("putter", null), club("7i", 145, " 7-jern "), club("driver", 225)],
+    });
+
+    expect(put.status).toBe(200);
+    expect(await put.json()).toEqual({
+      clubs: [club("driver", 225), club("7i", 145, "7-jern"), club("putter", null)],
+    });
+    expect((await saved(user)).map((c) => c.id)).toEqual(["driver", "7i", "putter"]);
+    // Saving the bag leaves the profile alone, and the other way round.
+    expect(await (await call(user, "GET")).json()).toEqual({
+      profile: { handicap: 15, mainFault: "slice" },
+    });
+    await call(user, "PUT", { handicap: 14.8, mainFault: "slice" });
+    expect(await saved(user)).toHaveLength(3);
+    expect(await (await bag(newUser(), "GET")).json()).toEqual({ clubs: null });
+  });
+
+  test("refuses nonsense", async () => {
+    const user = newUser();
+
+    expect((await bag(user, "PUT", { clubs: [club("a", 0)] })).status).toBe(422);
+    expect((await bag(user, "PUT", { clubs: [club("a", 401)] })).status).toBe(422);
+    expect((await bag(user, "PUT", { clubs: [club("a", 145.5)] })).status).toBe(422);
+    expect((await bag(user, "PUT", { clubs: [club("a", 100, " ")] })).status).toBe(422);
+    expect((await bag(user, "PUT", { clubs: [club("a", 100), club("a", 90)] })).status).toBe(422);
   });
 });

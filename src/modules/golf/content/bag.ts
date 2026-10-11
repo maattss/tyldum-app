@@ -1,8 +1,13 @@
-import type { Localized } from "../../../lib/i18n/locale.js";
+import type { Locale, Localized } from "../../../lib/i18n/locale.js";
 import type { Club } from "../domain/bag.js";
 
-/** Mats's clubs, longest first: regular flex throughout, carry in metres (2026-10-11). */
-export const CLUBS: Club[] = [
+type DefaultClub = Omit<Club, "name"> & { name: Localized };
+
+/**
+ * Mats's clubs as of 2026-10-11, longest first: regular flex throughout, carry in metres.
+ * The bag until the first change is saved; after that it lives in the golf profile.
+ */
+const DEFAULT_CLUBS: DefaultClub[] = [
   { id: "driver", name: { en: "Driver", no: "Driver" }, model: "Cobra DS-Adapt Max-K", carry: 225 },
   { id: "5w", name: { en: "5-wood", no: "5-tre" }, model: "Callaway Rogue ST Max", carry: 195 },
   { id: "4h", name: { en: "4-hybrid", no: "4-hybrid" }, model: "Cobra DS-Adapt", carry: 175 },
@@ -21,6 +26,11 @@ export const CLUBS: Club[] = [
   { id: "56", name: { en: "56° wedge", no: "56° wedge" }, model: "Cobra King X", carry: 80 },
   { id: "putter", name: { en: "Putter", no: "Putter" }, model: "Spider Tour X", carry: null },
 ];
+
+/** The default bag, named in the language showing. */
+export function defaultClubs(locale: Locale): Club[] {
+  return DEFAULT_CLUBS.map((club) => ({ ...club, name: club.name[locale] }));
+}
 
 /** The rest of what goes in the bag, as label and value. */
 export const GEAR: { label: Localized; value: Localized }[] = [
