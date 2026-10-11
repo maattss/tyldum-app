@@ -1,8 +1,8 @@
 import { percentLabel } from "@/modules/budget/domain/cash-flow";
 import { shares } from "@/modules/budget/domain/chart";
-import { formatKr } from "@/modules/budget/domain/money";
 import type { AllocationSlice } from "@/modules/budget/domain/portfolio";
 import { useLocale, useMessages } from "@/lib/i18n/context";
+import { useAmounts } from "../amounts";
 
 const en = {
   empty: "No values recorded for this month.",
@@ -24,6 +24,7 @@ const no: typeof en = {
  * 3:1 contrast, so colour alone may not carry identity.
  */
 export function AllocationBar({ slices }: { slices: readonly AllocationSlice[] }) {
+  const { kr, visible } = useAmounts();
   const { locale } = useLocale();
   const t = useMessages({ en, no });
 
@@ -48,7 +49,12 @@ export function AllocationBar({ slices }: { slices: readonly AllocationSlice[] }
               flex: `${fractions[index] ?? 0} 1 0%`,
               background: `var(--viz-${slice.seriesSlot})`,
             }}
-            title={`${slice.label[locale]}: ${formatKr(slice.ore)} (${percentLabel(fractions[index] ?? 0)}%)`}
+            // Shares say much of what the amounts would, so they hide with them.
+            title={
+              visible
+                ? `${slice.label[locale]}: ${kr(slice.ore)} (${percentLabel(fractions[index] ?? 0)}%)`
+                : slice.label[locale]
+            }
           />
         ))}
       </div>
@@ -63,8 +69,12 @@ export function AllocationBar({ slices }: { slices: readonly AllocationSlice[] }
               <span className="truncate">{slice.label[locale]}</span>
             </span>
             <span className="shrink-0 tabular-nums">
-              {formatKr(slice.ore)}{" "}
-              <span className="text-muted-foreground">{percentLabel(fractions[index] ?? 0)}%</span>
+              {kr(slice.ore)}{" "}
+              {visible && (
+                <span className="text-muted-foreground">
+                  {percentLabel(fractions[index] ?? 0)}%
+                </span>
+              )}
             </span>
           </li>
         ))}

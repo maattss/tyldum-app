@@ -26,7 +26,7 @@ import {
   compareWithPreviousMonth,
   savings,
 } from "@/modules/budget/domain/cash-flow";
-import { formatKr, MINUS_SIGN, type Ore } from "@/modules/budget/domain/money";
+import { MINUS_SIGN, type Ore } from "@/modules/budget/domain/money";
 import {
   latestChange,
   type Portfolio,
@@ -41,6 +41,8 @@ import {
 import { budgetMessages, tickMonthFormat } from "@/modules/budget/messages";
 import { type Locale, useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { useAmounts } from "../amounts";
+import { AmountsToggle } from "../components/amounts-toggle";
 
 /**
  * How many months the charts cover. A constant, not a setting: the window is a design
@@ -117,15 +119,18 @@ export function DashboardPage() {
     <div className="max-w-5xl">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+          <h1 className="page-title">{t.title}</h1>
           <p className="text-muted-foreground text-sm">{monthLabel(now, locale)}</p>
         </div>
-        <Button asChild size="sm" variant="outline">
-          <Link to="/budget/month">
-            <PencilLine />
-            {t.enterThisMonth}
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <AmountsToggle />
+          <Button asChild size="sm" variant="outline">
+            <Link to="/budget/month">
+              <PencilLine />
+              {t.enterThisMonth}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {assets.isPending || finances.isPending ? (
@@ -174,7 +179,7 @@ function Overview({
           }
           hero
         />
-        <div className="grid gap-4 sm:grid-cols-3 lg:col-span-2">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4 lg:col-span-2">
           <StatTile
             label={common.income}
             ore={cashFlow.current?.incomeOre ?? 0}
@@ -281,7 +286,7 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={cn("bg-card rounded-xl border p-5", className)}>
+    <section className={cn("bg-card rounded-[20px] p-5", className)}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-medium">{title}</h2>
         {action}
@@ -311,6 +316,7 @@ function HoldingsPanel({
   now: YearMonth;
   portfolio: Portfolio;
 }) {
+  const { kr } = useAmounts();
   const { locale } = useLocale();
   const t = useMessages(messages);
 
@@ -321,7 +327,7 @@ function HoldingsPanel({
       action={
         <span className="font-medium tabular-nums">
           {total > 0 ? sign : ""}
-          {formatKr(total)}
+          {kr(total)}
         </span>
       }
     >
@@ -364,6 +370,7 @@ function HoldingsPanel({
  * text, so nothing is gated behind a hover.
  */
 function RecentMonths({ finances }: { finances: MonthlyFinance[] }) {
+  const { kr } = useAmounts();
   const recent = finances.slice(0, 6);
   const { locale } = useLocale();
   const t = useMessages(messages);
@@ -394,16 +401,12 @@ function RecentMonths({ finances }: { finances: MonthlyFinance[] }) {
                     {monthLabel(month, locale)}
                   </Link>
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {formatKr(month.incomeOre)}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {formatKr(month.spendingOre)}
-                </TableCell>
+                <TableCell className="text-right tabular-nums">{kr(month.incomeOre)}</TableCell>
+                <TableCell className="text-right tabular-nums">{kr(month.spendingOre)}</TableCell>
                 <TableCell
                   className={cn("text-right tabular-nums", savings(month) < 0 && "text-bad")}
                 >
-                  {formatKr(savings(month))}
+                  {kr(savings(month))}
                 </TableCell>
               </TableRow>
             ))}

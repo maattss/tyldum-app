@@ -45,6 +45,7 @@ import {
   ownWorkout,
   recentWorkoutsWithSets,
   startWorkout,
+  suggestedWeights,
   updateSet,
   workoutDetail,
 } from "./repositories/workouts.js";
@@ -135,12 +136,19 @@ export function trainingRoutes({ database, model }: Dependencies) {
           upcomingProgram(db, userId, current?.program ?? null, on),
         ]);
         const yesterday = trainedYesterday(last, on);
+        // The next session's weights as the logger will suggest them, not the program's
+        // starting ones.
+        const weights =
+          current?.phase && current.next
+            ? await suggestedWeights(db, userId, current.phase.id, current.next.exercises, on)
+            : {};
 
         return c.json({
           on,
           program: current ? { ...current.program, phases: current.tree.phases } : null,
           phase: current?.phase ?? null,
           nextSessionId: current?.next?.id ?? null,
+          suggestedWeights: weights,
           inProgress,
           thisWeek,
           yesterday: yesterday ? { label: yesterday.label, name: yesterday.name } : null,

@@ -82,7 +82,7 @@ export function ExercisesPage() {
     <div className="max-w-3xl">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+          <h1 className="page-title">{t.title}</h1>
           <p className="text-muted-foreground text-sm">{t.subtitle}</p>
         </div>
         <AddExerciseDialog />
@@ -110,7 +110,7 @@ export function ExercisesPage() {
             className={cn(
               "rounded-full border px-3 py-1 text-sm",
               modality === option
-                ? "bg-primary text-primary-foreground border-primary"
+                ? "bg-muted text-highlight border-transparent font-semibold"
                 : "hover:bg-muted",
             )}
           >
@@ -149,14 +149,14 @@ function ExerciseList({ exercises }: { exercises: Exercise[] }) {
   }
 
   return (
-    <ul className="bg-card divide-y rounded-xl border">
+    <ul className="bg-card divide-y rounded-[20px]">
       {exercises.map((exercise) => (
         <li key={exercise.id} className="px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <span className="font-medium">{exerciseName(exercise.name, locale)}</span>
             <span className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
               {exercise.custom && (
-                <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 font-medium">
+                <span className="bg-highlight/10 text-highlight rounded-full px-2 py-0.5 font-medium">
                   {t.yours}
                 </span>
               )}
@@ -257,7 +257,7 @@ function AddExerciseDialog() {
                   className={cn(
                     "rounded-full border px-3 py-1 text-sm",
                     modality === option
-                      ? "bg-primary text-primary-foreground border-primary"
+                      ? "bg-muted text-highlight border-transparent font-semibold"
                       : "hover:bg-muted",
                   )}
                 >

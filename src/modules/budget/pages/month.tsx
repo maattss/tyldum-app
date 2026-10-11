@@ -276,7 +276,7 @@ function AssetValuesForm({
       {sections.map(({ heading, group, sign }) => (
         <div key={heading}>
           <h3 className="mb-2 text-sm font-medium">{heading}</h3>
-          <div className="bg-card divide-y overflow-hidden rounded-xl border">
+          <div className="bg-card divide-y overflow-hidden rounded-[20px]">
             {group.map((asset) => (
               // Stacked on a phone, side by side from sm up, so the field gets the whole
               // width when there is none to spare.

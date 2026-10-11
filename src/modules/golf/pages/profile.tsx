@@ -49,7 +49,7 @@ export function ProfilePage() {
   return (
     <div className="max-w-xl">
       <div className="mb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+        <h1 className="page-title">{t.title}</h1>
         <p className="text-muted-foreground text-sm">{t.subtitle}</p>
       </div>
       {profile.isPending ? (
@@ -95,7 +95,7 @@ function ProfileForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="bg-card space-y-6 rounded-xl border p-5">
+    <form onSubmit={submit} noValidate className="bg-card space-y-6 rounded-[20px] p-5">
       <div className="space-y-1.5">
         <Label htmlFor="handicap">{t.handicap}</Label>
         <Input
@@ -130,7 +130,7 @@ function ProfileForm({
               className={cn(
                 "rounded-full border px-3 py-1.5 text-sm",
                 fault === option
-                  ? "bg-primary text-primary-foreground border-primary"
+                  ? "bg-muted text-highlight border-transparent font-semibold"
                   : "hover:bg-muted",
               )}
             >

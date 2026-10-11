@@ -261,6 +261,18 @@ describe("weight suggestions", () => {
     expect(byName(a, "Seated Cable Row").suggestion).toEqual({ weightKg: 61, reason: "repeat" });
   });
 
+  test("the front page shows the next session at the weights the logger will suggest", async () => {
+    const user = await withSeason();
+    const { suggestedWeights } = await today(user, "2026-10-12");
+    const a = await startNext(user, "2026-10-12");
+
+    for (const entry of a.exercises) {
+      expect(suggestedWeights[entry.target.id]).toBe(entry.suggestion.weightKg);
+    }
+    // Not the program's starting 82.5 kg.
+    expect(suggestedWeights[byName(a, "Romanian Deadlift").target.id]).toBe(85);
+  });
+
   test("a new phase starts from its own targets, not the last phase's weights", async () => {
     const user = await withSeason();
     await loadProgram(db, user, winter2026);

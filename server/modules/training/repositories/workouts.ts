@@ -5,7 +5,7 @@ import type {
   UpdateSetInput,
 } from "../../../../src/modules/training/contract.js";
 import type { IsoDate } from "../../../../src/modules/training/domain/dates.js";
-import { suggestWeight } from "../../../../src/modules/training/domain/progression.js";
+import { suggestWeight, type Target } from "../../../../src/modules/training/domain/progression.js";
 import type { Database } from "../../../db/database.js";
 import { exercises, loggedSets, sessionExercises, sessions, workouts } from "../schema.js";
 
@@ -172,7 +172,7 @@ async function lastSetsInPhase(
   db: Database,
   userId: string,
   phaseId: number,
-  before: Workout,
+  before: Pick<Workout, "performedOn" | "id">,
   exerciseIds: number[],
 ) {
   if (exerciseIds.length === 0) {
@@ -221,6 +221,35 @@ async function lastSetsInPhase(
   }
 
   return sets;
+}
+
+/**
+ * Today's weight for each exercise of a session not yet started, keyed by the session
+ * exercise's id: what the logger will suggest once it is. Counts every workout finished
+ * in the phase up to and including the day.
+ */
+export async function suggestedWeights(
+  db: Database,
+  userId: string,
+  phaseId: number,
+  prescriptions: (Target & { id: number; exerciseId: number })[],
+  on: string,
+): Promise<Record<number, number | null>> {
+  const last = await lastSetsInPhase(
+    db,
+    userId,
+    phaseId,
+    // After every workout of the day: ids are Postgres integers, so its largest.
+    { performedOn: on, id: 2_147_483_647 },
+    prescriptions.map((prescription) => prescription.exerciseId),
+  );
+
+  return Object.fromEntries(
+    prescriptions.map((prescription) => [
+      prescription.id,
+      suggestWeight(prescription, last.get(prescription.exerciseId) ?? []).weightKg,
+    ]),
+  );
 }
 
 /**

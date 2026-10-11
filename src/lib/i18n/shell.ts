@@ -2,26 +2,24 @@
 const en = {
   appName: "tyldum.app",
   home: "Home",
+  navigation: "Main menu",
   account: "Account",
   signOut: "Sign out",
   theme: "Theme",
   language: "Language",
   greeting: (name: string) => `Hi, ${name}`,
-  homeSubtitle: "Everything in one place.",
-  open: "Open",
   themes: { light: "Light", dark: "Dark", system: "System" },
 };
 
 const no: typeof en = {
   appName: "tyldum.app",
   home: "Hjem",
+  navigation: "Hovedmeny",
   account: "Konto",
   signOut: "Logg ut",
   theme: "Tema",
   language: "Språk",
   greeting: (name: string) => `Hei, ${name}`,
-  homeSubtitle: "Alt på ett sted.",
-  open: "Åpne",
   themes: { light: "Lyst", dark: "Mørkt", system: "System" },
 };
 

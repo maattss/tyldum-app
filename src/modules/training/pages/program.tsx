@@ -108,14 +108,14 @@ export function ProgramPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight">{t.title}</h1>
+      <h1 className="mb-5 page-title">{t.title}</h1>
 
       {shown.data ? <ProgramView program={shown.data} /> : <Skeleton className="h-40" />}
 
       {others.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 font-semibold">{t.others}</h2>
-          <ul className="bg-card divide-y rounded-xl border">
+          <ul className="bg-card divide-y rounded-[20px]">
             {others.map((program) => (
               <li key={program.id}>
                 <button
@@ -174,7 +174,7 @@ function ProgramView({ program }: { program: ProgramTree }) {
 
   return (
     <>
-      <section className="bg-card mb-4 rounded-xl border p-5">
+      <section className="bg-card mb-4 rounded-[20px] p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <ProgramHeading program={program} />
@@ -193,7 +193,7 @@ function ProgramView({ program }: { program: ProgramTree }) {
           const expanded = open === phase.id || program.phases.length === 1;
 
           return (
-            <li key={phase.id} className="bg-card rounded-xl border">
+            <li key={phase.id} className="bg-card rounded-[20px]">
               <button
                 type="button"
                 aria-expanded={expanded}
@@ -204,7 +204,7 @@ function ProgramView({ program }: { program: ProgramTree }) {
                   <span className="font-medium">
                     {phase.name}
                     {phase.id === program.currentPhaseId && (
-                      <span className="text-primary ml-2 text-xs font-semibold">{t.current}</span>
+                      <span className="text-highlight ml-2 text-xs font-semibold">{t.current}</span>
                     )}
                   </span>
                   <span className="text-muted-foreground block text-sm">
@@ -239,7 +239,7 @@ function ProgramView({ program }: { program: ProgramTree }) {
                           <li key={exercise.id} className="flex justify-between gap-3">
                             <span className="truncate">
                               {exercise.superset && (
-                                <span className="text-primary mr-1 text-xs font-semibold">
+                                <span className="text-highlight mr-1 text-xs font-semibold">
                                   {exercise.superset}
                                 </span>
                               )}

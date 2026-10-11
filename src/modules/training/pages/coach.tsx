@@ -131,7 +131,7 @@ function Conversation({ saved }: { saved: { role: "user" | "assistant"; content:
     <div className="flex max-w-2xl flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+          <h1 className="page-title">{t.title}</h1>
           <p className="text-muted-foreground text-sm">{t.subtitle}</p>
         </div>
         {saved.length > 0 && (
@@ -162,7 +162,7 @@ function Conversation({ saved }: { saved: { role: "user" | "assistant"; content:
       </div>
 
       {turns.length === 0 && (
-        <p className="text-muted-foreground bg-card rounded-xl border p-4 text-sm">{t.empty}</p>
+        <p className="text-muted-foreground bg-card rounded-[20px] p-4 text-sm">{t.empty}</p>
       )}
 
       <ChatLog turns={turns} thinking={send.isPending} thinkingLabel={t.thinking}>
@@ -201,7 +201,7 @@ function ProposalCard({
   const t = useMessages(messages);
 
   return (
-    <section className="bg-card space-y-3 rounded-xl border p-4">
+    <section className="bg-card space-y-3 rounded-[20px] p-4">
       <div>
         <h2 className="font-semibold">
           {t.proposalTitle(proposal.sessionLabel, proposal.sessionName)}

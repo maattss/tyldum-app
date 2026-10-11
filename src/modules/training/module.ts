@@ -6,6 +6,7 @@ import {
   MessageCircle,
   ScrollText,
 } from "lucide-react";
+import { lazy } from "react";
 import type { AppModule } from "../types";
 
 export const trainingModule: AppModule = {
@@ -17,6 +18,7 @@ export const trainingModule: AppModule = {
     en: "The next session of the rotation, logged set by set, with the weight to use today.",
     no: "Neste økt i rotasjonen, logget sett for sett, med vekten du skal bruke i dag.",
   },
+  home: { kind: "card", Component: lazy(() => import("./components/home-card")) },
   nav: [
     { path: "", label: { en: "Next", no: "Neste" }, icon: CalendarCheck },
     { path: "/log", label: { en: "Log", no: "Logg" }, icon: ScrollText },
@@ -31,6 +33,8 @@ export const trainingModule: AppModule = {
     },
     {
       path: "workouts/:id",
+      // The logger has its own way back; the tab bar and sub-navigation step aside.
+      handle: { focused: true },
       lazy: async () => ({ Component: (await import("./pages/workout")).WorkoutPage }),
     },
     {

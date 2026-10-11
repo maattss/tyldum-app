@@ -35,8 +35,8 @@ export function ChatLog({
             className={cn(
               "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap",
               turn.role === "user"
-                ? "bg-primary text-primary-foreground rounded-br-md"
-                : "bg-muted rounded-bl-md",
+                ? "bg-accent text-accent-foreground rounded-br-md"
+                : "bg-card rounded-bl-md",
             )}
           >
             {turn.content}

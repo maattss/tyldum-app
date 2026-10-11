@@ -6,7 +6,8 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { niceDomain, ticks } from "@/modules/budget/domain/chart";
-import { formatCompact, formatKr, type Ore } from "@/modules/budget/domain/money";
+import { type Ore } from "@/modules/budget/domain/money";
+import { useAmounts } from "../amounts";
 
 /** One point of the series; null means "not recorded", drawn as a gap, never as zero. */
 export type TrendPoint = { label: string; ore: Ore | null };
@@ -31,6 +32,7 @@ type TrendChartProps = {
  * the same numbers as text.
  */
 export function TrendChart({ points, color, name, description }: TrendChartProps) {
+  const { kr, compact } = useAmounts();
   const domain = niceDomain(points.map((point) => point.ore));
   const config = { ore: { label: name, color } } satisfies ChartConfig;
 
@@ -48,7 +50,7 @@ export function TrendChart({ points, color, name, description }: TrendChartProps
         <YAxis
           domain={domain}
           ticks={ticks(domain)}
-          tickFormatter={(ore: number) => formatCompact(ore)}
+          tickFormatter={(ore: number) => compact(ore)}
           tickLine={false}
           axisLine={false}
           width={48}
@@ -63,7 +65,7 @@ export function TrendChart({ points, color, name, description }: TrendChartProps
               formatter={(ore) => (
                 <div className="flex w-full justify-between gap-4">
                   <span className="text-muted-foreground">{name}</span>
-                  <span className="font-medium tabular-nums">{formatKr(Number(ore))}</span>
+                  <span className="font-medium tabular-nums">{kr(Number(ore))}</span>
                 </div>
               )}
             />

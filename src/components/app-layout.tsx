@@ -1,11 +1,9 @@
-import { Link, Navigate, Outlet, useLocation } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { AppSidebar } from "@/components/app-sidebar";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { ModuleSubnav } from "@/components/module-subnav";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { useSession } from "@/lib/auth-client";
-import { useMessages } from "@/lib/i18n/context";
-import { shellMessages } from "@/lib/i18n/shell";
 
 /**
  * The signed-in shell: sidebar (tab bar on phones), header and the current page.
@@ -17,7 +15,6 @@ import { shellMessages } from "@/lib/i18n/shell";
 export function AppLayout() {
   const { data: session, isPending } = useSession();
   const { pathname, search } = useLocation();
-  const t = useMessages(shellMessages);
 
   if (isPending) {
     return null;
@@ -33,15 +30,11 @@ export function AppLayout() {
     <SidebarProvider>
       <AppSidebar user={session.user} />
       <SidebarInset>
-        <header className="flex h-12 items-center border-b px-4">
-          {/* Phones navigate with the tab bar instead of the sidebar. */}
-          <SidebarTrigger className="hidden md:inline-flex" />
-          <Link to="/" className="flex items-center gap-2 font-semibold md:hidden">
-            <img src="/favicon.svg" alt="" className="size-5" />
-            {t.appName}
-          </Link>
+        {/* Phones have no header: the page starts with its own title, under the status bar. */}
+        <header className="hidden h-12 items-center px-4 md:flex">
+          <SidebarTrigger />
         </header>
-        <main className="p-4 pb-28 md:p-6">
+        <main className="px-5 pt-[max(env(safe-area-inset-top),2.5rem)] pb-32 md:px-8 md:pt-4 md:pb-10">
           <ModuleSubnav />
           <Outlet />
         </main>

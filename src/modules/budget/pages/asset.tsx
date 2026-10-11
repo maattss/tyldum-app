@@ -25,13 +25,14 @@ import {
 import { type AssetWithDetails, useAssets } from "@/modules/budget/queries";
 import { assetType } from "@/modules/budget/domain/asset-type";
 import { chronological, historyRows, isGoodChange } from "@/modules/budget/domain/history";
-import { formatKr } from "@/modules/budget/domain/money";
 import type { Portfolio } from "@/modules/budget/domain/portfolio";
 import { currentYearMonth, monthLabel } from "@/modules/budget/domain/year-month";
 import { budgetMessages, tickMonthFormat } from "@/modules/budget/messages";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { NotFoundPage } from "@/pages/not-found";
+import { useAmounts } from "../amounts";
+import { AmountsToggle } from "../components/amounts-toggle";
 
 const en = {
   loadFailed: "Could not load this asset. Try reloading.",
@@ -102,6 +103,7 @@ export function AssetPage() {
 }
 
 function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio: Portfolio }) {
+  const { kr } = useAmounts();
   const { locale } = useLocale();
   const t = useMessages(messages);
   const common = useMessages(budgetMessages);
@@ -139,8 +141,8 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
 
       <div className="flex items-start gap-4">
         <AssetIcon type={asset.type} size="lg" />
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{asset.name}</h1>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate page-title">{asset.name}</h1>
           <p className="text-muted-foreground text-sm">
             {label[locale]}
             {isLiability && (
@@ -151,9 +153,10 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
             )}
           </p>
         </div>
+        <AmountsToggle className="shrink-0" />
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4">
         {now.source === "estimated" && latest ? (
           <StatTile
             label={t.valueNow}
@@ -171,7 +174,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
             upIsGood={!isLiability}
           />
         )}
-        <div className="bg-card rounded-xl border p-4">
+        <div className="bg-card rounded-[20px] p-4">
           <div className="text-muted-foreground text-sm">{t.monthsRecorded}</div>
           <div className="mt-1 text-2xl font-semibold">{values.length}</div>
           {latest && (
@@ -180,7 +183,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
             </div>
           )}
         </div>
-        <div className="bg-card rounded-xl border p-4">
+        <div className="bg-card rounded-[20px] p-4">
           <div className="text-muted-foreground text-sm">{t.trend}</div>
           <div className="mt-2">
             <Sparkline values={values.map((value) => value.ore)} color={color} />
@@ -190,7 +193,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
 
       <EstimateCard asset={asset} portfolio={portfolio} />
 
-      <section className="bg-card mt-6 rounded-xl border p-5">
+      <section className="bg-card mt-6 rounded-[20px] p-5">
         <h2 className="font-medium">{t.valueHistory}</h2>
         <p className="text-muted-foreground text-sm">{t.valueHistoryHint}</p>
         {values.length === 0 ? (
@@ -216,7 +219,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       </section>
 
       {rows.length > 0 && (
-        <section className="bg-card mt-6 rounded-xl border p-5">
+        <section className="bg-card mt-6 rounded-[20px] p-5">
           <h2 className="mb-3 font-medium">{t.recordedValues}</h2>
           <Table>
             <TableHeader>
@@ -240,7 +243,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
                         {monthLabel(row, locale)}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatKr(row.ore)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{kr(row.ore)}</TableCell>
                     <TableCell
                       className={cn(
                         "text-right tabular-nums",
@@ -249,7 +252,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
                     >
                       {row.change === null
                         ? "—"
-                        : `${row.change > 0 ? "+" : row.change < 0 ? "−" : ""}${formatKr(Math.abs(row.change))}`}
+                        : `${row.change > 0 ? "+" : row.change < 0 ? "−" : ""}${kr(Math.abs(row.change))}`}
                     </TableCell>
                   </TableRow>
                 );

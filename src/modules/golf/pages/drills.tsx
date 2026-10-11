@@ -40,7 +40,7 @@ export function DrillsPage() {
   return (
     <div className="max-w-3xl">
       <div className="mb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+        <h1 className="page-title">{t.title}</h1>
         <p className="text-muted-foreground text-sm">{t.subtitle(DRILLS.length)}</p>
       </div>
 
@@ -66,7 +66,7 @@ export function DrillsPage() {
             className={cn(
               "rounded-full border px-3 py-1 text-sm",
               category === option
-                ? "bg-primary text-primary-foreground border-primary"
+                ? "bg-muted text-highlight border-transparent font-semibold"
                 : "hover:bg-muted",
             )}
           >
@@ -78,7 +78,7 @@ export function DrillsPage() {
       {matches.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t.none}</p>
       ) : (
-        <div className="bg-card divide-y rounded-xl border">
+        <div className="bg-card divide-y rounded-[20px]">
           {matches.map((drill) => (
             <DrillRow key={drill.id} drill={drill} showCategory={category === null} />
           ))}
