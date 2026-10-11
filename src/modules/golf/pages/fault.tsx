@@ -1,13 +1,13 @@
-import { ArrowLeft, ChevronDown, Eye, Lightbulb, Wrench } from "lucide-react";
+import { ChevronDown, Eye, Lightbulb, Wrench } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
-import { Button } from "@/components/ui/button";
+import { useParams } from "react-router";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { drillById } from "../content/drills";
 import { faultById } from "../content/faults";
 import { DrillRow } from "../components/drill-row";
 import type { Cause } from "../domain/types";
+import { BackLink } from "@/components/back-link";
 
 const en = {
   back: "Fault finder",
@@ -42,12 +42,7 @@ export function FaultPage() {
 
   return (
     <div className="max-w-3xl">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
-        <Link to="/golf">
-          <ArrowLeft />
-          {t.back}
-        </Link>
-      </Button>
+      <BackLink to="/golf" label={t.back} history />
 
       {fault === undefined ? (
         <p className="text-muted-foreground text-sm">{t.notFound}</p>
@@ -146,7 +141,7 @@ function CauseCard({
               {cause.drills.map((id) => {
                 const drill = drillById(id);
 
-                return drill ? <DrillRow key={id} drill={drill} /> : null;
+                return drill ? <DrillRow key={id} drill={drill} className="px-4" /> : null;
               })}
             </div>
           </div>

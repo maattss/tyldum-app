@@ -1,5 +1,5 @@
-import { ChevronRight, Clock } from "lucide-react";
-import { Link } from "react-router";
+import { Clock } from "lucide-react";
+import { ListRow } from "@/components/list-row";
 import { useLocale } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { CATEGORY_LABELS, DIFFICULTY_LABELS, type Difficulty } from "../domain/kinds";
@@ -28,7 +28,7 @@ export function DifficultyDots({
           key={dot}
           className={cn(
             "size-1.5 rounded-full",
-            dot <= difficulty ? "bg-primary" : "bg-muted-foreground/30",
+            dot <= difficulty ? "bg-foreground" : "bg-muted-foreground/30",
           )}
         />
       ))}
@@ -43,32 +43,32 @@ export function DifficultyDots({
 export function DrillRow({
   drill,
   showCategory = false,
+  className,
 }: {
   drill: Drill;
   showCategory?: boolean;
+  className?: string;
 }) {
   const { locale } = useLocale();
 
   return (
-    <Link
+    <ListRow
       to={`/golf/drills/${drill.id}`}
-      className="hover:bg-muted/50 flex items-center gap-3 px-4 py-3 transition-colors"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium">{drill.name[locale]}</span>
-        <span className="text-muted-foreground line-clamp-2 block text-sm">
-          {drill.goal[locale]}
-        </span>
-        <span className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
-          <DifficultyDots difficulty={drill.difficulty} />
-          <span className="inline-flex items-center gap-1">
-            <Clock className="size-3" />
-            {drill.minutes} min
+      className={className}
+      title={drill.name[locale]}
+      meta={
+        <>
+          <span className="line-clamp-2">{drill.goal[locale]}</span>
+          <span className="mt-1 flex items-center gap-2 text-xs">
+            <DifficultyDots difficulty={drill.difficulty} />
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-3" />
+              {drill.minutes} min
+            </span>
+            {showCategory && <span>{CATEGORY_LABELS[drill.category][locale]}</span>}
           </span>
-          {showCategory && <span>{CATEGORY_LABELS[drill.category][locale]}</span>}
-        </span>
-      </span>
-      <ChevronRight className="text-muted-foreground size-4 shrink-0" />
-    </Link>
+        </>
+      }
+    />
   );
 }

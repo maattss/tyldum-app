@@ -1,17 +1,19 @@
 import { Search } from "lucide-react";
 import { useState } from "react";
+import { Chips } from "@/components/chips";
 import { Input } from "@/components/ui/input";
 import { useLocale, useMessages } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 import { DrillRow } from "../components/drill-row";
 import { DRILLS } from "../content/drills";
 import { CATEGORY_LABELS, DRILL_CATEGORIES, type DrillCategory } from "../domain/kinds";
+import { PageHeader } from "@/components/page-header";
 
 const en = {
   title: "Drills",
   subtitle: (count: number) => `${count} drills for the range, the practice green and your head.`,
   search: "Search drills",
   all: "All",
+  category: "Category",
   none: "No drills match.",
 };
 
@@ -20,6 +22,7 @@ const no: typeof en = {
   subtitle: (count: number) => `${count} drills for rangen, puttegreenen og hodet.`,
   search: "Søk i drills",
   all: "Alle",
+  category: "Kategori",
   none: "Ingen drills passer.",
 };
 
@@ -39,10 +42,7 @@ export function DrillsPage() {
 
   return (
     <div className="max-w-3xl">
-      <div className="mb-5">
-        <h1 className="page-title">{t.title}</h1>
-        <p className="text-muted-foreground text-sm">{t.subtitle(DRILLS.length)}</p>
-      </div>
+      <PageHeader title={t.title} subtitle={t.subtitle(DRILLS.length)} />
 
       <div className="relative mb-3">
         <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
@@ -56,29 +56,25 @@ export function DrillsPage() {
         />
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {[null, ...DRILL_CATEGORIES].map((option) => (
-          <button
-            key={option ?? "all"}
-            type="button"
-            aria-pressed={category === option}
-            onClick={() => setCategory(option)}
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm",
-              category === option
-                ? "bg-muted text-highlight border-transparent font-semibold"
-                : "hover:bg-muted",
-            )}
-          >
-            {option === null ? t.all : CATEGORY_LABELS[option][locale]}
-          </button>
-        ))}
+      <div className="mb-4">
+        <Chips
+          label={t.category}
+          value={category}
+          onChange={setCategory}
+          options={[
+            { value: null, label: t.all },
+            ...DRILL_CATEGORIES.map((option) => ({
+              value: option,
+              label: CATEGORY_LABELS[option][locale],
+            })),
+          ]}
+        />
       </div>
 
       {matches.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t.none}</p>
       ) : (
-        <div className="bg-card divide-y rounded-[20px]">
+        <div className="divide-y">
           {matches.map((drill) => (
             <DrillRow key={drill.id} drill={drill} showCategory={category === null} />
           ))}

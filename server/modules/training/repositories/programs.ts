@@ -334,7 +334,7 @@ export async function loadProgram(
       const rows = entry.exercises.flatMap((exercise) =>
         exercise.sets.map((set, index) => ({
           workoutId: workout!.id,
-          exerciseId: ids.get(exercise.exercise.toLowerCase())!,
+          exerciseId: ids.get(exercise.exercise.trim().toLowerCase())!,
           setNumber: index + 1,
           reps: set.reps ?? null,
           weightKg: set.weightKg ?? null,

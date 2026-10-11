@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   Check,
   Minus,
   Pencil,
@@ -13,8 +12,18 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -47,12 +56,13 @@ import {
   type WorkoutExercise,
 } from "../queries";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
+import { BackLink } from "@/components/back-link";
 
 /** Rest after a set when the program does not say. */
 const DEFAULT_REST_SECONDS = 90;
 
 const en = {
-  back: "Next session",
+  back: "Back",
   notFound: "This workout does not exist, or is not yours.",
   set: "Set",
   reps: "Reps",
@@ -102,7 +112,7 @@ const en = {
 };
 
 const no: typeof en = {
-  back: "Neste økt",
+  back: "Tilbake",
   notFound: "Denne økten finnes ikke, eller er ikke din.",
   set: "Sett",
   reps: "Reps",
@@ -161,12 +171,7 @@ export function WorkoutPage() {
 
   return (
     <div className="max-w-2xl">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
-        <Link to="/training">
-          <ArrowLeft />
-          {t.back}
-        </Link>
-      </Button>
+      <BackLink to="/training" label={t.back} history />
 
       {workout.isPending ? (
         <div className="space-y-4">
@@ -226,12 +231,10 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
   }
 
   function remove() {
-    if (window.confirm(t.discardConfirm)) {
-      discard.mutate(workout.id, {
-        onSuccess: () => void navigate("/training"),
-        onError: () => toast.error(common.saveFailed),
-      });
-    }
+    discard.mutate(workout.id, {
+      onSuccess: () => void navigate("/training"),
+      onError: () => toast.error(common.saveFailed),
+    });
   }
 
   function skip() {
@@ -310,10 +313,25 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
               <SkipForward />
               {t.skip}
             </Button>
-            <Button variant="ghost" onClick={remove} disabled={discard.isPending}>
-              <Trash2 />
-              {t.discard}
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" disabled={discard.isPending}>
+                  <Trash2 />
+                  {t.discard}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t.discardConfirm}</AlertDialogTitle>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
+                  <AlertDialogAction variant="destructive" onClick={remove}>
+                    {t.discard}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </>
         ) : (
           <Button variant="outline" onClick={reopen} disabled={complete.isPending}>
@@ -634,7 +652,7 @@ function SetRow({
   if (logged && !editing) {
     return (
       <div className="flex items-center gap-3 px-4 py-2.5">
-        <span className="bg-primary text-primary-foreground flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+        <span className="bg-muted text-highlight flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
           <Check className="size-4" />
         </span>
         <span className="flex-1 text-sm tabular-nums">

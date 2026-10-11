@@ -14,10 +14,8 @@
     "vercel-build": "node scripts/migrate.ts && npm run build",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "dotenv -e .env.local -- drizzle-kit migrate",
-    "db:seed": "dotenv -e .env.local -- tsx scripts/seed.ts",
     "e2e": "playwright test",
     "user:create": "dotenv -e .env.local -- tsx scripts/create-user.ts",
-    "import:saldo": "dotenv -e .env.local -- tsx scripts/import-saldo.ts",
     "index:refresh": "dotenv -e .env.local -- tsx scripts/refresh-house-price-index.ts",
     "training:load": "dotenv -e .env.local -- tsx scripts/load-training-program.ts"
   },

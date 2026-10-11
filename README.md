@@ -55,18 +55,17 @@ npm run user:create -- --email you@example.com --name "Your Name"
 
 ## Scripts
 
-| Command                        | What it does                                                                                   |
-| ------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `vercel dev --listen 5299`     | Run the app locally (Vite + the API function)                                                  |
-| `npm test`                     | Unit and integration tests (Vitest; API and auth against PGlite)                               |
-| `npm run check`                | Format, lint and type check (Vite+)                                                            |
-| `npm run build`                | Type check and build the SPA                                                                   |
-| `npm run e2e`                  | Playwright smoke test; the signed-in part needs `.env.e2e`                                     |
-| `npm run db:generate`          | Generate a migration after changing a schema file                                              |
-| `npm run db:migrate`           | Apply migrations to the database in `.env.local`                                               |
-| `npm run db:seed -- --email …` | Fill an empty account with 18 months of demo budget data                                       |
-| `npm run user:create -- …`     | Create an account                                                                              |
-| `npm run training:load -- …`   | Load a program from `src/modules/training/programs` into an account (dry run unless `--apply`) |
+| Command                      | What it does                                                                                   |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `vercel dev --listen 5299`   | Run the app locally (Vite + the API function)                                                  |
+| `npm test`                   | Unit and integration tests (Vitest; API and auth against PGlite)                               |
+| `npm run check`              | Format, lint and type check (Vite+)                                                            |
+| `npm run build`              | Type check and build the SPA                                                                   |
+| `npm run e2e`                | Playwright smoke test; the signed-in part needs `.env.e2e`                                     |
+| `npm run db:generate`        | Generate a migration after changing a schema file                                              |
+| `npm run db:migrate`         | Apply migrations to the database in `.env.local`                                               |
+| `npm run user:create -- …`   | Create an account                                                                              |
+| `npm run training:load -- …` | Load a program from `src/modules/training/programs` into an account (dry run unless `--apply`) |
 
 ## Project layout
 
@@ -78,12 +77,12 @@ server/db/                 Neon client, schema index, generated SQL migrations
 src/modules/<module>/      a module's definition (module.ts), pages, components, domain
                            logic, zod contract and TanStack Query hooks
 src/modules/training/programs/  Mats's training programs, as data
-src/modules/golf/content/  the drill library and the fault finder, as data
+src/modules/golf/content/  drills, faults, focus points, practice sessions and the bag, as data
 src/modules/index.ts       the list of modules the shell is built from
 src/components/            the shell: layout, sidebar, phone tab bar, shadcn/ui
 src/lib/i18n/              locale, language switch, the shell's copy
 src/pages/                 home, account, sign-in
-scripts/                   migrations on deploy, account creation, program loading, demo data
+scripts/                   migrations on deploy, account creation, program loading
 e2e/                       Playwright smoke test
 ```
 

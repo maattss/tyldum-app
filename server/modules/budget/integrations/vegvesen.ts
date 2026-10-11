@@ -55,7 +55,7 @@ export function vegvesenLookup(apiKey: string, fetchImpl: typeof fetch = fetch):
 const code = z.object({ kodeNavn: z.string().optional(), kodeVerdi: z.string().optional() });
 
 /**
- * Only the fields Saldo shows, each optional: the register's records vary by vehicle age
+ * Only the fields the app shows, each optional: the register's records vary by vehicle age
  * and type, and a missing field should leave a blank, not fail the lookup.
  */
 const response = z.object({

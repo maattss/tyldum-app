@@ -43,6 +43,7 @@ import { type Locale, useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { useAmounts } from "../amounts";
 import { AmountsToggle } from "../components/amounts-toggle";
+import { PageHeader } from "@/components/page-header";
 
 /**
  * How many months the charts cover. A constant, not a setting: the window is a design
@@ -117,11 +118,7 @@ export function DashboardPage() {
 
   return (
     <div className="max-w-5xl">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="page-title">{t.title}</h1>
-          <p className="text-muted-foreground text-sm">{monthLabel(now, locale)}</p>
-        </div>
+      <PageHeader title={t.title} subtitle={monthLabel(now, locale)}>
         <div className="flex items-center gap-2">
           <AmountsToggle />
           <Button asChild size="sm" variant="outline">
@@ -131,7 +128,7 @@ export function DashboardPage() {
             </Link>
           </Button>
         </div>
-      </div>
+      </PageHeader>
 
       {assets.isPending || finances.isPending ? (
         <div className="space-y-6">
@@ -286,7 +283,7 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={cn("bg-card rounded-[20px] p-5", className)}>
+    <section className={cn("border-t pt-5", className)}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-medium">{title}</h2>
         {action}

@@ -39,6 +39,7 @@ import {
   useToday,
   useUpdateProgram,
 } from "../queries";
+import { PageHeader } from "@/components/page-header";
 
 const en = {
   title: "Program",
@@ -111,15 +112,14 @@ export function ProgramPage() {
 
   return (
     <div className="max-w-3xl">
-      <div className="mb-5 flex items-center justify-between gap-3">
-        <h1 className="page-title">{t.title}</h1>
+      <PageHeader title={t.title}>
         <Button asChild variant="ghost" size="sm">
           <Link to="/training/program/exercises">
             <BookOpen />
             {t.library}
           </Link>
         </Button>
-      </div>
+      </PageHeader>
 
       {shown.data ? (
         // Keyed by program, so which phase is open does not carry over to another one.
@@ -133,13 +133,13 @@ export function ProgramPage() {
       {others.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 font-semibold">{t.others}</h2>
-          <ul className="bg-card divide-y rounded-[20px]">
+          <ul className="divide-y">
             {others.map((program) => (
               <li key={program.id}>
                 <button
                   type="button"
                   onClick={() => setSelected(program.id)}
-                  className="hover:bg-muted/50 w-full px-4 py-3 text-left"
+                  className="hover:text-highlight min-h-14 w-full py-3 text-left transition-colors"
                 >
                   <ProgramHeading program={program} />
                 </button>
@@ -192,7 +192,7 @@ function ProgramView({ program, onDeleted }: { program: ProgramTree; onDeleted: 
 
   return (
     <>
-      <section className="bg-card mb-4 rounded-[20px] p-5">
+      <section className="mb-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <ProgramHeading program={program} />
@@ -206,17 +206,17 @@ function ProgramView({ program, onDeleted }: { program: ProgramTree; onDeleted: 
         {program.description && <p className="mt-3 text-sm">{program.description}</p>}
       </section>
 
-      <ul className="space-y-2">
+      <ul className="divide-y border-y">
         {program.phases.map((phase) => {
           const expanded = open === phase.id || program.phases.length === 1;
 
           return (
-            <li key={phase.id} className="bg-card rounded-[20px]">
+            <li key={phase.id}>
               <button
                 type="button"
                 aria-expanded={expanded}
                 onClick={() => setOpen(expanded ? null : phase.id)}
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                className="flex min-h-14 w-full items-center justify-between gap-3 py-3 text-left"
               >
                 <span className="min-w-0">
                   <span className="font-medium">
@@ -238,11 +238,11 @@ function ProgramView({ program, onDeleted }: { program: ProgramTree; onDeleted: 
                 />
               </button>
               {expanded && (
-                <div className="space-y-4 border-t px-4 py-3">
+                <div className="space-y-4 pb-4">
                   {phase.sessions.map((session) => (
                     <div key={session.id}>
                       <p className="text-sm font-semibold">
-                        <span className="bg-primary text-primary-foreground mr-2 rounded px-1.5 py-0.5 text-xs">
+                        <span className="bg-muted mr-2 rounded px-1.5 py-0.5 text-xs font-semibold">
                           {session.label}
                         </span>
                         {session.name}

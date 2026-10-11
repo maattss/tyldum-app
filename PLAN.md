@@ -88,27 +88,24 @@ are S (an hour or less), M (a few hours).
 - [x] **SSB cron weekly** (Mondays). Still the whole table: estimates can reach back to
       any purchase date, and 6,600 rows a week is nothing.
 
-**Simpler and tidier** (one PR):
+**Simpler and tidier** (PR `simpler-tidier`):
 
-- [ ] **One way to build pages (S-M):** `PageHeader` with a subtitle everywhere (about ten
-      hand-written headers), one `Chip` group (five copies, ~30 px high; 44 px to tap), one
-      `ListRow` (title, muted line, chevron; four copies).
-- [ ] **The redesign's rules everywhere (M):** at most one card per screen (next session,
-      program phases, log, exercises, drills, and budget's dashboard panels and asset page
-      are still cards); no brass surfaces (`bg-primary` on logged-set ticks, session labels,
-      drill step numbers, difficulty dots); a `--warning` token and one notice component
-      for the two amber boxes.
-- [ ] **Small UI fixes (S):** `window.confirm` → `AlertDialog` when discarding a workout;
-      the workout's back link says "Back" and goes back; `aria-label` on the module
-      sub-navigation; `useAssets`' `select` hoisted out of the hook.
-- [ ] **Delete what is no longer used (S):** `scripts/import-saldo.ts` and its npm script,
-      `scripts/seed.ts` with the demo data, `src/components/ui/card.tsx`, the breadcrumb;
-      one `cn` import; the no-secret fallback in `api/index.ts`.
-- [ ] **One test app (S):** `server/test/app.ts` with `testApp(db, overrides)` instead of
-      five copies of `createApp({...})`.
-- [ ] **Leftovers from Saldo (S):** comments and test hosts that still say Saldo
-      (`server/auth.ts`, `vegvesen.ts`, `auth.test.ts`), the Clerk-era comment on the
-      missing user foreign keys in `budget/schema.ts`, `.trim()` in `loadProgram`.
+- [x] **One way to build pages:** `PageHeader` (title, subtitle, actions) on every list
+      page, `BackLink` (with `history`, back to wherever the visitor came from; the
+      workout's says "Back"), `Chips` (44 px high, five copies replaced), `ListRow` (log,
+      other sessions, faults, drills), `Notice` for cautions.
+- [x] **The redesign's rules:** lists without cards (log, exercises, drills, other
+      programs, program phases, the check-in), budget's panels and the asset page's
+      sections as plain sections; no brass surfaces (logged-set ticks, session labels, drill
+      step numbers, difficulty dots); a `--warning` token for the two amber boxes.
+- [x] **Small UI fixes:** `AlertDialog` when discarding a workout; `aria-label` on the
+      module sub-navigation; `useAssets`' `select` hoisted out of the hook.
+- [x] **Deleted:** `scripts/import-saldo.ts`, `scripts/seed.ts` with the demo data and
+      their npm scripts, `ui/card.tsx`, the breadcrumb; one `cn` import; the no-secret
+      fallback in `api/index.ts` (it now refuses to start without the secret).
+- [x] **One test app:** `server/test/app.ts`, `testApp(db, overrides)`.
+- [x] **Leftovers from Saldo:** comments and test hosts, the Clerk-era comment on user
+      ids, `.trim()` in `loadProgram`.
 
 ### 3. Golf: swing video tools
 

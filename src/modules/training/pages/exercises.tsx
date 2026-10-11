@@ -1,7 +1,7 @@
-import { ArrowLeft, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Link } from "react-router";
 import { toast } from "sonner";
+import { Chips } from "@/components/chips";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,11 +16,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
-import { cn } from "@/lib/utils";
 import { MODALITIES, MODALITY_LABELS, type Modality } from "../domain/kinds";
 import { trainingMessages } from "../messages";
 import { type Exercise, useCreateExercise, useExercises } from "../queries";
 import { equipmentName, exerciseName, muscleGroupName } from "../domain/exercise-names";
+import { BackLink } from "@/components/back-link";
+import { PageHeader } from "@/components/page-header";
 
 const en = {
   back: "Program",
@@ -83,19 +84,10 @@ export function ExercisesPage() {
 
   return (
     <div className="max-w-3xl">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
-        <Link to="/training/program">
-          <ArrowLeft />
-          {t.back}
-        </Link>
-      </Button>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="page-title">{t.title}</h1>
-          <p className="text-muted-foreground text-sm">{t.subtitle}</p>
-        </div>
+      <BackLink to="/training/program" label={t.back} />
+      <PageHeader title={t.title} subtitle={t.subtitle}>
         <AddExerciseDialog />
-      </div>
+      </PageHeader>
 
       <div className="relative mb-3">
         <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
@@ -109,23 +101,19 @@ export function ExercisesPage() {
         />
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {[null, ...MODALITIES].map((option) => (
-          <button
-            key={option ?? "all"}
-            type="button"
-            aria-pressed={modality === option}
-            onClick={() => setModality(option)}
-            className={cn(
-              "rounded-full border px-3 py-1 text-sm",
-              modality === option
-                ? "bg-muted text-highlight border-transparent font-semibold"
-                : "hover:bg-muted",
-            )}
-          >
-            {option === null ? t.all : MODALITY_LABELS[option][locale]}
-          </button>
-        ))}
+      <div className="mb-4">
+        <Chips
+          label={t.type}
+          value={modality}
+          onChange={setModality}
+          options={[
+            { value: null, label: t.all },
+            ...MODALITIES.map((option) => ({
+              value: option,
+              label: MODALITY_LABELS[option][locale],
+            })),
+          ]}
+        />
       </div>
 
       {exercises.isPending ? (
@@ -158,9 +146,9 @@ function ExerciseList({ exercises }: { exercises: Exercise[] }) {
   }
 
   return (
-    <ul className="bg-card divide-y rounded-[20px]">
+    <ul className="divide-y">
       {exercises.map((exercise) => (
-        <li key={exercise.id} className="px-4 py-3">
+        <li key={exercise.id} className="py-3">
           <div className="flex items-center justify-between gap-3">
             <span className="font-medium">{exerciseName(exercise.name, locale)}</span>
             <span className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
@@ -256,24 +244,15 @@ function AddExerciseDialog() {
           </div>
           <fieldset>
             <legend className="mb-1.5 text-sm font-medium">{t.type}</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {MODALITIES.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={modality === option}
-                  onClick={() => setModality(option)}
-                  className={cn(
-                    "rounded-full border px-3 py-1 text-sm",
-                    modality === option
-                      ? "bg-muted text-highlight border-transparent font-semibold"
-                      : "hover:bg-muted",
-                  )}
-                >
-                  {MODALITY_LABELS[option][locale]}
-                </button>
-              ))}
-            </div>
+            <Chips
+              label={t.type}
+              value={modality}
+              onChange={setModality}
+              options={MODALITIES.map((option) => ({
+                value: option,
+                label: MODALITY_LABELS[option][locale],
+              }))}
+            />
           </fieldset>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>

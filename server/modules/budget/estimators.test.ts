@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vite-plus/test";
-import { createApp } from "../../app.js";
+import { testApp } from "../../test/app.js";
 import type { Database } from "../../db/database.js";
 import type { IndexRow } from "./integrations/ssb.js";
 import type { Vehicle, VehicleLookup } from "./integrations/vegvesen.js";
@@ -20,19 +20,14 @@ const index: IndexRow[] = [
 ];
 
 let db: Database;
-let app: ReturnType<typeof createApp>;
+let app: ReturnType<typeof testApp>;
 let lookups: string[];
 
 function build(lookupVehicle: VehicleLookup | null) {
-  return createApp({
-    database: () => db,
-    authenticate: async (request) => request.headers.get("x-test-user"),
-    authHandler: async () => new Response(null, { status: 404 }),
+  return testApp(db, {
     lookupVehicle,
     fetchHousePriceIndex: async () => index,
     cronSecret: "cron-secret",
-    trainingModel: "unused/in-these-tests",
-    aiCredits: async () => ({ balance: 0, used: 0 }),
   });
 }
 

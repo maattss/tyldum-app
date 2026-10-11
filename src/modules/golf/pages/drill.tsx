@@ -1,11 +1,12 @@
-import { AlertTriangle, ArrowLeft, Clock, Package } from "lucide-react";
+import { Clock, Package } from "lucide-react";
 import { Link, useParams } from "react-router";
-import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/notice";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { DifficultyDots } from "../components/drill-row";
 import { drillById } from "../content/drills";
 import { faultsForDrill } from "../content/faults";
 import { CATEGORY_LABELS } from "../domain/kinds";
+import { BackLink } from "@/components/back-link";
 
 const en = {
   back: "Drills",
@@ -34,12 +35,7 @@ export function DrillPage() {
 
   return (
     <div className="max-w-2xl">
-      <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
-        <Link to="/golf/drills">
-          <ArrowLeft />
-          {t.back}
-        </Link>
-      </Button>
+      <BackLink to="/golf/drills" label={t.back} history />
 
       {drill === undefined ? (
         <p className="text-muted-foreground text-sm">{t.notFound}</p>
@@ -73,7 +69,7 @@ export function DrillPage() {
             <ol className="space-y-3">
               {drill.steps[locale].map((step, index) => (
                 <li key={step} className="flex gap-3">
-                  <span className="bg-primary text-primary-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+                  <span className="bg-muted flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
                     {index + 1}
                   </span>
                   <span className="text-sm leading-relaxed">{step}</span>
@@ -82,17 +78,19 @@ export function DrillPage() {
             </ol>
           </section>
 
-          <section className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
-            <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
-              <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />
-              {t.watchFor}
-            </h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm">
+          <Notice
+            title={
+              <span role="heading" aria-level={2}>
+                {t.watchFor}
+              </span>
+            }
+          >
+            <ul className="list-disc space-y-1 pl-5">
               {drill.watchFor[locale].map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
-          </section>
+          </Notice>
 
           <HelpsWith drillId={drill.id} />
         </article>

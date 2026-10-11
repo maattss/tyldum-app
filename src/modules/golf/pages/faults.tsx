@@ -1,4 +1,3 @@
-import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { DrillLinks } from "../components/drill-links";
@@ -6,6 +5,8 @@ import { FAULTS } from "../content/faults";
 import { FOCUS_POINTS } from "../content/focus";
 import { formatHandicap } from "../domain/handicap";
 import { useGolfProfile } from "../queries";
+import { PageHeader } from "@/components/page-header";
+import { ListRow } from "@/components/list-row";
 
 const en = {
   title: "Fault finder",
@@ -46,10 +47,7 @@ export function FaultsPage() {
 
   return (
     <div className="max-w-3xl">
-      <div className="mb-5">
-        <h1 className="page-title">{t.title}</h1>
-        <p className="text-muted-foreground text-sm">{t.subtitle}</p>
-      </div>
+      <PageHeader title={t.title} subtitle={t.subtitle} />
 
       {profile.data && main === null && (
         <p className="text-muted-foreground mb-6 text-sm">
@@ -95,18 +93,11 @@ export function FaultsPage() {
       <ul className="divide-y">
         {others.map((fault) => (
           <li key={fault.id}>
-            <Link
+            <ListRow
               to={`/golf/faults/${fault.id}`}
-              className="hover:text-highlight flex items-center gap-3 py-3.5"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block text-base">{fault.name[locale]}</span>
-                <span className="text-muted-foreground line-clamp-1 block text-[13px]">
-                  {fault.symptom[locale]}
-                </span>
-              </span>
-              <ChevronRight className="text-muted-foreground size-4 shrink-0" />
-            </Link>
+              title={fault.name[locale]}
+              meta={<span className="line-clamp-1">{fault.symptom[locale]}</span>}
+            />
           </li>
         ))}
       </ul>

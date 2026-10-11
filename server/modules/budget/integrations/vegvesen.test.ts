@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 import { normaliseRegistration, parseVehicle, vegvesenLookup } from "./vegvesen.js";
 
-/** Shaped after the register's OpenAPI schema, trimmed to the fields Saldo reads. */
+/** Shaped after the register's OpenAPI schema, trimmed to the fields the app reads. */
 const record = {
   kjoretoydataListe: [
     {

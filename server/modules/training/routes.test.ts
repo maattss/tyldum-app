@@ -2,7 +2,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { beforeAll, beforeEach, describe, expect, test } from "vite-plus/test";
 import { season2026 } from "../../../src/modules/training/programs/season-2026.js";
 import { winter2026 } from "../../../src/modules/training/programs/winter-2026.js";
-import { createApp } from "../../app.js";
+import { testApp } from "../../test/app.js";
 import type { Database } from "../../db/database.js";
 import { createTestDatabase } from "../../test/database.js";
 import { loadProgram } from "./repositories/programs.js";
@@ -45,20 +45,11 @@ const model = new MockLanguageModelV4({
 });
 
 let db: Database;
-let app: ReturnType<typeof createApp>;
+let app: ReturnType<typeof testApp>;
 
 beforeAll(async () => {
   db = await createTestDatabase();
-  app = createApp({
-    database: () => db,
-    authenticate: async (request) => request.headers.get("x-test-user"),
-    authHandler: async () => new Response(null, { status: 404 }),
-    lookupVehicle: null,
-    fetchHousePriceIndex: async () => [],
-    cronSecret: null,
-    trainingModel: model,
-    aiCredits: async () => ({ balance: 0, used: 0 }),
-  });
+  app = testApp(db, { trainingModel: model });
 });
 
 beforeEach(() => {

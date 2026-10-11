@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { seriesKey } from "@/modules/budget/domain/estimate";
 import { Portfolio } from "@/modules/budget/domain/portfolio";
 import type { YearMonth } from "@/modules/budget/domain/year-month";
-import { api, ok } from "../../lib/api/client";
+import { api, ok, okJson } from "../../lib/api/client";
 import type { AssetInput, CashFlowInput, EstimatorInput, MonthValuesInput } from "./contract";
 
 /**
@@ -20,17 +20,27 @@ export const queryKeys = {
 export function useAssets() {
   return useQuery({
     queryKey: queryKeys.assets,
-    queryFn: async () => (await ok(api.api.budget.assets.$get())).json(),
-    select: ({ assets, indexes }) => ({
-      assets,
-      portfolio: new Portfolio(
-        assets,
-        new Map(
-          indexes.map((series) => [seriesKey(series.region, series.housingType), series.points]),
-        ),
-      ),
-    }),
+    queryFn: fetchAssets,
+    select: withPortfolio,
   });
+}
+
+const fetchAssets = async () => okJson(api.api.budget.assets.$get());
+
+/**
+ * Outside the hook, so TanStack Query runs it once per fetch and every page shares one
+ * Portfolio, rather than building it again on every render of every page that uses it.
+ */
+function withPortfolio({ assets, indexes }: Awaited<ReturnType<typeof fetchAssets>>) {
+  return {
+    assets,
+    portfolio: new Portfolio(
+      assets,
+      new Map(
+        indexes.map((series) => [seriesKey(series.region, series.housingType), series.points]),
+      ),
+    ),
+  };
 }
 
 export type AssetWithDetails = NonNullable<ReturnType<typeof useAssets>["data"]>["assets"][number];

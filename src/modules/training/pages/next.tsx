@@ -1,5 +1,6 @@
-import { AlertTriangle, CalendarClock, Dumbbell, MessageCircle, Play } from "lucide-react";
+import { CalendarClock, Dumbbell, MessageCircle, Play } from "lucide-react";
 import { Link } from "react-router";
+import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
@@ -9,6 +10,8 @@ import { describeTargets, formatShortDate } from "../format";
 import { trainingMessages } from "../messages";
 import { type ProgramSession, type TodaySummary, useToday } from "../queries";
 import { useBeginWorkout } from "../use-begin-workout";
+import { PageHeader } from "@/components/page-header";
+import { ListRow } from "@/components/list-row";
 
 const en = {
   title: "Next session",
@@ -83,19 +86,17 @@ function Today({ summary }: { summary: TodaySummary }) {
 
   return (
     <>
-      <div className="mb-5">
-        <h1 className="page-title">{t.title}</h1>
-        <p className="text-muted-foreground text-sm">
-          {[
-            summary.program!.name,
-            // One phase is the program itself; only name phases when there are several.
-            summary.program!.phases.length > 1 ? phase.name : null,
-            `${t.thisWeek(summary.thisWeek)} (${t.aim})`,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      </div>
+      <PageHeader
+        title={t.title}
+        subtitle={[
+          summary.program!.name,
+          // One phase is the program itself; only name phases when there are several.
+          summary.program!.phases.length > 1 ? phase.name : null,
+          `${t.thisWeek(summary.thisWeek)} (${t.aim})`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      />
 
       {summary.upcoming && (
         <p className="bg-muted/50 mb-4 flex items-center gap-2 rounded-xl p-3 text-sm">
@@ -121,10 +122,7 @@ function Today({ summary }: { summary: TodaySummary }) {
         next && (
           <>
             {summary.yesterday && (
-              <p className="mb-4 flex gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                {t.yesterday(summary.yesterday.label)}
-              </p>
+              <Notice className="mb-4">{t.yesterday(summary.yesterday.label)}</Notice>
             )}
             <SessionCard
               session={next}
@@ -139,27 +137,27 @@ function Today({ summary }: { summary: TodaySummary }) {
       {!summary.inProgress && others.length > 0 && (
         <section className="mt-6">
           <h2 className="text-muted-foreground mb-2 text-sm font-semibold">{t.other}</h2>
-          <ul className="bg-card divide-y rounded-[20px]">
+          <ul className="divide-y">
             {others.map((session) => (
-              <li key={session.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">
-                    {session.label}: {session.name}
-                  </span>
-                  <span className="text-muted-foreground block text-xs">
-                    {t.exercises(session.exercises.length)}
-                    {session.optional ? ` · ${t.optional}` : ""}
-                  </span>
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={starting}
-                  onClick={() => begin(session)}
-                >
-                  <Play />
-                  {t.start}
-                </Button>
+              <li key={session.id}>
+                <ListRow
+                  title={`${session.label}: ${session.name}`}
+                  meta={
+                    t.exercises(session.exercises.length) +
+                    (session.optional ? ` · ${t.optional}` : "")
+                  }
+                  trailing={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={starting}
+                      onClick={() => begin(session)}
+                    >
+                      <Play />
+                      {t.start}
+                    </Button>
+                  }
+                />
               </li>
             ))}
           </ul>
