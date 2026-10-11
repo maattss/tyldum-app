@@ -1,6 +1,6 @@
 /** Copy for the shell: navigation, home page and account menu. */
 const en = {
-  appName: "Tyldum Space",
+  appName: "tyldum.app",
   home: "Home",
   account: "Account",
   signOut: "Sign out",
@@ -13,7 +13,7 @@ const en = {
 };
 
 const no: typeof en = {
-  appName: "Tyldum Space",
+  appName: "tyldum.app",
   home: "Hjem",
   account: "Konto",
   signOut: "Logg ut",
