@@ -41,7 +41,7 @@ export function LogPage() {
       ) : workouts.data.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t.none}</p>
       ) : (
-        <ul className="bg-card divide-y rounded-xl border">
+        <ul className="bg-card divide-y rounded-[20px]">
           {workouts.data.map((workout) => (
             <li key={workout.id}>
               <Link

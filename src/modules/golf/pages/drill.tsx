@@ -82,7 +82,7 @@ export function DrillPage() {
             </ol>
           </section>
 
-          <section className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+          <section className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
             <h2 className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
               <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />
               {t.watchFor}

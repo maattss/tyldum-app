@@ -78,7 +78,7 @@ export function DrillsPage() {
       {matches.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t.none}</p>
       ) : (
-        <div className="bg-card divide-y rounded-xl border">
+        <div className="bg-card divide-y rounded-[20px]">
           {matches.map((drill) => (
             <DrillRow key={drill.id} drill={drill} showCategory={category === null} />
           ))}

@@ -281,7 +281,7 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section className={cn("bg-card rounded-xl border p-5", className)}>
+    <section className={cn("bg-card rounded-[20px] p-5", className)}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-medium">{title}</h2>
         {action}

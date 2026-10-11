@@ -71,7 +71,7 @@ export function CheckInCard() {
 
   if (existing && !editing) {
     return (
-      <section className="bg-card flex items-start justify-between gap-3 rounded-xl border p-4">
+      <section className="bg-card flex items-start justify-between gap-3 rounded-[20px] p-4">
         <div className="min-w-0">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold">
             <Check className="text-highlight size-4" />
@@ -134,7 +134,7 @@ function CheckInForm({ existing, onSaved }: { existing: Existing | null; onSaved
   }
 
   return (
-    <section className="bg-card space-y-5 rounded-xl border p-4">
+    <section className="bg-card space-y-5 rounded-[20px] p-4">
       <div>
         <h2 className="font-semibold">{t.title}</h2>
         <p className="text-muted-foreground text-sm">{t.intro}</p>

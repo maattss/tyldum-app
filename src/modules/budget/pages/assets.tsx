@@ -177,7 +177,7 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
             {group.length === 0 ? (
               <p className="text-muted-foreground text-sm">{empty}</p>
             ) : (
-              <div className="bg-card divide-y overflow-hidden rounded-xl border">
+              <div className="bg-card divide-y overflow-hidden rounded-[20px]">
                 {group.map((asset) => (
                   <div key={asset.id} className="group flex items-center gap-4 p-4">
                     <AssetIcon type={asset.type} />
@@ -308,7 +308,7 @@ function AddAssetForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="bg-card mt-8 rounded-xl border p-5">
+    <form onSubmit={submit} noValidate className="bg-card mt-8 rounded-[20px] p-5">
       <h2 className="mb-3 font-medium">{t.addSomething}</h2>
       <div className="flex flex-wrap items-start gap-3">
         <AssetFields draft={draft} onChange={setDraft} errors={errors} idPrefix="new-asset" />

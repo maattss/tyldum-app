@@ -171,7 +171,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
             upIsGood={!isLiability}
           />
         )}
-        <div className="bg-card rounded-xl border p-4">
+        <div className="bg-card rounded-[20px] p-4">
           <div className="text-muted-foreground text-sm">{t.monthsRecorded}</div>
           <div className="mt-1 text-2xl font-semibold">{values.length}</div>
           {latest && (
@@ -180,7 +180,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
             </div>
           )}
         </div>
-        <div className="bg-card rounded-xl border p-4">
+        <div className="bg-card rounded-[20px] p-4">
           <div className="text-muted-foreground text-sm">{t.trend}</div>
           <div className="mt-2">
             <Sparkline values={values.map((value) => value.ore)} color={color} />
@@ -190,7 +190,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
 
       <EstimateCard asset={asset} portfolio={portfolio} />
 
-      <section className="bg-card mt-6 rounded-xl border p-5">
+      <section className="bg-card mt-6 rounded-[20px] p-5">
         <h2 className="font-medium">{t.valueHistory}</h2>
         <p className="text-muted-foreground text-sm">{t.valueHistoryHint}</p>
         {values.length === 0 ? (
@@ -216,7 +216,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       </section>
 
       {rows.length > 0 && (
-        <section className="bg-card mt-6 rounded-xl border p-5">
+        <section className="bg-card mt-6 rounded-[20px] p-5">
           <h2 className="mb-3 font-medium">{t.recordedValues}</h2>
           <Table>
             <TableHeader>

@@ -162,7 +162,7 @@ function Conversation({ saved }: { saved: { role: "user" | "assistant"; content:
       </div>
 
       {turns.length === 0 && (
-        <p className="text-muted-foreground bg-card rounded-xl border p-4 text-sm">{t.empty}</p>
+        <p className="text-muted-foreground bg-card rounded-[20px] p-4 text-sm">{t.empty}</p>
       )}
 
       <ChatLog turns={turns} thinking={send.isPending} thinkingLabel={t.thinking}>
@@ -201,7 +201,7 @@ function ProposalCard({
   const t = useMessages(messages);
 
   return (
-    <section className="bg-card space-y-3 rounded-xl border p-4">
+    <section className="bg-card space-y-3 rounded-[20px] p-4">
       <div>
         <h2 className="font-semibold">
           {t.proposalTitle(proposal.sessionLabel, proposal.sessionName)}

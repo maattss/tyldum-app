@@ -17,7 +17,7 @@ Mats alone: programs, profile and content are his, not a product for others.
 | Polish and review, first round    | Done (`1ba3031`)                  |
 | **Next: Mats's open questions**   | Waiting on Mats, see below        |
 | **Then: polish, second round**    | Planned, small                    |
-| **Then: UI redesign**             | Foundation built, pages remain    |
+| **Then: UI redesign**             | Built (PR #11)                    |
 | **Then: 2b. Golf made Mats's**    | Planned                           |
 | 3. Golf: swing video tools        | Planned                           |
 | 4. Golf: pose analysis            | Planned                           |
@@ -313,7 +313,7 @@ palette; Mats found that too much, so it was toned down: darker, calmer and simp
   line in brass) and one line under it; passkey as the main button, email and password
   as the quiet alternative. Never list or name the modules there, since they will
   change, and never show data, not even blurred.
-- **Amounts** hidden behind a tap (an eye) in the budget and on home.
+- **Amounts** hidden behind a tap (an eye) on home.
 
 Steps:
 
@@ -328,12 +328,16 @@ Steps:
       module: training a card with the next session and a start button, budget net worth
       hidden behind an eye, golf the handicap); the account behind the initials.
 - [x] **Next session** as sketched; the rest timer as a quiet bar with a thin progress line.
-- [ ] **Workout logger:** still every exercise's sets as inputs at once; the sketch's one
-      active set with steppers is not built yet.
-- [ ] **Workout done** (RPE 1-10 and notes as a page rather than the dialog).
-- [ ] The rest of the pages, module by module: budget (only its tiles are calmer so far),
-      golf (fault cards to a list with the main fault on top), account (lists instead of
-      cards). Check each on a phone in both languages and both themes.
+- [x] **Workout logger:** one set open at a time, reps and kilos with steppers (kilos by the
+      exercise's increment), the sets after it waiting quietly; logged sets in one line.
+- [x] **Workout done** is a page of its own: sets logged, RPE 1-10 as a quiet scale,
+      notes, Done.
+- [x] **The rest of the pages:** golf's main fault as the one card with the others as a
+      list; the account as plain sections with sign-out at the bottom (a phone had none);
+      every card without a border; budget's figures in quiet tiles. The other pages take
+      the tokens as they are.
+- [ ] Later, if wanted: amounts hidden behind the eye on the budget pages too (only home
+      hides them now), and the other pages' layouts one by one as they get used.
 
 ### 2b. Golf made Mats's
 

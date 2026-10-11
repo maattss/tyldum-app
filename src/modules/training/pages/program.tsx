@@ -115,7 +115,7 @@ export function ProgramPage() {
       {others.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-3 font-semibold">{t.others}</h2>
-          <ul className="bg-card divide-y rounded-xl border">
+          <ul className="bg-card divide-y rounded-[20px]">
             {others.map((program) => (
               <li key={program.id}>
                 <button
@@ -174,7 +174,7 @@ function ProgramView({ program }: { program: ProgramTree }) {
 
   return (
     <>
-      <section className="bg-card mb-4 rounded-xl border p-5">
+      <section className="bg-card mb-4 rounded-[20px] p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <ProgramHeading program={program} />
@@ -193,7 +193,7 @@ function ProgramView({ program }: { program: ProgramTree }) {
           const expanded = open === phase.id || program.phases.length === 1;
 
           return (
-            <li key={phase.id} className="bg-card rounded-xl border">
+            <li key={phase.id} className="bg-card rounded-[20px]">
               <button
                 type="button"
                 aria-expanded={expanded}

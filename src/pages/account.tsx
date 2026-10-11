@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -25,7 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { authClient, useSession } from "@/lib/auth-client";
+import { authClient, signOut, useSession } from "@/lib/auth-client";
 import {
   intlLocale,
   LANGUAGE_NAMES,
@@ -118,13 +119,14 @@ const messages = { en, no };
 
 export function AccountPage() {
   const { data: session } = useSession();
+  const navigate = useNavigate();
   const shell = useMessages(shellMessages);
 
   return (
     <div className="max-w-2xl space-y-6">
       <PageHeader title={shell.account} />
 
-      <section className="bg-card rounded-xl border p-5">
+      <section className="-mt-4">
         <h2 className="font-medium">{session?.user.name}</h2>
         <p className="text-muted-foreground text-sm">{session?.user.email}</p>
       </section>
@@ -134,6 +136,18 @@ export function AccountPage() {
       <Passkeys />
       <ChangePassword />
       <OtherSessions />
+
+      {/* The sidebar has this on a wide screen; on a phone this is the only way out. */}
+      <Button
+        variant="ghost"
+        className="text-muted-foreground h-12 w-full"
+        onClick={async () => {
+          await signOut();
+          void navigate("/sign-in", { replace: true });
+        }}
+      >
+        {shell.signOut}
+      </Button>
     </div>
   );
 }
@@ -146,7 +160,7 @@ function Preferences() {
   const shell = useMessages(shellMessages);
 
   return (
-    <section className="bg-card rounded-xl border p-5">
+    <section className="border-t pt-6">
       <h2 className="font-medium">{t.preferences}</h2>
       <p className="text-muted-foreground text-sm">{t.preferencesHint}</p>
       <div className="mt-4 grid max-w-sm gap-4">
@@ -234,7 +248,7 @@ function Passkeys() {
   });
 
   return (
-    <section className="bg-card rounded-xl border p-5">
+    <section className="border-t pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-medium">{t.passkeys}</h2>
@@ -342,7 +356,7 @@ function ChangePassword() {
   }
 
   return (
-    <section className="bg-card rounded-xl border p-5">
+    <section className="border-t pt-6">
       <h2 className="font-medium">{t.password}</h2>
       <form onSubmit={submit} className="mt-4 max-w-sm space-y-4">
         {/* Lets password managers file the change under the right account. */}
@@ -394,7 +408,7 @@ function OtherSessions() {
   });
 
   return (
-    <section className="bg-card rounded-xl border p-5">
+    <section className="border-t pt-6">
       <h2 className="font-medium">{t.otherDevices}</h2>
       <p className="text-muted-foreground text-sm">{t.otherDevicesHint}</p>
       <Button

@@ -62,7 +62,7 @@ export function NextSessionPage() {
       ) : summary.isError ? (
         <p className="text-destructive text-sm">{common.loadFailed}</p>
       ) : summary.data.program === null || summary.data.phase === null ? (
-        <div className="bg-card flex flex-col items-start gap-3 rounded-xl border p-6">
+        <div className="bg-card flex flex-col items-start gap-3 rounded-[20px] p-6">
           <Dumbbell className="text-highlight size-8" />
           <p className="text-muted-foreground text-sm">{common.noProgram}</p>
         </div>
@@ -129,7 +129,7 @@ function Today({ summary }: { summary: TodaySummary }) {
         next && (
           <>
             {summary.yesterday && (
-              <p className="mb-4 flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
+              <p className="mb-4 flex gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 {t.yesterday(summary.yesterday.label)}
               </p>
@@ -142,7 +142,7 @@ function Today({ summary }: { summary: TodaySummary }) {
       {!summary.inProgress && others.length > 0 && (
         <section className="mt-6">
           <h2 className="text-muted-foreground mb-2 text-sm font-semibold">{t.other}</h2>
-          <ul className="bg-card divide-y rounded-xl border">
+          <ul className="bg-card divide-y rounded-[20px]">
             {others.map((session) => (
               <li key={session.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="min-w-0 flex-1">

@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Check,
+  Minus,
   Pencil,
   Plus,
   Search,
@@ -15,14 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api/client";
@@ -71,6 +65,9 @@ const en = {
   edit: "Edit set",
   deleteSet: "Delete set",
   addSet: "Add set",
+  setOf: (set: number, of: number) => `Set ${set} of ${of}`,
+  fewer: (what: string) => `Less ${what}`,
+  more: (what: string) => `More ${what}`,
   invalid: "Check the numbers: whole reps, and kilos like 62.5.",
   rest: "Rest",
   skipRest: "Skip rest",
@@ -88,6 +85,8 @@ const en = {
   search: "Search exercises",
   finishTitle: "How did it go?",
   finishBody: "How hard the session felt as a whole helps the coach plan the next ones.",
+  setsLogged: (count: number) => (count === 1 ? "1 set logged" : `${count} sets logged`),
+  backToWorkout: "Back to the workout",
   effort: "Effort (RPE)",
   easy: "Easy",
   maximal: "All out",
@@ -112,6 +111,9 @@ const no: typeof en = {
   edit: "Endre sett",
   deleteSet: "Slett sett",
   addSet: "Legg til sett",
+  setOf: (set: number, of: number) => `Sett ${set} av ${of}`,
+  fewer: (what: string) => `Mindre ${what}`,
+  more: (what: string) => `Mer ${what}`,
   invalid: "Sjekk tallene: hele reps, og kilo som 62,5.",
   rest: "Pause",
   skipRest: "Hopp over pausen",
@@ -129,6 +131,8 @@ const no: typeof en = {
   search: "Søk i øvelser",
   finishTitle: "Hvordan gikk det?",
   finishBody: "Hvor tung økten føltes totalt hjelper coachen å planlegge de neste.",
+  setsLogged: (count: number) => (count === 1 ? "1 sett logget" : `${count} sett logget`),
+  backToWorkout: "Tilbake til økten",
   effort: "Innsats (RPE)",
   easy: "Lett",
   maximal: "Alt du har",
@@ -224,6 +228,11 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
     );
   }
 
+  // Finishing is a page of its own: how hard it was and any notes, then done.
+  if (finishing) {
+    return <FinishView workout={workout} onClose={() => setFinishing(false)} />;
+  }
+
   return (
     <>
       <div className="mb-5">
@@ -289,7 +298,6 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
       </div>
 
       {rest && <RestTimer key={rest.startedAt} {...rest} onDone={() => setRest(null)} />}
-      <FinishDialog workout={workout} open={finishing} onOpenChange={setFinishing} />
     </>
   );
 }
@@ -349,6 +357,10 @@ function ExerciseCard({
   const targets = target ? describeTargets({ ...target, targetWeightKg: null }, locale) : "";
   const weighed = entry.last.filter((set) => set.weightKg !== null);
   const added = addsToBodyweight(entry.exercise.name);
+  // One set at a time: the first not yet logged is open for logging, the rest wait.
+  const active = Array.from({ length: rows }, (_, index) => index + 1).find(
+    (setNumber) => !entry.sets.some((set) => set.setNumber === setNumber),
+  );
 
   return (
     <section className="bg-card rounded-[20px]">
@@ -389,6 +401,8 @@ function ExerciseCard({
             workoutId={workoutId}
             entry={entry}
             setNumber={setNumber}
+            of={rows}
+            active={setNumber === active}
             kind={kind}
             logged={entry.sets.find((set) => set.setNumber === setNumber)}
             previous={entry.sets.find((set) => set.setNumber === setNumber - 1)}
@@ -528,6 +542,8 @@ function SetRow({
   workoutId,
   entry,
   setNumber,
+  of,
+  active,
   kind,
   logged,
   previous,
@@ -536,6 +552,8 @@ function SetRow({
   workoutId: number;
   entry: WorkoutExercise;
   setNumber: number;
+  of: number;
+  active: boolean;
   kind: SetKind;
   logged: LoggedSet | undefined;
   previous: LoggedSet | undefined;
@@ -602,8 +620,42 @@ function SetRow({
     );
   }
 
-  const field = (name: keyof Draft, label: string, mode: "numeric" | "decimal") => (
-    <label className="min-w-0 flex-1">
+  const added = addsToBodyweight(entry.exercise.name);
+
+  // A set further down waits, quietly showing what it will start from.
+  if (!logged && !active) {
+    const values = parseDraft(draft, kind);
+
+    return (
+      <div className="text-muted-foreground flex items-center gap-3 px-4 py-3 text-sm tabular-nums">
+        <span className="w-7 text-center font-semibold">{setNumber}</span>
+        <span>
+          {values
+            ? describeLogged(
+                {
+                  reps: null,
+                  weightKg: null,
+                  durationSeconds: null,
+                  distanceMeters: null,
+                  ...values,
+                } as LoggedSet,
+                kind,
+                locale,
+                added,
+              )
+            : ""}
+        </span>
+      </div>
+    );
+  }
+
+  const field = (
+    name: keyof Draft,
+    label: string,
+    mode: "numeric" | "decimal",
+    className?: string,
+  ) => (
+    <label className={cn("min-w-0 flex-1", className)}>
       <span className="text-muted-foreground block text-[11px] font-medium">{label}</span>
       <Input
         inputMode={mode}
@@ -611,54 +663,97 @@ function SetRow({
         value={draft[name]}
         onChange={(event) => setDraft({ ...draft, [name]: event.target.value })}
         onKeyDown={(event) => event.key === "Enter" && submit()}
-        className="h-11 text-center text-base tabular-nums"
+        className="h-11 rounded-xl text-center text-base tabular-nums"
       />
     </label>
   );
 
+  // Reps and kilos with buttons either side, so a thumb can nudge them between sets.
+  const stepper = (name: "reps" | "weight", label: string, step: number) => {
+    const nudge = (direction: 1 | -1) => {
+      const current = parseDecimal(draft[name]) ?? 0;
+      const next = Math.max(0, Math.round((current + direction * step) * 100) / 100);
+
+      setDraft({ ...draft, [name]: formatNumber(next, locale) });
+    };
+
+    return (
+      <div className="min-w-0 flex-1">
+        <span className="text-muted-foreground block text-center text-[11px] font-medium">
+          {label}
+        </span>
+        <div className="flex items-center rounded-2xl border">
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="text-muted-foreground size-11 shrink-0"
+            aria-label={t.fewer(label)}
+            onClick={() => nudge(-1)}
+          >
+            <Minus />
+          </Button>
+          <input
+            inputMode={name === "reps" ? "numeric" : "decimal"}
+            enterKeyHint="done"
+            aria-label={label}
+            value={draft[name]}
+            onChange={(event) => setDraft({ ...draft, [name]: event.target.value })}
+            onKeyDown={(event) => event.key === "Enter" && submit()}
+            className="font-heading w-full min-w-0 bg-transparent text-center text-[1.75rem] font-semibold tabular-nums outline-none"
+          />
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="text-muted-foreground size-11 shrink-0"
+            aria-label={t.more(label)}
+            onClick={() => nudge(1)}
+          >
+            <Plus />
+          </Button>
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="flex items-end gap-2 px-4 py-2.5">
-      <span className="text-muted-foreground flex h-11 w-7 shrink-0 items-center justify-center text-sm font-semibold tabular-nums">
-        {setNumber}
-      </span>
-      {kind === "cardio" && (
-        <>
-          {field("minutes", t.minutes, "decimal")}
-          {field("km", t.km, "decimal")}
-        </>
-      )}
-      {kind === "timed" && field("seconds", t.seconds, "numeric")}
+    <div className="space-y-3 px-4 py-4">
+      <p className="text-muted-foreground text-[13px]">{t.setOf(setNumber, of)}</p>
       {kind === "strength" && (
-        <>
-          {field("reps", t.reps, "numeric")}
-          {field(
-            "weight",
-            addsToBodyweight(entry.exercise.name) ? `+${t.weight}` : t.weight,
-            "decimal",
-          )}
-        </>
+        <div className="flex gap-3">
+          {stepper("reps", t.reps, 1)}
+          {stepper("weight", added ? `+${t.weight}` : t.weight, entry.target?.incrementKg ?? 2.5)}
+        </div>
       )}
-      {field("rpe", "RPE", "decimal")}
-      <Button
-        size="icon-lg"
-        className="size-11 shrink-0"
-        aria-label={editing ? common.save : t.log}
-        disabled={log.isPending || update.isPending}
-        onClick={submit}
-      >
-        <Check />
-      </Button>
-      {editing && (
+      <div className="flex items-end gap-2">
+        {kind === "cardio" && (
+          <>
+            {field("minutes", t.minutes, "decimal")}
+            {field("km", t.km, "decimal")}
+          </>
+        )}
+        {kind === "timed" && field("seconds", t.seconds, "numeric")}
+        {field("rpe", "RPE", "decimal", kind === "strength" ? "max-w-20" : undefined)}
         <Button
-          variant="ghost"
-          size="icon-lg"
-          className="size-11 shrink-0"
-          aria-label={common.cancel}
-          onClick={() => setEditing(false)}
+          size="lg"
+          className="h-11 flex-1"
+          disabled={log.isPending || update.isPending}
+          onClick={submit}
         >
-          <X />
+          <Check />
+          {editing ? common.save : t.log}
         </Button>
-      )}
+        {editing && (
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            className="size-11 shrink-0"
+            aria-label={common.cancel}
+            onClick={() => setEditing(false)}
+          >
+            <X />
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -727,27 +822,21 @@ function RestTimer({
   );
 }
 
-function FinishDialog({
-  workout,
-  open,
-  onOpenChange,
-}: {
-  workout: WorkoutDetail;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () => void }) {
+  const { locale } = useLocale();
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
   const [effort, setEffort] = useState<number | null>(workout.perceivedExertion);
   const [notes, setNotes] = useState(workout.notes ?? "");
   const complete = useFinishWorkout(workout.id);
+  const logged = workout.exercises.reduce((count, entry) => count + entry.sets.length, 0);
 
   function finish() {
     complete.mutate(
       { state: "completed", perceivedExertion: effort, notes: notes.trim() || null },
       {
         onSuccess: () => {
-          onOpenChange(false);
+          onClose();
           toast.success(t.completed);
         },
         onError: () => toast.error(common.saveFailed),
@@ -756,41 +845,55 @@ function FinishDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t.finishTitle}</DialogTitle>
-          <DialogDescription>{t.finishBody}</DialogDescription>
-        </DialogHeader>
-        <ScalePicker
-          label={t.effort}
-          value={effort}
-          onChange={setEffort}
-          lowLabel={t.easy}
-          highLabel={t.maximal}
+    <div className="space-y-7">
+      <div>
+        <p className="text-muted-foreground text-sm">{formatDay(workout.performedOn, locale)}</p>
+        <h1 className="page-title">
+          {workout.label}: {workout.name}
+        </h1>
+        <p className="text-muted-foreground mt-1 text-sm">{t.setsLogged(logged)}</p>
+      </div>
+
+      <div className="space-y-2">
+        <h2 className="text-base font-medium">{t.finishTitle}</h2>
+        <p className="text-muted-foreground text-sm">{t.finishBody}</p>
+      </div>
+
+      <ScalePicker
+        label={t.effort}
+        value={effort}
+        onChange={setEffort}
+        lowLabel={t.easy}
+        highLabel={t.maximal}
+      />
+
+      <label className="block">
+        <span className="mb-2 block text-sm font-medium">{t.notes}</span>
+        <textarea
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          placeholder={t.notesPlaceholder}
+          rows={4}
+          maxLength={1000}
+          className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-2xl border bg-transparent px-3.5 py-3 text-base outline-none focus-visible:ring-3"
         />
-        <label className="block">
-          <span className="mb-2 block text-sm font-medium">{t.notes}</span>
-          <textarea
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            placeholder={t.notesPlaceholder}
-            rows={3}
-            maxLength={1000}
-            className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full rounded-lg border bg-transparent px-2.5 py-2 text-base outline-none focus-visible:ring-3 md:text-sm"
-          />
-        </label>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            {common.cancel}
-          </Button>
-          <Button onClick={finish} disabled={complete.isPending}>
-            <Check />
-            {t.done}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </label>
+
+      <div className="space-y-2">
+        <Button
+          size="lg"
+          className="h-13 w-full text-base"
+          onClick={finish}
+          disabled={complete.isPending}
+        >
+          <Check />
+          {t.done}
+        </Button>
+        <Button variant="ghost" className="text-muted-foreground h-11 w-full" onClick={onClose}>
+          {t.backToWorkout}
+        </Button>
+      </div>
+    </div>
   );
 }
 

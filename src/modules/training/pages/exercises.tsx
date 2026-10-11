@@ -149,7 +149,7 @@ function ExerciseList({ exercises }: { exercises: Exercise[] }) {
   }
 
   return (
-    <ul className="bg-card divide-y rounded-xl border">
+    <ul className="bg-card divide-y rounded-[20px]">
       {exercises.map((exercise) => (
         <li key={exercise.id} className="px-4 py-3">
           <div className="flex items-center justify-between gap-3">

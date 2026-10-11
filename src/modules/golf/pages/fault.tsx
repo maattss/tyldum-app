@@ -98,7 +98,7 @@ function CauseCard({
   const t = useMessages(messages);
 
   return (
-    <section className="bg-card rounded-xl border">
+    <section className="bg-card rounded-[20px]">
       <button
         type="button"
         aria-expanded={expanded}

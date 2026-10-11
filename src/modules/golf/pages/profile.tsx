@@ -95,7 +95,7 @@ function ProfileForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="bg-card space-y-6 rounded-xl border p-5">
+    <form onSubmit={submit} noValidate className="bg-card space-y-6 rounded-[20px] p-5">
       <div className="space-y-1.5">
         <Label htmlFor="handicap">{t.handicap}</Label>
         <Input

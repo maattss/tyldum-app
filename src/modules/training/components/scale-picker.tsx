@@ -28,7 +28,10 @@ export function ScalePicker({
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-medium">{label}</legend>
-      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${values.length}, 1fr)` }}>
+      <div
+        className="grid overflow-hidden rounded-2xl border"
+        style={{ gridTemplateColumns: `repeat(${values.length}, 1fr)` }}
+      >
         {values.map((option) => (
           <button
             key={option}
@@ -36,10 +39,10 @@ export function ScalePicker({
             aria-pressed={value === option}
             onClick={() => onChange(value === option && allowClear ? null : option)}
             className={cn(
-              "h-10 rounded-md border text-sm font-medium tabular-nums transition-colors",
+              "h-11 text-[15px] tabular-nums transition-colors",
               value === option
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-background hover:bg-muted",
+                ? "bg-muted text-highlight font-semibold"
+                : "text-muted-foreground hover:bg-muted/60",
             )}
           >
             {option}
