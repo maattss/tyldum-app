@@ -34,7 +34,7 @@ Saldo's screens became the budget module; the stack is Saldo's.
 ## Getting started
 
 Requires Node 24+ and the [Vercel CLI](https://vercel.com/docs/cli), with access to the
-`tyldum-os` Vercel project.
+`tyldum-app` Vercel project.
 
 ```bash
 npm install
