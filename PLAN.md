@@ -183,7 +183,14 @@ in the repo.
       the year's figures are real; a yearly summary to help with the tax return
       (rental income and deductible costs).
 
-### 4. Golf: swing video tools
+### 4. Golf: wedge carries (S)
+
+- [ ] **Wedges get three carries: ½, ¾ and full swing.** A bag entry for a wedge holds
+      all three (e.g. 56°: 40, 60, 80 m; 50°: 50, 75, 100 m), editable on the profile
+      page; other clubs keep one carry. The bag view shows the three, and the gap check
+      uses them, so the wedges cover the short distances.
+
+### 5. Golf: swing video tools
 
 - [ ] Record with the phone camera (`<input type="file" accept="video/*" capture>`) or
       upload. Videos stay on the device (IndexedDB); nothing large goes to the server.
@@ -191,7 +198,7 @@ in the repo.
 - [ ] Drawing on the video: lines, angles, a circle, a head-position box, a plane line.
 - [ ] Side by side: two swings synced by a chosen frame (e.g. address or impact).
 
-### 5. Golf: pose analysis
+### 6. Golf: pose analysis
 
 - [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
 - [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
@@ -202,20 +209,26 @@ in the repo.
 - [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
       keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
 
-### 6. Golf: AI swing coach
+### 7. Golf: AI swing coach
 
 - [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
       and recommended drills from the library, saved with the analysis.
 - [ ] The training coach can see golf data (e.g. rotation and mobility work).
 
-### 7. Golf: practice and rounds
+### 8. Golf: practice and rounds
 
 - [ ] Log a practice session from the Practice page's templates, with a timer.
 - [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
       penalties. Mulligan (`~/Developer/mulligan`) stays the scoring app for now.
 - [ ] Stats: trends over time, especially "drives missed right" for the slice.
 
-### 8. Last: a React Native app
+### 9. A to-do list (S-M)
+
+- [ ] A simple list of things Mats is going to do: add, tick off, delete, an optional due
+      date; open ones first, done ones hidden behind a toggle. Its own small module (or a
+      section on home), in the redesign's list style.
+
+### 10. Last: a React Native app
 
 The end goal: the app as a React Native app (Expo), easier to use in the gym and on the
 golf course (offline logging, the rest timer and swing video on the phone). The Hono API
