@@ -124,10 +124,10 @@ rm "$TMPDIR/prod.env"
 
 ## Infrastructure
 
-- **Vercel project** `tyldum-os` in team `maattss-projects` (Hobby), functions in `fra1`,
-  connected to `maattss/tyldum-os`. Production address `https://tyldum.app` (bought
+- **Vercel project** `tyldum-app` in team `maattss-projects` (Hobby), functions in `fra1`,
+  connected to `maattss/tyldum-app`. Production address `https://tyldum.app` (bought
   through Vercel 2026-10-11, renews 2027-10-11). `www.tyldum.app`, `personal.tyldum.app`,
-  `tyldum.space` (renews 2027-10-10), `www.tyldum.space` and `tyldum-os.vercel.app`
+  `tyldum.space` (renews 2027-10-10), `www.tyldum.space` and `tyldum-app.vercel.app`
   redirect there permanently, except `/api/cron/*`. `work.tyldum.app` is kept for a
   future work app, as a separate project with its own database and sign-in.
 - **Neon** `tyldum-os`, free plan, `fra1`, created through the Vercel Marketplace and
@@ -207,7 +207,7 @@ rm "$TMPDIR/prod.env"
       tab bar and module sub-navigation.
 - [x] Renamed to Tyldum OS: titles, sign-in, passkey name, icon. Later Tyldum Space, on
       `tyldum.space`, then tyldum.app (2026-10-11); the repo, Vercel project and folder
-      keep the name `tyldum-os`.
+      were renamed from `tyldum-os` to `tyldum-app` the same day.
 - [x] English and Norwegian throughout, language and theme on the account page. Asset
       types, SSB regions and form errors are translated; data from outside (fuel names
       from Vegvesen, passkey device names) stays as it comes.
@@ -425,7 +425,7 @@ little chest rotation):
 ## Resuming
 
 ```bash
-cd ~/Developer/tyldum-os
+cd ~/Developer/tyldum-app
 npm install
 vercel env pull .env.local --yes
 npm test && npm run check

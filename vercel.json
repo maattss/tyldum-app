@@ -15,7 +15,7 @@
       "has": [
         {
           "type": "host",
-          "value": "^(tyldum-os\\.vercel\\.app|(www\\.)?tyldum\\.space|(www|personal)\\.tyldum\\.app)$"
+          "value": "^(tyldum-app\\.vercel\\.app|(www\\.)?tyldum\\.space|(www|personal)\\.tyldum\\.app)$"
         }
       ],
       "destination": "https://tyldum.app/$1",
