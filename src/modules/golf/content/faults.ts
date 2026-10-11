@@ -69,6 +69,31 @@ export const FAULTS: Fault[] = [
         drills: ["headcover-outside", "pump-drill", "closed-stance"],
       },
       {
+        id: "arms-only",
+        name: { en: "Arms without the body", no: "Armene uten kroppen" },
+        signs: {
+          en: [
+            "On video, the chest has barely turned at the top while the arms are high.",
+            "The swing feels fast and handsy, and the finish is short and off balance.",
+            "Slices and strikes both vary more when you try to hit harder.",
+          ],
+          no: [
+            "På video har brystet knapt rotert på toppen mens armene er høyt oppe.",
+            "Svingen føles rask og drevet av hendene, og avslutningen er kort og ute av balanse.",
+            "Både slice og treff varierer mer når du prøver å slå hardere.",
+          ],
+        },
+        why: {
+          en: "When the chest stops turning, the arms have to throw the club from the top. They swing it across the ball from outside, and the hands have no time to square the face.",
+          no: "Når brystet slutter å rotere, må armene kaste køllen fra toppen. De svinger den over ballen utenfra, og hendene rekker ikke å få bladet rett.",
+        },
+        fix: {
+          en: "Turn the chest away and through, and let the arms come along with it.",
+          no: "Roter brystet bort og gjennom, og la armene følge med.",
+        },
+        drills: ["chest-turn", "pump-drill", "posture-hold"],
+      },
+      {
         id: "weak-grip",
         name: { en: "Weak grip", no: "Svakt grep" },
         signs: {
@@ -76,11 +101,13 @@ export const FAULTS: Fault[] = [
             "Looking down at address, you see one knuckle or none on your lead hand.",
             "The V between thumb and index finger points at your chin or left shoulder.",
             "You slice with every club, even short irons.",
+            "The lead hand starts in the fingers but slides into the palm during the round.",
           ],
           no: [
             "Når du ser ned i oppstillingen, ser du én eller ingen knoker på den fremste hånden.",
             "V-en mellom tommel og pekefinger peker mot haken eller venstre skulder.",
             "Du slicer med alle køller, også korte jern.",
+            "Fremste hånd starter i fingrene, men glir inn i håndflaten i løpet av runden.",
           ],
         },
         why: {
@@ -91,7 +118,7 @@ export const FAULTS: Fault[] = [
           en: "Turn both hands a little away from the target, until you see two to three knuckles.",
           no: "Vri begge hender litt bort fra målet, til du ser to til tre knoker.",
         },
-        drills: ["grip-check"],
+        drills: ["grip-check", "grip-before-round"],
       },
       {
         id: "open-alignment",
@@ -221,6 +248,116 @@ export const FAULTS: Fault[] = [
           no: "Fortsett å rotere brystet mot målet gjennom treffet, med roligere hender.",
         },
         drills: ["hold-off-finish", "feet-together"],
+      },
+    ],
+  },
+  {
+    id: "contact",
+    name: { en: "Inconsistent contact", no: "Ujevne treff" },
+    symptom: {
+      en: "One shot flushed, the next off the toe, then a fat one: the strike moves around on the face and the ground.",
+      no: "Ett slag treffes rent, det neste mot tåen, så et tungt: treffet flytter seg rundt på bladet og i bakken.",
+    },
+    basics: {
+      en: "A clean strike needs two things: the club arriving at the same height (so the low point is just in front of the ball) and in the same place on the face. Both depend on the body keeping the distances it set up with: the grip in the hands, the posture over the ball and the chest turning so the arms do not have to steer. When strikes vary, look for whatever changes from swing to swing.",
+      no: "Et rent treff krever to ting: at køllen kommer i samme høyde (så laveste punkt er rett foran ballen) og på samme sted på bladet. Begge avhenger av at kroppen beholder avstandene fra oppstillingen: grepet i hendene, holdningen over ballen og at brystet roterer så armene slipper å styre. Når treffene varierer, se etter det som endrer seg fra sving til sving.",
+    },
+    causes: [
+      {
+        id: "posture-lost",
+        name: { en: "Standing up in the backswing", no: "Reiser seg i baksvingen" },
+        signs: {
+          en: [
+            "On video from the side, your head and chest rise as the club goes back.",
+            "Thin and toe strikes, with the odd fat one when you dip back down to find the ball.",
+            "The knees straighten at the top.",
+          ],
+          no: [
+            "På video fra siden stiger hodet og brystet når køllen går bakover.",
+            "Toppede slag og treff mot tåen, med et og annet tungt når du dukker ned igjen for å finne ballen.",
+            "Knærne strekkes på toppen.",
+          ],
+        },
+        why: {
+          en: "Standing up lifts the bottom of the swing. To hit the ball you then have to drop back down in the downswing, and you never drop exactly the same amount twice.",
+          no: "Når du reiser deg, løftes bunnen av svingen. For å treffe ballen må du synke ned igjen i nedsvingen, og du synker aldri like mye to ganger.",
+        },
+        fix: {
+          en: "Turn around the spine angle you set up with: the chest stays over the ball to the top.",
+          no: "Roter rundt ryggvinkelen fra oppstillingen: brystet holdes over ballen helt til toppen.",
+        },
+        drills: ["posture-hold", "foot-spray", "wall-drill"],
+      },
+      {
+        id: "grip-in-palm",
+        name: { en: "Grip sliding into the palm", no: "Grepet glir inn i håndflaten" },
+        signs: {
+          en: [
+            "The lead hand shows fewer knuckles late in the round than on the first tee.",
+            "The club twists in the hand on mishits, and the glove wears in the palm.",
+            "Direction and strike both drift as the round goes on.",
+          ],
+          no: [
+            "Fremste hånd viser færre knoker sent i runden enn på første tee.",
+            "Køllen vrir seg i hånden på bomslag, og hansken slites i håndflaten.",
+            "Både retning og treff glir ut etter hvert som runden går.",
+          ],
+        },
+        why: {
+          en: "Held in the palm, the club sits further from the hands' hinge, so the wrists cannot set and return it the same way each time; the face and the height of the club both vary.",
+          no: "Holdt i håndflaten sitter køllen lenger fra hengslet i håndleddet, så håndleddene kan ikke vinkle den og føre den tilbake likt hver gang; både bladet og høyden på køllen varierer.",
+        },
+        fix: {
+          en: "Hold the club in the fingers of the lead hand, and check it before every full shot.",
+          no: "Hold køllen i fingrene på fremste hånd, og sjekk det før hvert fulle slag.",
+        },
+        drills: ["grip-before-round", "grip-check"],
+      },
+      {
+        id: "arms-steer",
+        name: { en: "Arms steering the club", no: "Armene styrer køllen" },
+        signs: {
+          en: [
+            "Strikes are better with half swings than full ones.",
+            "Little chest turn at the top, and the finish stops short.",
+          ],
+          no: [
+            "Treffene er bedre med halve svinger enn med hele.",
+            "Lite rotasjon i brystet på toppen, og avslutningen stopper tidlig.",
+          ],
+        },
+        why: {
+          en: "Arms swinging on their own have to find the ball by timing. The body's turn sets the club on a repeatable arc; the arms alone do not.",
+          no: "Armer som svinger alene må finne ballen med timing. Kroppens rotasjon legger køllen i en bue som kan gjentas; armene alene gjør ikke det.",
+        },
+        fix: {
+          en: "Let the chest turn move the club, and keep the arms connected to it.",
+          no: "La rotasjonen i brystet flytte køllen, og hold armene koblet til den.",
+        },
+        drills: ["chest-turn", "feet-together"],
+      },
+      {
+        id: "low-point",
+        name: { en: "Low point moving around", no: "Laveste punkt flytter seg" },
+        signs: {
+          en: [
+            "Divots start behind the ball on some shots and in front on others.",
+            "A line on the ground shows the club touching down in different places.",
+          ],
+          no: [
+            "Divotene starter bak ballen på noen slag og foran på andre.",
+            "En strek på bakken viser at køllen tar bakken på forskjellige steder.",
+          ],
+        },
+        why: {
+          en: "The bottom of the swing follows your weight. If the weight sometimes reaches the lead side and sometimes not, the low point moves with it.",
+          no: "Bunnen av svingen følger vekten din. Kommer vekten noen ganger over på fremste side og noen ganger ikke, flytter laveste punkt seg med den.",
+        },
+        fix: {
+          en: "Get the weight to the lead side before impact, every swing.",
+          no: "Få vekten over på fremste side før treffet, hver sving.",
+        },
+        drills: ["line-drill", "step-drill", "foot-spray"],
       },
     ],
   },
