@@ -64,9 +64,9 @@ are S (an hour or less), M (a few hours).
       says so; nothing is created in the library any more.
 - [x] **The coach keeps the message when the call fails**: it goes back in the box.
 - [x] **Four tabs:** Øvelser is under Program (`/training/program/exercises`).
-- [ ] **Tung styrke 1's squat note** says to start at the October 3 × 6 weight, while the
-      suggestion is the last Volum weight (4 × 8): change the note, or give the heavy
-      phases target weights (Mats).
+- [x] **Tung styrke 1's squat note** now says to start at the last weight of the phase
+      before, as the logger suggests (migration 0012 changes the loaded program); the
+      light week has only "Lett: ca. 85 % av sist."
 - [ ] Anything the gym session turns up.
 
 **Speed and robustness** (one PR):
