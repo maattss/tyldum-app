@@ -5,7 +5,7 @@ commit per phase, reviewed between phases.
 
 ## Status — 2026-10-11
 
-**Live:** https://tyldum.app (Mats signs in as `tyldum@live.no`). The app is for
+**Live:** https://tyldum.app (Mats signs in as `ma.tyldum@gmail.com`). The app is for
 Mats alone: programs, profile and content are his, not a product for others.
 
 | Step                              | State                             |
@@ -24,7 +24,7 @@ Mats alone: programs, profile and content are his, not a product for others.
 | 5. Golf: AI swing coach           | Planned                           |
 | 6. Golf: practice and rounds      | Planned                           |
 
-In production for `tyldum@live.no`: **Sesong 2026** (A, B, C, K; 8 workouts of history)
+In production for `ma.tyldum@gmail.com`: **Sesong 2026** (A, B, C, K; 8 workouts of history)
 until 19 October, then **Vinter 2026/27** (program 4, with the K run session; nothing
 logged yet, so it can still be replaced).
 
@@ -86,7 +86,7 @@ Swing video tools, pose analysis, the AI swing coach, practice and rounds.
 
 ```bash
 vercel env pull "$TMPDIR/prod.env" --environment=production --yes
-npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email tyldum@live.no --program winter-2026 --apply --replace
+npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email ma.tyldum@gmail.com --program winter-2026 --apply --replace
 rm "$TMPDIR/prod.env"
 ```
 
@@ -180,7 +180,8 @@ rm "$TMPDIR/prod.env"
 
 ## Open items
 
-- [x] **Mats's account** `tyldum@live.no` created (2026-10-10). Add a passkey on the
+- [x] **Mats's account** created as `tyldum@live.no` (2026-10-10), changed to
+      `ma.tyldum@gmail.com` (2026-10-11, straight in the database). Add a passkey on the
       account page at https://tyldum.space (passkeys made on tyldum-os.vercel.app
       stopped working with the move to the new domain).
 - [x] **Budget data from Saldo** copied with `npm run import:saldo` (2 assets, their
