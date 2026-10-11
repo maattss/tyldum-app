@@ -7,7 +7,7 @@ type CredentialsGet = { at: number; mediation: string };
  * Signing in with a passkey, on Chromium's virtual authenticator. The passkey dialog has
  * to open straight from the tap (Safari refuses it once too long has passed), so the
  * challenge is fetched before the tap; this checks the dialog does not wait on the server.
- * The passkey it adds is removed again.
+ * It runs on the e2e account and removes every passkey there, before and after.
  */
 test.describe("passkey", () => {
   test.skip(!hasAccount, "set E2E_USER_EMAIL and E2E_USER_PASSWORD in .env.e2e");
@@ -41,9 +41,11 @@ test.describe("passkey", () => {
     const now = () => page.evaluate<number>("performance.now()");
 
     await signInAt(page, "/account");
-    const before = await listPasskeys();
+    // Left over from a run that failed: a virtual authenticator's passkeys never work again.
+    await deletePasskeys();
+    await page.reload();
     await page.getByRole("button", { name: "Add a passkey" }).click();
-    await expect.poll(async () => (await listPasskeys()).length).toBe(before.length + 1);
+    await expect.poll(async () => (await listPasskeys()).length, { timeout: 15_000 }).toBe(1);
 
     await page
       .getByRole("button", { name: /Sign out$/ })
@@ -62,8 +64,12 @@ test.describe("passkey", () => {
     const dialog = (await calls()).find((call) => call.mediation !== "conditional");
     expect(dialog!.at - tappedAt).toBeLessThan(200);
 
-    for (const passkey of (await listPasskeys()).slice(before.length)) {
-      await page.request.post("/api/auth/passkey/delete-passkey", { data: { id: passkey.id } });
+    await deletePasskeys();
+
+    async function deletePasskeys() {
+      for (const passkey of await listPasskeys()) {
+        await page.request.post("/api/auth/passkey/delete-passkey", { data: { id: passkey.id } });
+      }
     }
 
     async function listPasskeys(): Promise<{ id: string }[]> {

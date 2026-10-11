@@ -31,11 +31,11 @@ Mats alone: programs, profile and content are his, not a product for others.
 - [ ] **Neon, Development:** `DATABASE_URL` (production's password) is still in Vercel's
       Development environment, so it still reaches `.env.local`; untick Development on
       the integration again (Vercel → Storage → the Neon database → Projects).
-- [ ] **Neon, development branch:** `DEVELOPMENT_DATABASE_URL` stopped working
-      ("password authentication failed for user 'neondb_owner'") after the integration
-      change, so local development has no database. Copy the `development` branch's
-      pooled connection string from the Neon console into `DEVELOPMENT_DATABASE_URL`
-      (Vercel, Development only).
+- [x] **Neon, development branch** (2026-10-11): changing the integration replaced the
+      `development` branch with a new one (from production, 20:19), so
+      `DEVELOPMENT_DATABASE_URL` pointed at a deleted endpoint. It now points at the new
+      branch; migrated, with the e2e account (new password in `.env.e2e`) and both
+      programs loaded.
 - [ ] **AI Gateway budget:** $15 of credits bought on 2026-10-11; set a spend limit. The
       balance shows on the account page.
 - [ ] **Norwegian copy review:** skim the budget screens, especially SSB's housing-type
@@ -230,6 +230,9 @@ modules or shows data. Amounts sit behind one shared eye on home and the budget 
 - **Neon's integration shares one `DATABASE_URL` across all three environments**, so a
   Development-only database needs its own variable (`DEVELOPMENT_DATABASE_URL`), and
   changing the integration can leave that variable with an old password.
+- **e2e is slow against `vercel dev`** (about 1.5 minutes, one test at a time because
+  sign-in is rate-limited). Run it before merging bigger changes, not on every edit;
+  `npm test` and `npm run check` are the quick loop.
 - **On a phone-sized screen the sign-in page hides the password form** behind a link, so
   e2e tests sign in at desktop size and resize afterwards.
 - **`vercel integration add` drops agent skills into the repo** (`.claude/`, `.agents/`,
