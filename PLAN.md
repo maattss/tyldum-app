@@ -17,6 +17,7 @@ alone: programs, profile and content are his, not a product for others.
 | Polish and review, first round    | Done (`1ba3031`)                  |
 | **Next: Mats's open questions**   | Waiting on Mats, see below        |
 | **Then: polish, second round**    | Planned, small                    |
+| **Then: UI redesign**             | Sketched, direction chosen        |
 | **Then: 2b. Golf made Mats's**    | Planned                           |
 | 3. Golf: swing video tools        | Planned                           |
 | 4. Golf: pose analysis            | Planned                           |
@@ -58,12 +59,20 @@ logged yet, so it can still be replaced).
       scrolls on a phone; consider folding Øvelser into Program, or Logg into Neste.
 - [ ] Anything the real gym session turns up.
 
-### 3. 2b. Golf made Mats's (one PR)
+The home page and sub-navigation items may be easier to settle in the redesign (3).
+
+### 3. UI redesign
+
+The app works but looks like stock shadcn. Sketched on 2026-10-11 on a design canvas
+(https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd); Mats chose a direction. See the
+redesign section under Phases.
+
+### 4. 2b. Golf made Mats's (one PR)
 
 See the 2b section under Phases: profile and focus points, content for his own diagnosis
 (grip, posture, arm-driven swing), his four practice templates, and the bag page.
 
-### 4. Then the golf phases 3-6 as planned
+### 5. Then the golf phases 3-6 as planned
 
 Swing video tools, pose analysis, the AI swing coach, practice and rounds.
 
@@ -268,6 +277,39 @@ that must survive missed days, so the module was rebuilt around a rotation:
 - [x] Check-in once per calendar week, on the front page.
 - [x] Twelve exercises added to the library (seated row, dumbbell shoulder press, chins,
       woodchop, open book, med ball throw…), all with Norwegian names.
+
+### UI redesign
+
+Direction chosen 2026-10-11 from three sketched ones (Kraft, Fjord, Bento) and four
+palettes:
+
+- **Layout "Kraft":** dark and sporty; big condensed numbers (Barlow Condensed for display
+  and figures, Barlow for text); home leads with the next session as a large accent card
+  with a start button, then the week (sessions done against the aim) and one small tile
+  per module; the next-session page shows each exercise's weight large, with up/hold
+  against last time and a start button fixed at the bottom; a floating, icon-only pill
+  for navigation on the phone.
+- **Palette "Skog + messing":** background `#0F1613`, surface `#19231F`, raised
+  `#26332D`, text `#EFEDE4`, muted `#A3AEA7`, accent (brass) `#D9B45B`, text on the
+  accent `#0F1613`. Dark is the main theme; a light theme still needs designing.
+- **Sign-in:** minimal and exclusive. "TYLDUM SPACE" with a small "Privat" badge, a large
+  "T" in the background, "Én app. Én bruker." (the second line in brass) and one line
+  under it; passkey as the main button, email and password as the quiet alternative.
+  Never list or name the modules there, since they will change, and never show data,
+  not even blurred.
+
+Steps (sketch first, then build):
+
+- [ ] Sketch the remaining screens in the chosen look: budget, a workout in progress with
+      the rest timer, golf, account; and the light theme.
+- [ ] **Foundation:** palette and fonts as tokens in `src/index.css` (shadcn's variables),
+      so existing components pick them up; the floating pill navigation in place of the tab
+      bar; the sidebar restyled for desktop.
+- [ ] **Sign-in page** as sketched, phone and desktop.
+- [ ] **Home and next session** as sketched; the module tiles come from each module, so a
+      new module brings its own.
+- [ ] The rest of the pages, module by module; check each on a phone in both languages.
+- [ ] Amounts hidden behind a tap (an eye on the budget tile), as sketched.
 
 ### 2b. Golf made Mats's
 
