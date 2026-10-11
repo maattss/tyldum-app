@@ -1,3 +1,4 @@
+import type { Locale } from "../../../src/lib/i18n/locale.js";
 import type { LanguageModel } from "ai";
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
@@ -25,6 +26,7 @@ import { createExercise, listExercises } from "./repositories/exercises.js";
 import {
   currentProgram,
   deleteProgram,
+  unknownExercises,
   listPrograms,
   ownProgram,
   ownSession,
@@ -58,6 +60,14 @@ type Dependencies = {
 
 /** How many earlier messages the coach sees. */
 const COACH_HISTORY = 20;
+
+/** Added to a reply whose proposal named exercises the library does not have. */
+const UNKNOWN_EXERCISES: Record<Locale, (names: string) => string> = {
+  en: (names) =>
+    `I left the change out: ${names} is not in the exercise library. Add it under Exercises, or ask me again.`,
+  no: (names) =>
+    `Jeg lot endringen ligge: ${names} finnes ikke i øvelsesbiblioteket. Legg den til under Øvelser, eller spør meg igjen.`,
+};
 
 /**
  * The user's own calendar day, sent by the page: the server's clock is UTC, and a
@@ -140,7 +150,7 @@ export function trainingRoutes({ database, model }: Dependencies) {
         // starting ones.
         const weights =
           current?.phase && current.next
-            ? await suggestedWeights(db, userId, current.phase.id, current.next.exercises, on)
+            ? await suggestedWeights(db, userId, current.phase, current.next.exercises, on)
             : {};
 
         return c.json({
@@ -256,7 +266,12 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "not_found" }, 404);
         }
 
-        return c.json({ workout: await finishWorkout(db, id, c.req.valid("json")) });
+        const workout = await finishWorkout(db, c.get("userId"), id, c.req.valid("json"));
+
+        // Another workout is already in progress; finish or delete that one first.
+        return workout === null
+          ? c.json({ error: "another_in_progress" }, 409)
+          : c.json({ workout });
       })
 
       .delete("/workouts/:id", async (c) => {
@@ -350,10 +365,11 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "no_program" }, 409);
         }
 
-        const [history, recent, [latestCheckIn]] = await Promise.all([
+        const [history, recent, [latestCheckIn], library] = await Promise.all([
           recentMessages(db, userId, COACH_HISTORY),
           recentWorkoutsWithSets(db, userId),
           recentCheckIns(db, userId, 1),
+          listExercises(db, userId),
         ]);
         const answer = await withModel(() =>
           askCoach(
@@ -361,6 +377,7 @@ export function trainingRoutes({ database, model }: Dependencies) {
             message,
             {
               ...describeProgram(current.tree, current.next, recent, latestCheckIn ?? null),
+              library: library.map((exercise) => exercise.name),
               conversation: history.map(({ role, content }) => ({ role, content })),
             },
             locale,
@@ -371,15 +388,27 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "ai_failed" }, 502);
         }
 
+        // Only offer a proposal for a session the current phase has, with exercises from
+        // the library; one naming something else is left out, and the reply says why.
+        const proposal = answer.value.proposal;
+        const unknown = proposal
+          ? unknownExercises(
+              proposal.exercises.map((exercise) => exercise.exerciseName),
+              library,
+            )
+          : [];
+        const session =
+          proposal && unknown.length === 0
+            ? current.phase?.sessions.find((candidate) => candidate.label === proposal.sessionLabel)
+            : undefined;
+        const reply =
+          unknown.length === 0
+            ? answer.value.reply
+            : `${answer.value.reply}\n\n${UNKNOWN_EXERCISES[locale](unknown.join(", "))}`;
         const messages = await appendMessages(db, userId, current.program.id, [
           { role: "user", content: message },
-          { role: "assistant", content: answer.value.reply },
+          { role: "assistant", content: reply },
         ]);
-        // Only offer a proposal for a session the current phase has.
-        const proposal = answer.value.proposal;
-        const session = proposal
-          ? current.phase?.sessions.find((candidate) => candidate.label === proposal.sessionLabel)
-          : undefined;
 
         return c.json({
           messages,
@@ -397,6 +426,15 @@ export function trainingRoutes({ database, model }: Dependencies) {
 
         if ((await ownSession(db, userId, sessionId)) === null) {
           return c.json({ error: "not_found" }, 404);
+        }
+
+        const unknown = unknownExercises(
+          exercises.map((exercise) => exercise.exerciseName),
+          await listExercises(db, userId),
+        );
+
+        if (unknown.length > 0) {
+          return c.json({ error: "unknown_exercises", names: unknown }, 422);
         }
 
         return c.json({

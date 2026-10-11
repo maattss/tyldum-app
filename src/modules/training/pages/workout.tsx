@@ -75,11 +75,15 @@ const en = {
   finish: "Finish workout",
   skip: "Skip workout",
   reopen: "Open it again",
+  anotherOpen: "Another workout is in progress. Finish or discard it first.",
+  notDone: "Not done",
   discard: "Discard workout",
   discardConfirm: "Discard this workout and every set logged in it?",
   last: "Last time",
   today: "today",
   increase: "every rep made",
+  carried: "from the last phase",
+  deload: "eased off, about 85 %",
   addExercise: "Add an exercise",
   addTitle: "Add an exercise to this workout",
   search: "Search exercises",
@@ -121,11 +125,15 @@ const no: typeof en = {
   finish: "Fullfør økten",
   skip: "Hopp over økten",
   reopen: "Åpne den igjen",
+  anotherOpen: "En annen økt er i gang. Fullfør eller forkast den først.",
+  notDone: "Ikke gjort",
   discard: "Forkast økten",
   discardConfirm: "Forkaste denne økten og alle settene som er logget i den?",
   last: "Forrige",
   today: "i dag",
   increase: "alle reps tatt",
+  carried: "fra forrige fase",
+  deload: "lettere, ca. 85 %",
   addExercise: "Legg til en øvelse",
   addTitle: "Legg til en øvelse i økten",
   search: "Søk i øvelser",
@@ -206,7 +214,15 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
   const navigate = useNavigate();
 
   function reopen() {
-    complete.mutate({ state: "in_progress" }, { onError: () => toast.error(common.saveFailed) });
+    complete.mutate(
+      { state: "in_progress" },
+      {
+        onError: (error) =>
+          toast.error(
+            error instanceof ApiError && error.status === 409 ? t.anotherOpen : common.saveFailed,
+          ),
+      },
+    );
   }
 
   function remove() {
@@ -255,6 +271,7 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
             <ExerciseCard
               workoutId={workout.id}
               entry={entry}
+              open={workout.state === "in_progress"}
               onLogged={() =>
                 setRest({
                   seconds: entry.target?.restSeconds ?? DEFAULT_REST_SECONDS,
@@ -346,13 +363,19 @@ function describeLast(
     : `${added ? "+" : ""}${formatNumber(weight, locale)} × ${sets.map((set) => set.reps ?? "–").join("/")}`;
 }
 
+/**
+ * An exercise with its sets. In a workout in progress, the next set is open for logging;
+ * in a finished one only the logged sets show, and they can still be corrected.
+ */
 function ExerciseCard({
   workoutId,
   entry,
+  open,
   onLogged,
 }: {
   workoutId: number;
   entry: WorkoutExercise;
+  open: boolean;
   onLogged: () => void;
 }) {
   const { locale } = useLocale();
@@ -362,14 +385,16 @@ function ExerciseCard({
   const { target, suggestion } = entry;
   const planned = target?.targetSets ?? 1;
   const highestLogged = entry.sets.reduce((max, set) => Math.max(max, set.setNumber), 0);
-  const rows = Math.max(planned, highestLogged) + extraRows;
+  const rows = open ? Math.max(planned, highestLogged) + extraRows : highestLogged;
   const targets = target ? describeTargets({ ...target, targetWeightKg: null }, locale) : "";
   const weighed = entry.last.filter((set) => set.weightKg !== null);
   const added = addsToBodyweight(entry.exercise.name);
   // One set at a time: the first not yet logged is open for logging, the rest wait.
-  const active = Array.from({ length: rows }, (_, index) => index + 1).find(
-    (setNumber) => !entry.sets.some((set) => set.setNumber === setNumber),
-  );
+  const active = open
+    ? Array.from({ length: rows }, (_, index) => index + 1).find(
+        (setNumber) => !entry.sets.some((set) => set.setNumber === setNumber),
+      )
+    : undefined;
 
   return (
     <section className="bg-card rounded-[20px]">
@@ -381,7 +406,7 @@ function ExerciseCard({
           {exerciseName(entry.exercise.name, locale)}
         </h2>
         {targets && <p className="text-muted-foreground text-sm tabular-nums">{targets}</p>}
-        {suggestion?.weightKg != null && kind === "strength" && (
+        {open && suggestion?.weightKg != null && kind === "strength" && (
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums">
             {weighed.length > 0 && (
               <span className="text-muted-foreground">
@@ -396,6 +421,9 @@ function ExerciseCard({
                 <TrendingUp className="size-3" />
                 {t.increase}
               </span>
+            )}
+            {(suggestion.reason === "carried" || suggestion.reason === "deload") && (
+              <span className="text-muted-foreground text-xs">{t[suggestion.reason]}</span>
             )}
           </p>
         )}
@@ -419,12 +447,16 @@ function ExerciseCard({
           />
         ))}
       </div>
-      <div className="px-2 py-1.5">
-        <Button variant="ghost" size="sm" onClick={() => setExtraRows(extraRows + 1)}>
-          <Plus />
-          {t.addSet}
-        </Button>
-      </div>
+      {open ? (
+        <div className="px-2 py-1.5">
+          <Button variant="ghost" size="sm" onClick={() => setExtraRows(extraRows + 1)}>
+            <Plus />
+            {t.addSet}
+          </Button>
+        </div>
+      ) : (
+        rows === 0 && <p className="text-muted-foreground px-4 py-3 text-sm">{t.notDone}</p>
+      )}
     </section>
   );
 }
@@ -844,15 +876,17 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
   const [effort, setEffort] = useState<number | null>(workout.perceivedExertion);
   const [notes, setNotes] = useState(workout.notes ?? "");
   const complete = useFinishWorkout(workout.id);
+  const navigate = useNavigate();
   const logged = workout.exercises.reduce((count, entry) => count + entry.sets.length, 0);
 
   function finish() {
     complete.mutate(
       { state: "completed", perceivedExertion: effort, notes: notes.trim() || null },
       {
+        // Back to the front page and the next session, not the workout just finished.
         onSuccess: () => {
-          onClose();
           toast.success(t.completed);
+          void navigate("/training");
         },
         onError: () => toast.error(common.saveFailed),
       },

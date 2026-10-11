@@ -1,5 +1,6 @@
-import { Archive, ChevronDown, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, BookOpen, ChevronDown, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -41,6 +42,7 @@ import {
 
 const en = {
   title: "Program",
+  library: "Exercises",
   runs: (from: string, to: string | null) => (to ? `${from} – ${to}` : `from ${from}`),
   current: "Now",
   optional: "optional",
@@ -59,6 +61,7 @@ const en = {
 
 const no: typeof en = {
   title: "Program",
+  library: "Øvelser",
   runs: (from: string, to: string | null) => (to ? `${from} – ${to}` : `fra ${from}`),
   current: "Nå",
   optional: "valgfri",
@@ -108,7 +111,15 @@ export function ProgramPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-5 page-title">{t.title}</h1>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <h1 className="page-title">{t.title}</h1>
+        <Button asChild variant="ghost" size="sm">
+          <Link to="/training/program/exercises">
+            <BookOpen />
+            {t.library}
+          </Link>
+        </Button>
+      </div>
 
       {shown.data ? <ProgramView program={shown.data} /> : <Skeleton className="h-40" />}
 

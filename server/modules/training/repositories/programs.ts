@@ -161,18 +161,17 @@ export async function ownSession(db: Database, userId: string, sessionId: number
   return row ?? null;
 }
 
-type Executor = Pick<Database, "select" | "insert">;
+type Executor = Pick<Database, "select">;
 
 /**
- * Ids of exercises by name, case-insensitively, from the library and the user's own.
- * With `create`, names the library lacks become the user's own (the coach may name one);
- * without it, an unknown name is an error, since a program definition must name real ones.
+ * Ids of exercises by name, case-insensitively, from the library and the user's own. An
+ * unknown name is an error: a program or a proposal must name real ones, or the new name
+ * would start a history of its own.
  */
 export async function resolveExerciseIds(
   db: Executor,
   userId: string,
   names: string[],
-  { create = false } = {},
 ): Promise<Map<string, number>> {
   const library = await db
     .select({ id: exercises.id, name: exercises.name })
@@ -188,19 +187,8 @@ export async function resolveExerciseIds(
     ).values(),
   ];
 
-  if (missing.length > 0 && !create) {
-    throw new Error(`Not in the exercise library: ${missing.join(", ")}`);
-  }
-
   if (missing.length > 0) {
-    const created = await db
-      .insert(exercises)
-      .values(missing.map((name) => ({ name, userId })))
-      .returning({ id: exercises.id, name: exercises.name });
-
-    for (const row of created) {
-      ids.set(row.name.toLowerCase(), row.id);
-    }
+    throw new Error(`Not in the exercise library: ${missing.join(", ")}`);
   }
 
   return ids;
@@ -297,6 +285,7 @@ export async function loadProgram(
           name: phase.name,
           startsOn: phase.startsOn,
           focus: phase.focus ?? null,
+          deload: phase.deload ?? false,
         })
         .returning({ id: phases.id });
       const sessionIds = new Map<string, number>();
@@ -375,6 +364,11 @@ export async function loadProgram(
  * Replace a session's exercises, as accepting a coach's proposal does. A replace rather
  * than a diff, so accepting the same proposal twice leaves the same session. Workouts
  * already done keep their sets; only what comes next changes.
+ *
+ * An exercise the session already has keeps whatever the proposal leaves out (its
+ * increment, superset, rest, notes), so accepting a change to one exercise does not
+ * quietly reset the others. Every name must be in the library: a name the model made up
+ * would otherwise become a new exercise with no history.
  */
 export async function replaceSessionExercises(
   db: Database,
@@ -387,34 +381,50 @@ export async function replaceSessionExercises(
       tx,
       userId,
       planned.map((exercise) => exercise.exerciseName),
-      { create: true },
     );
+    const current = await tx
+      .select({ prescription: sessionExercises, name: exercises.name })
+      .from(sessionExercises)
+      .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id))
+      .where(eq(sessionExercises.sessionId, sessionId));
+    const before = new Map(current.map((row) => [row.name.toLowerCase(), row.prescription]));
 
     await tx.delete(sessionExercises).where(eq(sessionExercises.sessionId, sessionId));
 
     if (planned.length > 0) {
       await tx.insert(sessionExercises).values(
-        planned.map((exercise, index) =>
-          prescriptionRow(
+        planned.map((exercise, index) => {
+          const was = before.get(exercise.exerciseName.trim().toLowerCase());
+
+          return prescriptionRow(
             sessionId,
             index + 1,
             {
               exercise: exercise.exerciseName,
-              sets: exercise.sets,
-              reps: exercise.reps,
-              weightKg: exercise.weightKg,
-              rpe: exercise.rpe,
-              restSeconds: exercise.restSeconds,
-              durationSeconds: exercise.durationSeconds,
-              distanceMeters: exercise.distanceMeters,
-              notes: exercise.notes,
+              sets: exercise.sets ?? was?.targetSets ?? undefined,
+              reps: exercise.reps ?? was?.targetReps ?? undefined,
+              weightKg: exercise.weightKg ?? was?.targetWeightKg ?? undefined,
+              rpe: exercise.rpe ?? was?.targetRpe ?? undefined,
+              restSeconds: exercise.restSeconds ?? was?.restSeconds ?? undefined,
+              durationSeconds: exercise.durationSeconds ?? was?.targetDurationSeconds ?? undefined,
+              distanceMeters: exercise.distanceMeters ?? was?.targetDistanceMeters ?? undefined,
+              incrementKg: exercise.incrementKg ?? was?.incrementKg,
+              superset: exercise.superset ?? was?.superset ?? undefined,
+              notes: exercise.notes ?? was?.notes ?? undefined,
             },
             ids,
-          ),
-        ),
+          );
+        }),
       );
     }
 
     return planned.length;
   });
+}
+
+/** The names among these that are not in the user's library, ignoring case. */
+export function unknownExercises(names: string[], library: { name: string }[]): string[] {
+  const known = new Set(library.map((exercise) => exercise.name.toLowerCase()));
+
+  return names.filter((name) => !known.has(name.trim().toLowerCase()));
 }

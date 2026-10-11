@@ -1,5 +1,6 @@
-import { Plus, Search } from "lucide-react";
+import { ArrowLeft, Plus, Search } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import { type Exercise, useCreateExercise, useExercises } from "../queries";
 import { equipmentName, exerciseName, muscleGroupName } from "../domain/exercise-names";
 
 const en = {
+  back: "Program",
   title: "Exercises",
   subtitle: "The exercises your programs and the coach draw on, and any you have added.",
   search: "Search exercises",
@@ -39,6 +41,7 @@ const en = {
 };
 
 const no: typeof en = {
+  back: "Program",
   title: "Øvelser",
   subtitle: "Øvelsene programmene dine og coachen bruker, og de du har lagt til selv.",
   search: "Søk i øvelser",
@@ -80,6 +83,12 @@ export function ExercisesPage() {
 
   return (
     <div className="max-w-3xl">
+      <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
+        <Link to="/training/program">
+          <ArrowLeft />
+          {t.back}
+        </Link>
+      </Button>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="page-title">{t.title}</h1>

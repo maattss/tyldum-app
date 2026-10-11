@@ -46,32 +46,27 @@ Mats alone: programs, profile and content are his, not a product for others.
 From a review of the whole app on 2026-10-11, plus what the gym session turns up. Sizes
 are S (an hour or less), M (a few hours).
 
-**Training, before Tung styrke 1 on 1 December** (one PR):
+**Training, before Tung styrke 1 on 1 December** (PR `training-polish`):
 
-- [ ] **Start weights across phases (M).** Tung styrke 1, the light week and Tung styrke 2
-      have no target weights, and suggestions only read history from the same phase, so
-      all three would start with no suggestion. When a phase has no history of its own and
-      no target, fall back to the exercise's last sets in earlier phases. Add
-      `deload: boolean` to phases (set on Lett uke (jul)): there the rule suggests about
-      85 % of the last working weight, never an increase. (`domain/progression.ts`,
-      `repositories/workouts.ts` `lastSetsInPhase`, `programs/winter-2026.ts`)
-- [ ] **Reopening a workout wipes its notes and RPE (S):** `finishWorkout` writes
-      `notes ?? null`; only set the fields that were sent. (`repositories/workouts.ts`)
-- [ ] **A finished workout still offers to log sets (S):** hide the open set, "Add set"
-      and the timer unless it is in progress, keep editing; after "Done", go to
-      `/training`. (`pages/workout.tsx`)
-- [ ] **At most one workout in progress (S):** a partial unique index on `user_id` where
-      the state is in progress, and start returns the open one on conflict (a double tap
-      on a cold start can create two today).
-- [ ] **Coach proposals keep what they do not mention (M):** the proposal schema has no
-      increment, superset, rest or RPE, so accepting one resets them (winter uses 1-1.25 kg
-      increments and supersets); the prompt says the rule is always +2.5 kg; the exercise
-      library is never in the prompt, and unknown names silently become new exercises,
-      which splits history. Put the library and the increments in the prompt, merge onto
-      the existing prescription, and reject unknown names.
-- [ ] **The coach loses the message when the call fails (S):** put it back in the box.
-- [ ] **Five tabs to four (S):** Øvelser moves under Program (`/training/program/exercises`,
-      linked from the Program page).
+- [x] **Start weights across phases.** A phase without a target weight starts from the
+      last working weight in an earlier phase ("from the last phase"); phases have a
+      `deload` flag (migration 0010 sets it on Lett uke (jul)), where the suggestion is
+      85 % of the last weight from a phase that was not a deload, rounded to the increment,
+      and never rises. Tung styrke 2 picks up Tung styrke 1, skipping the light week.
+- [x] **Opening a workout again keeps its notes and RPE**; they change only when sent.
+- [x] **A finished workout shows only its logged sets** (still correctable), and "Done"
+      goes to `/training`.
+- [x] **At most one workout in progress** (migration 0011, a partial unique index): two
+      taps start one workout, and opening an old one while another is open is a 409.
+- [x] **Coach proposals keep what they leave out** (increment, superset, rest, RPE,
+      notes); the prompt has the library and each exercise's increment, rest, RPE and
+      notes; a proposal naming an exercise outside the library is dropped and the reply
+      says so; nothing is created in the library any more.
+- [x] **The coach keeps the message when the call fails**: it goes back in the box.
+- [x] **Four tabs:** Øvelser is under Program (`/training/program/exercises`).
+- [ ] **Tung styrke 1's squat note** says to start at the October 3 × 6 weight, while the
+      suggestion is the last Volum weight (4 × 8): change the note, or give the heavy
+      phases target weights (Mats).
 - [ ] Anything the gym session turns up.
 
 **Speed and robustness** (one PR):

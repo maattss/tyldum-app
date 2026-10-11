@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ApiError } from "@/lib/api/client";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { ChatComposer, ChatLog } from "../components/chat";
 import { describeTargets } from "../format";
@@ -38,6 +39,7 @@ const en = {
   thinking: "The coach is thinking…",
   proposalTitle: (label: string, name: string) => `Proposed change to ${label}: ${name}`,
   accept: "Use this session",
+  unknownExercise: "The session names an exercise that is not in the library.",
   dismiss: "Keep it as it is",
   applied: "The session is updated.",
   clear: "Clear conversation",
@@ -55,6 +57,7 @@ const no: typeof en = {
   thinking: "Coachen tenker…",
   proposalTitle: (label: string, name: string) => `Foreslått endring i ${label}: ${name}`,
   accept: "Bruk denne økten",
+  unknownExercise: "Økten har en øvelse som ikke finnes i biblioteket.",
   dismiss: "Behold den som den er",
   applied: "Økten er oppdatert.",
   clear: "Tøm samtalen",
@@ -101,17 +104,19 @@ function Conversation({ saved }: { saved: { role: "user" | "assistant"; content:
   const clear = useClearCoach();
   const turns = pending ? [...saved, { role: "user" as const, content: pending }] : saved;
 
-  function submit(message: string) {
+  async function submit(message: string): Promise<boolean> {
     setPending(message);
     setProposal(null);
-    send.mutate(
-      { message, locale },
-      {
-        onSuccess: (answer) => setProposal(answer.proposal),
-        onError: () => toast.error(common.aiFailed),
-        onSettled: () => setPending(null),
-      },
-    );
+
+    try {
+      setProposal((await send.mutateAsync({ message, locale })).proposal);
+      return true;
+    } catch {
+      toast.error(common.aiFailed);
+      return false;
+    } finally {
+      setPending(null);
+    }
   }
 
   function accept(accepted: CoachProposal) {
@@ -122,7 +127,12 @@ function Conversation({ saved }: { saved: { role: "user" | "assistant"; content:
           setProposal(null);
           toast.success(t.applied);
         },
-        onError: () => toast.error(common.saveFailed),
+        onError: (error) =>
+          toast.error(
+            error instanceof ApiError && error.status === 422
+              ? t.unknownExercise
+              : common.saveFailed,
+          ),
       },
     );
   }

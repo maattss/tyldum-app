@@ -71,6 +71,20 @@
       "when": 1791740197805,
       "tag": "0009_golf_contact",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1791742337995,
+      "tag": "0010_training_phase_deload",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791742434807,
+      "tag": "0011_training_one_workout_in_progress",
+      "breakpoints": true
     }
   ]
 }

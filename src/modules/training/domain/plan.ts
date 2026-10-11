@@ -18,6 +18,10 @@ export const plannedExerciseSchema = z.object({
   durationSeconds: z.number().int().min(0).max(36_000).optional(),
   distanceMeters: z.number().int().min(0).max(200_000).optional(),
   notes: z.string().max(500).optional(),
+  /** Kilograms added once every rep is made; 2.5 unless said. */
+  incrementKg: z.number().min(0.25).max(10).optional(),
+  /** Exercises with the same letter are done as a superset. */
+  superset: z.string().max(2).optional(),
 });
 
 export type PlannedExercise = z.infer<typeof plannedExerciseSchema>;

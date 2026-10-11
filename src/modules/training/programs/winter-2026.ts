@@ -268,6 +268,7 @@ const heavy1: PhaseDefinition = {
 const christmas: PhaseDefinition = {
   name: "Lett uke (jul)",
   startsOn: "2026-12-21",
+  deload: true,
   focus:
     "Nedlasting: omtrent 85 % av vektene fra siste tunge økt, færre sett, RPE 6. Ingen rekorder.",
   sessions: heavy1.sessions.map((session) =>

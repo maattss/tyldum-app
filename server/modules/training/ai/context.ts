@@ -95,8 +95,24 @@ function describeSession(session: SessionTree): string {
       parts.push(`${prescription.targetDurationSeconds} s`);
     }
 
+    if (prescription.targetRpe !== null) {
+      parts.push(`RPE ${prescription.targetRpe}`);
+    }
+
+    if (prescription.restSeconds !== null) {
+      parts.push(`rest ${prescription.restSeconds} s`);
+    }
+
+    if (prescription.incrementKg !== 2.5) {
+      parts.push(`+${prescription.incrementKg} kg steps`);
+    }
+
     if (prescription.superset) {
       parts.push(`superset ${prescription.superset}`);
+    }
+
+    if (prescription.notes) {
+      parts.push(`(${prescription.notes})`);
     }
 
     lines.push(`    - ${parts.join(" ")}`);
