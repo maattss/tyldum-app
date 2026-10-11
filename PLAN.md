@@ -114,10 +114,10 @@ are S (an hour or less), M (a few hours).
 ### 3. Budget: prices, a real budget and the rental
 
 October 2026 is in production (2026-10-11): the two homes at the bank's estimates, three
-stock and fund accounts, two mortgages and the student loan, plus the car. October's cash
-flow waits for the month's end. Mats enters asset values by hand each month from
-screenshots of the bank apps. The aim:
-type only what changes (a trade, a new loan term), and see each month what is left over,
+stock and fund accounts, two mortgages and the student loan, plus the car, and October's cash
+flow (net pay plus rent in; fixed costs plus 10 000 of other spending out). Mats enters
+asset values by hand each month from screenshots of the bank apps. The aim: type only
+what changes (a trade, a new loan term), and see each month what is left over,
 for the household and for the rental flat on its own. Amounts are data in the app, never
 in the repo.
 
