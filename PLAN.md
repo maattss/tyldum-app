@@ -17,7 +17,7 @@ Mats alone: programs, profile and content are his, not a product for others.
 | Polish and review, first round    | Done (`1ba3031`)                  |
 | **Next: Mats's open questions**   | Waiting on Mats, see below        |
 | **Then: polish, second round**    | Planned, small                    |
-| **Then: UI redesign**             | Sketched, ready to build          |
+| **Then: UI redesign**             | Foundation built, pages remain    |
 | **Then: 2b. Golf made Mats's**    | Planned                           |
 | 3. Golf: swing video tools        | Planned                           |
 | 4. Golf: pose analysis            | Planned                           |
@@ -318,15 +318,22 @@ palette; Mats found that too much, so it was toned down: darker, calmer and simp
 Steps:
 
 - [x] Sketch every screen, dark and light (2026-10-11).
-- [ ] **Foundation:** both themes as tokens in `src/index.css` (shadcn's variables), so
-      existing components pick them up; Barlow and Barlow Condensed in place of Geist; the
-      floating pill navigation in place of the tab bar; the sidebar restyled for desktop.
-- [ ] **Sign-in page** as sketched, phone and desktop.
-- [ ] **Home and next session** as sketched; what home shows per module comes from each
-      module, so a new module brings its own.
-- [ ] **Workout in progress and done** as sketched.
-- [ ] The rest of the pages, module by module; check each on a phone in both languages
-      and both themes.
+- [x] **Foundation:** both themes as tokens in `src/index.css` (shadcn's variables plus
+      `--highlight` for brass), Barlow and Barlow Condensed in place of Geist, round
+      buttons, one `page-title` size, the floating pill navigation in place of the tab bar
+      (hidden during a workout), quiet underline tabs for a module's pages.
+- [x] **Sign-in page** as sketched, phone and desktop; on a phone the password form waits
+      behind "Use email and password".
+- [x] **Home:** the day and greeting, then each module's own summary (`home` on the
+      module: training a card with the next session and a start button, budget net worth
+      hidden behind an eye, golf the handicap); the account behind the initials.
+- [x] **Next session** as sketched; the rest timer as a quiet bar with a thin progress line.
+- [ ] **Workout logger:** still every exercise's sets as inputs at once; the sketch's one
+      active set with steppers is not built yet.
+- [ ] **Workout done** (RPE 1-10 and notes as a page rather than the dialog).
+- [ ] The rest of the pages, module by module: budget (only its tiles are calmer so far),
+      golf (fault cards to a list with the main fault on top), account (lists instead of
+      cards). Check each on a phone in both languages and both themes.
 
 ### 2b. Golf made Mats's
 

@@ -13,9 +13,9 @@ export function StatusBadge({ state, className }: { state: WorkoutState; classNa
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-        state === "completed" && "bg-primary/10 text-primary",
+        state === "completed" && "bg-highlight/10 text-highlight",
         state === "skipped" && "bg-muted text-muted-foreground",
-        state === "in_progress" && "text-primary border-primary/40 border",
+        state === "in_progress" && "text-highlight border-highlight/40 border",
         className,
       )}
     >

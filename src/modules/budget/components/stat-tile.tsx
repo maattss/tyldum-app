@@ -34,20 +34,26 @@ export function StatTile({
   const Arrow = direction > 0 ? ArrowUpRight : ArrowDownRight;
 
   return (
-    <div className="bg-card rounded-xl border p-4">
-      <div className="text-muted-foreground text-sm">{label}</div>
+    // The hero figure stands on the page; the smaller ones sit in quiet tiles beside it.
+    <div className={cn(hero ? "py-2" : "bg-card rounded-2xl px-3.5 py-3")}>
+      <div className={cn("text-muted-foreground", hero ? "text-sm" : "text-[13px]")}>{label}</div>
       {/* Proportional digits: equal-width ones make a large standalone number look loose. */}
       <div
         className={cn(
-          "mt-1 font-semibold",
-          hero ? "text-4xl sm:text-5xl" : "text-2xl",
+          "font-heading mt-0.5 font-semibold",
+          hero ? "text-[2.75rem] leading-none sm:text-5xl" : "text-xl",
           ore < 0 && "text-bad",
         )}
       >
         {formatKr(ore)}
       </div>
       {delta !== null && direction !== 0 && (
-        <div className="mt-1.5 flex items-center gap-1 text-sm tabular-nums">
+        <div
+          className={cn(
+            "mt-1.5 flex flex-wrap items-center gap-1 tabular-nums",
+            hero ? "text-sm" : "text-xs",
+          )}
+        >
           {/* The arrow carries direction and colour carries good/bad, so neither relies on
               colour alone. */}
           <Arrow className={cn("size-4", good ? "text-good" : "text-bad")} aria-hidden />

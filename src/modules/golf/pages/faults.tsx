@@ -41,7 +41,7 @@ export function FaultsPage() {
   return (
     <div className="max-w-3xl">
       <div className="mb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+        <h1 className="page-title">{t.title}</h1>
         <p className="text-muted-foreground text-sm">{t.subtitle}</p>
       </div>
 
@@ -50,7 +50,7 @@ export function FaultsPage() {
           {t.setProfile}{" "}
           <Link
             to="/golf/profile"
-            className="text-primary font-medium underline-offset-4 hover:underline"
+            className="text-highlight font-medium underline-offset-4 hover:underline"
           >
             {t.profile}
           </Link>
@@ -67,12 +67,12 @@ export function FaultsPage() {
                 to={`/golf/faults/${fault.id}`}
                 className={cn(
                   "bg-card hover:bg-muted/50 flex items-center gap-3 rounded-xl border p-4 transition-colors",
-                  isMain && "border-primary ring-primary/20 ring-2",
+                  isMain && "border-highlight/50",
                 )}
               >
                 <span className="min-w-0 flex-1">
                   {isMain && (
-                    <span className="text-primary mb-0.5 flex items-center gap-1 text-xs font-semibold tracking-wide uppercase">
+                    <span className="text-highlight mb-0.5 flex items-center gap-1 text-xs font-semibold tracking-wide uppercase">
                       <Target className="size-3" />
                       {t.yourFault}
                       {profile.data?.handicap != null &&

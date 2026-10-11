@@ -117,7 +117,7 @@ export function DashboardPage() {
     <div className="max-w-5xl">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+          <h1 className="page-title">{t.title}</h1>
           <p className="text-muted-foreground text-sm">{monthLabel(now, locale)}</p>
         </div>
         <Button asChild size="sm" variant="outline">
@@ -174,7 +174,7 @@ function Overview({
           }
           hero
         />
-        <div className="grid gap-4 sm:grid-cols-3 lg:col-span-2">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4 lg:col-span-2">
           <StatTile
             label={common.income}
             ore={cashFlow.current?.incomeOre ?? 0}

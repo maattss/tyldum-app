@@ -140,7 +140,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       <div className="flex items-start gap-4">
         <AssetIcon type={asset.type} size="lg" />
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">{asset.name}</h1>
+          <h1 className="truncate page-title">{asset.name}</h1>
           <p className="text-muted-foreground text-sm">
             {label[locale]}
             {isLiability && (

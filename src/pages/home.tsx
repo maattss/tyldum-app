@@ -1,61 +1,78 @@
-import { ChevronRight } from "lucide-react";
+import { Suspense, useState } from "react";
 import { Link } from "react-router";
-import { Card } from "@/components/ui/card";
+import { HomeRow } from "@/components/home-row";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth-client";
-import { useLocale, useMessages } from "@/lib/i18n/context";
+import { intlLocale, useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
 import { modules } from "@/modules";
 
-/** The front page: a card per module, with shortcuts to its pages. */
+/**
+ * The front page: the day, then what each module wants to say. A module with something to
+ * do next shows a card at the top; the rest show one figure each in a list under it.
+ */
 export function HomePage() {
   const { data: session } = useSession();
   const { locale } = useLocale();
   const t = useMessages(shellMessages);
-  const firstName = session?.user.name.split(" ")[0] ?? "";
+  // Read once: the page is not left open across midnight often enough to matter.
+  const [today] = useState(() => new Date());
+  const name = session?.user.name ?? "";
+  const firstName = name.split(" ")[0] ?? "";
+  const initials = name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+  const day = new Intl.DateTimeFormat(intlLocale(locale), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(today);
+
+  const cards = modules.filter((module) => module.home?.kind === "card");
+  const rows = modules.filter((module) => module.home?.kind !== "card");
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {firstName ? t.greeting(firstName) : t.home}
-        </h1>
-        <p className="text-muted-foreground">{t.homeSubtitle}</p>
+    <div className="mx-auto max-w-xl space-y-7">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-muted-foreground text-sm first-letter:uppercase">{day}</p>
+          <h1 className="page-title">{firstName ? t.greeting(firstName) : t.home}</h1>
+        </div>
+        {/* The account lives here on a phone, where the tab bar has no room for it. */}
+        <Link
+          to="/account"
+          aria-label={t.account}
+          className="hover:border-highlight flex size-11 shrink-0 items-center justify-center rounded-full border text-[13px] font-semibold md:hidden"
+        >
+          {initials}
+        </Link>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {modules.map((module) => (
-          <Card key={module.id} className="gap-0 overflow-hidden py-0">
-            <Link
-              to={module.path}
-              className="hover:bg-accent/50 flex items-center gap-4 p-5 transition-colors"
-            >
-              <span className="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-2xl">
-                <module.icon className="size-6" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{module.name[locale]}</span>
-                <span className="text-muted-foreground block text-sm">
-                  {module.description[locale]}
-                </span>
-              </span>
-              <ChevronRight className="text-muted-foreground size-5 shrink-0" aria-label={t.open} />
-            </Link>
-            <div className="flex flex-wrap gap-2 border-t px-5 py-3">
-              {module.nav
-                .filter(({ path }) => path !== "")
-                .map(({ path, label, icon: Icon }) => (
-                  <Link
-                    key={path}
-                    to={module.path + path}
-                    className="bg-muted text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium"
-                  >
-                    <Icon className="size-3.5" />
-                    {label[locale]}
-                  </Link>
-                ))}
-            </div>
-          </Card>
-        ))}
+      {cards.map((module) => {
+        const Component = module.home!.Component;
+
+        return (
+          <Suspense key={module.id} fallback={<Skeleton className="h-44 rounded-[20px]" />}>
+            <Component />
+          </Suspense>
+        );
+      })}
+
+      <div className="divide-y">
+        {rows.map((module) => {
+          const Component = module.home?.Component;
+
+          return Component ? (
+            <Suspense key={module.id} fallback={<Skeleton className="my-4 h-6" />}>
+              <Component />
+            </Suspense>
+          ) : (
+            <HomeRow key={module.id} to={module.path} label={module.name[locale]} />
+          );
+        })}
       </div>
     </div>
   );

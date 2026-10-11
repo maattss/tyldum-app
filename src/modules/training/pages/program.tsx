@@ -108,7 +108,7 @@ export function ProgramPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight">{t.title}</h1>
+      <h1 className="mb-5 page-title">{t.title}</h1>
 
       {shown.data ? <ProgramView program={shown.data} /> : <Skeleton className="h-40" />}
 
@@ -204,7 +204,7 @@ function ProgramView({ program }: { program: ProgramTree }) {
                   <span className="font-medium">
                     {phase.name}
                     {phase.id === program.currentPhaseId && (
-                      <span className="text-primary ml-2 text-xs font-semibold">{t.current}</span>
+                      <span className="text-highlight ml-2 text-xs font-semibold">{t.current}</span>
                     )}
                   </span>
                   <span className="text-muted-foreground block text-sm">
@@ -239,7 +239,7 @@ function ProgramView({ program }: { program: ProgramTree }) {
                           <li key={exercise.id} className="flex justify-between gap-3">
                             <span className="truncate">
                               {exercise.superset && (
-                                <span className="text-primary mr-1 text-xs font-semibold">
+                                <span className="text-highlight mr-1 text-xs font-semibold">
                                   {exercise.superset}
                                 </span>
                               )}

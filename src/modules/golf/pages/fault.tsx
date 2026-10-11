@@ -53,7 +53,7 @@ export function FaultPage() {
         <p className="text-muted-foreground text-sm">{t.notFound}</p>
       ) : (
         <>
-          <h1 className="text-2xl font-semibold tracking-tight">{fault.name[locale]}</h1>
+          <h1 className="page-title">{fault.name[locale]}</h1>
           <p className="text-muted-foreground mb-5 text-sm">{fault.symptom[locale]}</p>
 
           <section className="bg-muted/50 mb-6 rounded-xl p-4">

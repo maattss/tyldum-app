@@ -11,7 +11,10 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.ts", "server/**/*.test.ts", "scripts/**/*.test.ts"],
   },
-  fmt: {},
+  fmt: {
+    // Installed by `neon skills`; formatting them would break skills-lock.json's hashes.
+    ignorePatterns: [".claude/skills/**"],
+  },
   lint: {
     plugins: ["react", "typescript", "oxc"],
     rules: {

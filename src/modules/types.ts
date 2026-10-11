@@ -17,8 +17,8 @@ export type ModuleNavItem = {
  * A module owns its pages, components, domain logic and copy under
  * `src/modules/<id>`, and its routes, tables and repositories under
  * `server/modules/<id>`. The shell knows a module only through this definition: it
- * mounts the routes under `path`, and builds the home page card, the sidebar section,
- * the phone's tab and the module's own sub-navigation from the rest.
+ * mounts the routes under `path`, and builds the home page, the sidebar section, the
+ * phone's tab and the module's own sub-navigation from the rest.
  */
 export type AppModule = {
   id: string;
@@ -28,6 +28,12 @@ export type AppModule = {
   name: Localized;
   description: Localized;
   nav: ModuleNavItem[];
+  /**
+   * What the home page shows for the module: a card at the top for what to do next, or a
+   * row in the list under it for one figure. Without it, the home page lists the module
+   * by name. Lazy, so the home page does not load every module's code up front.
+   */
+  home?: { kind: "card" | "row"; Component: ComponentType };
   /** Child routes, relative to `path`. */
   routes: RouteObject[];
 };

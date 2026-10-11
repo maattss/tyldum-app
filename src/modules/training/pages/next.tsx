@@ -63,7 +63,7 @@ export function NextSessionPage() {
         <p className="text-destructive text-sm">{common.loadFailed}</p>
       ) : summary.data.program === null || summary.data.phase === null ? (
         <div className="bg-card flex flex-col items-start gap-3 rounded-xl border p-6">
-          <Dumbbell className="text-primary size-8" />
+          <Dumbbell className="text-highlight size-8" />
           <p className="text-muted-foreground text-sm">{common.noProgram}</p>
         </div>
       ) : (
@@ -92,7 +92,7 @@ function Today({ summary }: { summary: TodaySummary }) {
   return (
     <>
       <div className="mb-5">
-        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
+        <h1 className="page-title">{t.title}</h1>
         <p className="text-muted-foreground text-sm">
           {[
             summary.program!.name,
@@ -113,11 +113,9 @@ function Today({ summary }: { summary: TodaySummary }) {
       )}
 
       {summary.inProgress ? (
-        <section className="bg-card border-primary ring-primary/20 mb-4 rounded-xl border p-4 ring-2">
-          <p className="text-primary text-xs font-semibold tracking-wide uppercase">
-            {t.inProgress}
-          </p>
-          <h2 className="mb-3 text-lg font-semibold">
+        <section className="bg-card mb-4 rounded-[20px] p-5">
+          <p className="text-highlight text-[13px]">{t.inProgress}</p>
+          <h2 className="font-heading mb-4 text-[2rem] leading-tight font-bold">
             {summary.inProgress.label}: {summary.inProgress.name}
           </h2>
           <Button asChild size="lg">
@@ -200,24 +198,23 @@ function SessionCard({
   const t = useMessages(messages);
 
   return (
-    <section className="bg-card rounded-xl border p-4">
-      <div className="mb-3 flex items-baseline gap-2">
-        <span className="bg-primary text-primary-foreground rounded-md px-2 py-0.5 text-sm font-bold">
-          {session.label}
-        </span>
-        <h2 className="text-lg font-semibold">{session.name}</h2>
-      </div>
-      {session.notes && <p className="text-muted-foreground mb-2 text-sm">{session.notes}</p>}
-      <ul className="text-muted-foreground mb-4 space-y-1 text-sm">
+    <section>
+      <h2 className="font-heading text-[2.5rem] leading-tight font-bold">
+        {session.label}: {session.name}
+      </h2>
+      {session.notes && <p className="text-muted-foreground mt-1 text-sm">{session.notes}</p>}
+      <ul className="mt-3 mb-6 divide-y">
         {session.exercises.map((exercise) => (
-          <li key={exercise.id} className="flex justify-between gap-3">
-            <span className="text-foreground truncate">
+          <li key={exercise.id} className="flex items-center justify-between gap-4 py-3.5">
+            <span className="min-w-0 truncate text-base">
               {exercise.superset ? (
-                <span className="text-primary mr-1 text-xs font-semibold">{exercise.superset}</span>
+                <span className="text-highlight mr-1.5 text-xs font-semibold">
+                  {exercise.superset}
+                </span>
               ) : null}
               {exerciseName(exercise.exercise.name, locale)}
             </span>
-            <span className="shrink-0 tabular-nums">
+            <span className="font-heading shrink-0 text-lg font-semibold tabular-nums">
               {describeTargets(exercise, locale, {
                 added: addsToBodyweight(exercise.exercise.name),
               })}
@@ -225,7 +222,7 @@ function SessionCard({
           </li>
         ))}
       </ul>
-      <Button size="lg" className="w-full sm:w-auto" disabled={starting} onClick={onStart}>
+      <Button size="lg" className="h-13 w-full text-base" disabled={starting} onClick={onStart}>
         <Play />
         {t.start}
       </Button>

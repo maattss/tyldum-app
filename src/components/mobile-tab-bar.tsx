@@ -1,15 +1,23 @@
-import { Home, UserRound } from "lucide-react";
+import { Home } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
 import { cn } from "@/lib/utils";
 import { isCurrent, modules } from "@/modules";
 
-/** The phone's navigation, in place of the sidebar: home, one tab per module, account. */
+/**
+ * The phone's navigation, in place of the sidebar: a floating pill of icons, home and one
+ * per module. The account is reached from the initials on the home page. It steps aside
+ * during a workout, which has its own way back.
+ */
 export function MobileTabBar() {
   const { pathname } = useLocation();
   const { locale } = useLocale();
   const t = useMessages(shellMessages);
+
+  if (pathname.startsWith("/training/workouts/")) {
+    return null;
+  }
 
   const tabs = [
     { to: "/", label: t.home, icon: Home, current: pathname === "/" },
@@ -19,24 +27,29 @@ export function MobileTabBar() {
       icon: module.icon,
       current: isCurrent(pathname, module.path, false),
     })),
-    { to: "/account", label: t.account, icon: UserRound, current: pathname === "/account" },
   ];
 
   return (
-    <nav className="bg-background/95 supports-[backdrop-filter]:bg-background/80 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-      <div className="mx-auto flex max-w-lg">
+    <nav
+      aria-label={t.navigation}
+      className="fixed inset-x-6 bottom-[max(env(safe-area-inset-bottom),1.25rem)] z-40 md:hidden"
+    >
+      <div className="bg-card/95 supports-[backdrop-filter]:bg-card/80 mx-auto flex h-15 max-w-sm items-center justify-around rounded-full border shadow-lg shadow-black/10 backdrop-blur">
         {tabs.map(({ to, label, icon: Icon, current }) => (
           <NavLink
             key={to}
             to={to}
+            aria-label={label}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium",
-              current ? "text-primary" : "text-muted-foreground",
+              "flex size-12 flex-col items-center justify-center gap-1",
+              current ? "text-highlight" : "text-muted-foreground",
             )}
           >
-            <Icon className="size-5" />
-            <span className="max-w-full truncate">{label}</span>
+            <Icon className="size-[22px]" />
+            <span
+              className={cn("size-1 rounded-full", current ? "bg-current" : "bg-transparent")}
+            />
           </NavLink>
         ))}
       </div>

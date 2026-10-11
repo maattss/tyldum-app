@@ -74,7 +74,7 @@ export function CheckInCard() {
       <section className="bg-card flex items-start justify-between gap-3 rounded-xl border p-4">
         <div className="min-w-0">
           <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-            <Check className="text-primary size-4" />
+            <Check className="text-highlight size-4" />
             {t.doneTitle}
           </h2>
           <p className="text-muted-foreground text-sm tabular-nums">

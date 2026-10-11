@@ -195,7 +195,7 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
                       {(asset.type === "car" || asset.type === "property") && !asset.estimator && (
                         <Link
                           to={`/budget/assets/${asset.id}#estimate`}
-                          className="text-primary text-sm underline-offset-4 hover:underline"
+                          className="text-highlight text-sm underline-offset-4 hover:underline"
                         >
                           {t.setUpEstimate}
                         </Link>

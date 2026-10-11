@@ -54,7 +54,7 @@ export function DrillPage() {
                 {drill.minutes} min
               </span>
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight">{drill.name[locale]}</h1>
+            <h1 className="page-title">{drill.name[locale]}</h1>
             <p className="text-muted-foreground mt-1">{drill.goal[locale]}</p>
           </header>
 

@@ -227,11 +227,9 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
   return (
     <>
       <div className="mb-5">
-        <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-          {formatDay(workout.performedOn, locale)}
-        </p>
+        <p className="text-muted-foreground text-sm">{formatDay(workout.performedOn, locale)}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="page-title">
             {workout.label}: {workout.name}
           </h1>
           <StatusBadge state={workout.state} />
@@ -353,11 +351,11 @@ function ExerciseCard({
   const added = addsToBodyweight(entry.exercise.name);
 
   return (
-    <section className="bg-card rounded-xl border">
-      <header className="border-b px-4 py-3">
-        <h2 className="font-semibold">
+    <section className="bg-card rounded-[20px]">
+      <header className="border-b px-4 py-3.5">
+        <h2 className="font-heading text-2xl leading-tight font-bold">
           {target?.superset && (
-            <span className="text-primary mr-1.5 text-xs font-semibold">{target.superset}</span>
+            <span className="text-highlight mr-1.5 text-xs font-semibold">{target.superset}</span>
           )}
           {exerciseName(entry.exercise.name, locale)}
         </h2>
@@ -373,7 +371,7 @@ function ExerciseCard({
               {t.today} {formatWeight(suggestion.weightKg, locale, added)}
             </span>
             {suggestion.reason === "increase" && (
-              <span className="text-primary inline-flex items-center gap-0.5 text-xs">
+              <span className="text-highlight inline-flex items-center gap-0.5 text-xs">
                 <TrendingUp className="size-3" />
                 {t.increase}
               </span>
@@ -699,26 +697,31 @@ function RestTimer({
   }, [left, onDone, t.restOver]);
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 px-4 md:bottom-6">
-      <div className="bg-foreground text-background mx-auto flex max-w-md items-center gap-3 rounded-full py-2 pr-2 pl-4 shadow-lg">
-        <Timer className="size-5" />
-        <span className="text-sm">{t.rest}</span>
-        <span
-          className={cn("flex-1 text-lg font-semibold tabular-nums", left <= 10 && "text-primary")}
-          role="timer"
-          aria-live="off"
-        >
-          {formatDuration(left)}
-        </span>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="rounded-full"
-          onClick={onDone}
-          aria-label={t.skipRest}
-        >
-          <SkipForward />
-        </Button>
+    <div className="fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),1.25rem)] z-40 px-5 md:bottom-6">
+      <div className="bg-card mx-auto max-w-md overflow-hidden rounded-[20px] border shadow-lg shadow-black/10">
+        <div className="flex items-center gap-3 py-2 pr-2 pl-4">
+          <Timer className="text-muted-foreground size-4" />
+          <span className="text-muted-foreground text-sm">{t.rest}</span>
+          <span
+            className={cn(
+              "font-heading flex-1 text-2xl font-semibold tabular-nums",
+              left <= 10 && "text-highlight",
+            )}
+            role="timer"
+            aria-live="off"
+          >
+            {formatDuration(left)}
+          </span>
+          <Button variant="ghost" className="text-muted-foreground h-11" onClick={onDone}>
+            {t.skipRest}
+          </Button>
+        </div>
+        <div className="bg-border h-[3px]">
+          <div
+            className="bg-highlight h-full transition-[width] duration-200 ease-linear"
+            style={{ width: `${(left / seconds) * 100}%` }}
+          />
+        </div>
       </div>
     </div>
   );
