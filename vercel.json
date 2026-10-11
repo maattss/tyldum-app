@@ -12,8 +12,13 @@
   "redirects": [
     {
       "source": "/((?!api/cron/).*)",
-      "has": [{ "type": "host", "value": "tyldum-os.vercel.app" }],
-      "destination": "https://tyldum.space/$1",
+      "has": [
+        {
+          "type": "host",
+          "value": "^(tyldum-os\\.vercel\\.app|(www\\.)?tyldum\\.space|(www|personal)\\.tyldum\\.app)$"
+        }
+      ],
+      "destination": "https://tyldum.app/$1",
       "permanent": true
     }
   ],
