@@ -5,7 +5,15 @@ import type { Localized } from "../../../lib/i18n/locale.js";
  * validation and the pages.
  */
 
-export const FAULT_IDS = ["slice", "hook", "fat", "thin", "shank", "three_putt"] as const;
+export const FAULT_IDS = [
+  "slice",
+  "hook",
+  "contact",
+  "fat",
+  "thin",
+  "shank",
+  "three_putt",
+] as const;
 
 export type FaultId = (typeof FAULT_IDS)[number];
 

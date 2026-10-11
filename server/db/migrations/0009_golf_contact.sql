@@ -1,0 +1,1 @@
+ALTER TYPE "public"."golf_fault" ADD VALUE 'contact' BEFORE 'fat';

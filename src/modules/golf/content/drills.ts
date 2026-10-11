@@ -46,6 +46,47 @@ export const DRILLS: Drill[] = [
     },
   },
   {
+    id: "grip-before-round",
+    category: "setup",
+    difficulty: 1,
+    minutes: 5,
+    name: { en: "Grip check before the round", no: "Grepsjekk før runden" },
+    goal: {
+      en: "A lead-hand grip that stays in the fingers for a whole round, instead of sliding into the palm by the fourth hole.",
+      no: "Et grep med fremste hånd som blir i fingrene hele runden, i stedet for å gli inn i håndflaten innen fjerde hull.",
+    },
+    equipment: {
+      en: ["A glove you can draw on, or a small sticker"],
+      no: ["En hanske du kan tegne på, eller et lite klistremerke"],
+    },
+    steps: {
+      en: [
+        "Before you leave the car or the clubhouse, take your grip ten times with a wedge, slowly, as in the grip check.",
+        "Each time, feel the grip run from the base of the little finger to the middle joint of the index finger, with the heel pad of the hand on top of the grip.",
+        "Mark the glove where the top of the grip sits under the heel pad: a dot or a small sticker.",
+        "On the course, before every full shot, look down once: two to three knuckles, and the mark where it was on the first tee.",
+        "If it has slid into the palm, let go and take the grip again from the start rather than adjusting it in place.",
+      ],
+      no: [
+        "Før du går fra bilen eller klubbhuset, tar du grepet ti ganger med en wedge, rolig, som i grepsjekken.",
+        "Kjenn hver gang at grepet går fra roten av lillefingeren til midtleddet på pekefingeren, med trykkputen i hånden oppå grepet.",
+        "Merk hansken der toppen av grepet ligger under trykkputen: en prikk eller et lite klistremerke.",
+        "På banen ser du ned én gang før hvert fullt slag: to til tre knoker, og merket der det var på første tee.",
+        "Har grepet glidd inn i håndflaten, slipper du og tar grepet på nytt fra start i stedet for å justere det der det er.",
+      ],
+    },
+    watchFor: {
+      en: [
+        "Checking only on the first tee. The grip slides when you are tired or tense, late in the round.",
+        "Gripping harder to stop it sliding. A tight hand slides more, not less.",
+      ],
+      no: [
+        "Å sjekke bare på første tee. Grepet glir når du er sliten eller anspent, sent i runden.",
+        "Å klemme hardere for at det ikke skal gli. En stram hånd glir mer, ikke mindre.",
+      ],
+    },
+  },
+  {
     id: "alignment-sticks",
     category: "setup",
     difficulty: 1,
@@ -530,6 +571,126 @@ export const DRILLS: Drill[] = [
     watchFor: {
       en: ["Pulling the arms in to reach the tee. Turn the body; the arms follow."],
       no: ["Å trekke inn armene for å nå teen. Roter kroppen; armene følger."],
+    },
+  },
+  {
+    id: "posture-hold",
+    category: "irons",
+    difficulty: 1,
+    minutes: 10,
+    name: { en: "Stick down the spine", no: "Pinne langs ryggen" },
+    goal: {
+      en: "Keeping the posture you set up with all the way to the top of the backswing, instead of standing up as you turn.",
+      no: "Å beholde holdningen fra oppstillingen helt til toppen av baksvingen, i stedet for å reise seg når du roterer.",
+    },
+    equipment: {
+      en: ["An alignment stick or a spare club"],
+      no: ["En alignment-pinne eller en ekstra kølle"],
+    },
+    steps: {
+      en: [
+        "Hold a stick down your back so it touches the back of your head, between the shoulder blades and the tailbone.",
+        "Bend from the hips into your golf posture without losing any of the three points.",
+        "Turn slowly to the top of a backswing with the stick held there. All three points stay in contact.",
+        "If the head comes off the stick, you stood up; if the tailbone does, the hips moved towards the ball.",
+        "Ten slow turns, then hit five balls trying to feel the same, then ten more turns.",
+      ],
+      no: [
+        "Hold en pinne langs ryggen så den berører bakhodet, mellom skulderbladene og halebeinet.",
+        "Bøy fra hoftene ned i golfholdningen uten å miste noen av de tre punktene.",
+        "Roter rolig til toppen av en baksving med pinnen der. Alle tre punktene holder kontakten.",
+        "Slipper hodet pinnen, reiste du deg; slipper halebeinet, beveget hoftene seg mot ballen.",
+        "Ti rolige rotasjoner, slå så fem baller og prøv å kjenne det samme, deretter ti rotasjoner til.",
+      ],
+    },
+    watchFor: {
+      en: [
+        "Rounding the back to reach the stick. Bend from the hips with a straight back.",
+        "Turning only the arms. The chest turns, the stick turns with it.",
+      ],
+      no: [
+        "Å krumme ryggen for å nå pinnen. Bøy fra hoftene med rett rygg.",
+        "Å bare svinge armene. Brystet roterer, og pinnen roterer med.",
+      ],
+    },
+  },
+  {
+    id: "chest-turn",
+    category: "irons",
+    difficulty: 1,
+    minutes: 10,
+    name: { en: "Club across the chest", no: "Kølle over brystet" },
+    goal: {
+      en: "A swing powered by the chest turning, so the arms follow the body rather than doing the work on their own.",
+      no: "En sving drevet av at brystet roterer, så armene følger kroppen i stedet for å gjøre jobben alene.",
+    },
+    equipment: { en: [], no: [] },
+    steps: {
+      en: [
+        "Take your posture and hold a club across your chest with both hands, the shaft against the collarbones.",
+        "Turn back until the shaft points at the ball or just beyond it. Your back faces the target.",
+        "Turn through until the shaft points past the ball on the other side and your chest faces the target.",
+        "Ten slow turns each way, keeping the posture; then take your grip and make half swings where the arms only go as far as the chest takes them.",
+        "Hit balls with half swings, then three-quarter swings, keeping the feeling that the chest leads and the arms come along.",
+      ],
+      no: [
+        "Still deg opp og hold en kølle over brystet med begge hender, skaftet mot kragebeina.",
+        "Roter bakover til skaftet peker på ballen eller litt forbi. Ryggen vender mot målet.",
+        "Roter gjennom til skaftet peker forbi ballen på den andre siden og brystet vender mot målet.",
+        "Ti rolige rotasjoner hver vei uten å miste holdningen; ta så grepet og gjør halve svinger der armene bare går så langt brystet tar dem.",
+        "Slå baller med halve svinger, så trekvarts svinger, og behold følelsen av at brystet leder og armene følger med.",
+      ],
+    },
+    watchFor: {
+      en: [
+        "Swaying sideways instead of turning. The head stays roughly where it started.",
+        "Letting the arms race ahead again as soon as there is a ball. Start with half swings.",
+      ],
+      no: [
+        "Å skli sidelengs i stedet for å rotere. Hodet blir omtrent der det startet.",
+        "Å la armene løpe fra igjen så snart det ligger en ball der. Start med halve svinger.",
+      ],
+    },
+  },
+  {
+    id: "foot-spray",
+    category: "irons",
+    difficulty: 1,
+    minutes: 15,
+    name: { en: "Foot spray on the face", no: "Fotspray på bladet" },
+    goal: {
+      en: "Seeing where on the face each ball was struck, so you learn what a centred strike feels like.",
+      no: "Å se hvor på bladet hver ball ble truffet, så du lærer hvordan et treff midt på føles.",
+    },
+    equipment: {
+      en: ["Foot powder spray (or dry shampoo)", "A towel"],
+      no: ["Fotspray med pudder (eller tørrsjampo)", "Et håndkle"],
+    },
+    steps: {
+      en: [
+        "Spray a thin layer on the club face and let it dry for a few seconds.",
+        "Hit one ball, then look at the mark: toe, heel, centre, high or low.",
+        "Before you look, guess where it was. Saying it first is what trains the feel.",
+        "Wipe the face, spray again, and hit the next ball. Change club or target every few balls.",
+        "Note the pattern after ten balls: heel strikes go with a slice, toe and low strikes with standing up.",
+      ],
+      no: [
+        "Spray et tynt lag på bladet og la det tørke noen sekunder.",
+        "Slå én ball og se på merket: tå, hæl, midt, høyt eller lavt.",
+        "Gjett hvor treffet var før du ser. Det er å si det først som trener følelsen.",
+        "Tørk av bladet, spray på nytt og slå neste ball. Bytt kølle eller mål med noen få ballers mellomrom.",
+        "Se på mønsteret etter ti baller: treff mot hælen hører sammen med slice, tå og lave treff med at du reiser deg.",
+      ],
+    },
+    watchFor: {
+      en: [
+        "Hitting a bucket without looking. One ball, one mark, one guess.",
+        "Steering the club to the centre. Swing as you would on the course and let the mark tell you.",
+      ],
+      no: [
+        "Å slå en hel bøtte uten å se. Én ball, ett merke, én gjetning.",
+        "Å styre køllen mot midten. Sving som på banen og la merket fortelle deg det.",
+      ],
     },
   },
 
