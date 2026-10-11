@@ -21,6 +21,7 @@ import {
   clearEstimator,
   detailsFor,
   indexSeriesFor,
+  ownedAssetType,
   saveVehicle,
   setEstimator,
 } from "./repositories/estimators.js";
@@ -127,7 +128,27 @@ export function budgetRoutes({ database, lookupVehicle }: Dependencies) {
           return c.json({ error: "lookup_unavailable" }, 503);
         }
 
-        const result = await lookupVehicle(registration);
+        // Whose asset and what kind before asking Vegvesen, not after.
+        const type = await ownedAssetType(database(), c.get("userId"), id);
+
+        if (type === null) {
+          return c.json({ error: "not_found" }, 404);
+        }
+
+        if (type !== "car") {
+          return c.json({ error: "wrong_type" }, 422);
+        }
+
+        let result: Awaited<ReturnType<VehicleLookup>>;
+
+        try {
+          result = await lookupVehicle(registration);
+        } catch (error) {
+          // Down, slow or answering oddly: say so rather than a bare 500.
+          console.error("Vegvesen lookup failed:", error);
+
+          return c.json({ error: "lookup_failed" }, 502);
+        }
 
         if (!result.found) {
           return c.json({ error: "vehicle_not_found" }, 404);

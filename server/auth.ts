@@ -63,7 +63,7 @@ type AuthOptions = {
 };
 
 /**
- * Better Auth for Saldo: email and password plus passkeys, users and sessions in our own
+ * Better Auth for tyldum.app: email and password plus passkeys, users and sessions in our own
  * Postgres. There is no sign-up page; the one account is created by
  * scripts/create-user.ts, and with disableSignUp the endpoint refuses everyone else.
  */
@@ -98,6 +98,10 @@ export function createAuth({
     },
     // Counted in the database: function instances share nothing in memory.
     rateLimit: { enabled: true, storage: "database" },
+    // The session in a signed cookie for five minutes, so a request is not a database read
+    // before it does anything (the slow part on a cold Neon compute). The cost: a session
+    // signed out on another device keeps working here for up to five minutes.
+    session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
     // Set explicitly because Better Auth switches its origin and CSRF checks off when it
     // detects a test runner, which would let the tests pass without the protection that
     // production has. With this, tests exercise exactly what is deployed.

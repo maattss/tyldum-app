@@ -30,6 +30,8 @@ const jsonStat = z.object({
 export async function fetchHousePriceIndex(fetchImpl: typeof fetch = fetch): Promise<IndexRow[]> {
   const response = await fetchImpl(TABLE_URL, {
     method: "POST",
+    // The cron waits for it; a stuck request should not hold the function to its limit.
+    signal: AbortSignal.timeout(30_000),
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       query: [

@@ -69,25 +69,24 @@ are S (an hour or less), M (a few hours).
       light week has only "Lett: ca. 85 % av sist."
 - [ ] Anything the gym session turns up.
 
-**Speed and robustness** (one PR):
+**Speed and robustness** (PR `speed-robustness`):
 
-- [ ] **Queries (S):** `new QueryClient()` retries 4xx three times (a missing workout shows
-      a skeleton for ~7 s) and a 401 never leads back to sign-in. No retry below 500, a
-      ~30 s `staleTime`, 401 → `/sign-in`. (`src/main.tsx`)
-- [ ] **Session check without a database read (S):** Better Auth's
-      `session.cookieCache` (5 min), since every API call reads the session first, and that
-      is the slow part on a cold Neon compute.
-- [ ] **Training front page (S-M):** about eight queries, mostly in a row; list programs
-      once and run the workout detail's queries with `Promise.all`.
-- [ ] **Outside calls (S):** timeouts on Vegvesen, SSB and the AI call, `maxOutputTokens`,
-      a JSON `onError` instead of a bare 500, and the asset's ownership checked before the
-      Vegvesen lookup.
-- [ ] **Program page after a delete (S):** clear the selection, show the error state
+- [x] **Queries:** no retry on a 4xx (a missing workout says so at once), at most two on a
+      5xx or network error, 30 s `staleTime`; a 401 asks Better Auth for the session
+      again, so the app layout sends the visitor to sign-in (`src/lib/query-client.ts`).
+- [x] **Session check without a database read:** Better Auth's `session.cookieCache`
+      (5 min). A session signed out elsewhere keeps working here for up to five minutes.
+- [x] **Training front page:** programs listed once (current and upcoming picked from
+      the list), the program tree's three queries at once, the workout detail's three
+      queries at once.
+- [x] **Outside calls:** timeouts on Vegvesen (10 s), SSB (30 s) and the AI call (60 s,
+      `maxOutputTokens` 4000); a JSON `onError` instead of a bare 500; Vegvesen answers
+      502 when it fails, and the asset's owner and type are checked before asking it.
+- [x] **Program page after a delete:** back to the current program, the error state
       instead of a skeleton forever, `key={program.id}` on the view.
-- [ ] **CI catches schema drift (S):** `drizzle-kit generate` then
-      `git diff --exit-code server/db/migrations`.
-- [ ] **SSB cron (S):** weekly instead of daily (SSB publishes quarterly), only the series
-      the estimators use instead of ~6,600 rows.
+- [x] **CI catches schema drift:** `drizzle-kit generate` must find nothing new.
+- [x] **SSB cron weekly** (Mondays). Still the whole table: estimates can reach back to
+      any purchase date, and 6,600 rows a week is nothing.
 
 **Simpler and tidier** (one PR):
 

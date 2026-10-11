@@ -26,6 +26,7 @@ import { createExercise, listExercises } from "./repositories/exercises.js";
 import {
   currentProgram,
   deleteProgram,
+  upcomingProgram,
   unknownExercises,
   listPrograms,
   ownProgram,
@@ -77,8 +78,8 @@ const onQuery = z.object({ on: z.iso.date().optional() });
 const day = zValidator("query", onQuery);
 
 /** The current program, its phase and what comes next, as of a day. */
-async function rotation(db: Database, userId: string, on: string) {
-  const program = await currentProgram(db, userId, on);
+async function rotation(db: Database, userId: string, on: string, list?: Program[]) {
+  const program = currentProgram(list ?? (await listPrograms(db, userId)), on);
 
   if (program === null) {
     return null;
@@ -95,19 +96,6 @@ async function rotation(db: Database, userId: string, on: string) {
   const next = nextSession(phase?.sessions ?? [], lastRequired?.sessionId ?? null);
 
   return { program, tree, phase, next };
-}
-
-async function upcomingProgram(db: Database, userId: string, current: Program | null, on: string) {
-  const programs = await listPrograms(db, userId);
-
-  return (
-    programs
-      .filter(
-        (program) =>
-          program.status !== "archived" && program.startsOn > on && program.id !== current?.id,
-      )
-      .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0] ?? null
-  );
 }
 
 /**
@@ -138,13 +126,15 @@ export function trainingRoutes({ database, model }: Dependencies) {
         const db = database();
         const userId = c.get("userId");
         const on = c.req.valid("query").on ?? today();
-        const current = await rotation(db, userId, on);
-        const [inProgress, last, thisWeek, upcoming] = await Promise.all([
+        // The program and the week at once; the rotation needs the program list first.
+        const [list, inProgress, last, thisWeek] = await Promise.all([
+          listPrograms(db, userId),
           inProgressWorkout(db, userId),
           lastCompletedWorkout(db, userId),
           completedBetween(db, userId, startOfIsoWeek(on), on),
-          upcomingProgram(db, userId, current?.program ?? null, on),
         ]);
+        const current = await rotation(db, userId, on, list);
+        const upcoming = upcomingProgram(list, current?.program ?? null, on);
         const yesterday = trainedYesterday(last, on);
         // The next session's weights as the logger will suggest them, not the program's
         // starting ones.

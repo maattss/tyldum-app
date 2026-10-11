@@ -299,34 +299,38 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
     return null;
   }
 
-  const [row] = workout.sessionId
-    ? await db
-        .select({ session: sessions, phase: { id: phases.id, deload: phases.deload } })
-        .from(sessions)
-        .innerJoin(phases, eq(sessions.phaseId, phases.id))
-        .where(eq(sessions.id, workout.sessionId))
-    : [];
+  // The session, its exercises and the sets so far, at once: each needs only the workout.
+  const sessionId = workout.sessionId;
+  const [[row], prescriptions, sets] = await Promise.all([
+    sessionId
+      ? db
+          .select({ session: sessions, phase: { id: phases.id, deload: phases.deload } })
+          .from(sessions)
+          .innerJoin(phases, eq(sessions.phaseId, phases.id))
+          .where(eq(sessions.id, sessionId))
+      : [],
+    sessionId
+      ? db
+          .select({
+            prescription: sessionExercises,
+            exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
+          })
+          .from(sessionExercises)
+          .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id))
+          .where(eq(sessionExercises.sessionId, sessionId))
+          .orderBy(asc(sessionExercises.position))
+      : [],
+    db
+      .select({
+        set: loggedSets,
+        exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
+      })
+      .from(loggedSets)
+      .innerJoin(exercises, eq(loggedSets.exerciseId, exercises.id))
+      .where(eq(loggedSets.workoutId, workout.id))
+      .orderBy(asc(loggedSets.setNumber)),
+  ]);
   const session = row?.session;
-  const prescriptions = session
-    ? await db
-        .select({
-          prescription: sessionExercises,
-          exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
-        })
-        .from(sessionExercises)
-        .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id))
-        .where(eq(sessionExercises.sessionId, session.id))
-        .orderBy(asc(sessionExercises.position))
-    : [];
-  const sets = await db
-    .select({
-      set: loggedSets,
-      exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
-    })
-    .from(loggedSets)
-    .innerJoin(exercises, eq(loggedSets.exerciseId, exercises.id))
-    .where(eq(loggedSets.workoutId, workout.id))
-    .orderBy(asc(loggedSets.setNumber));
   const past = row
     ? await history(
         db,

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, or } from "drizzle-orm";
 import type { IsoDate } from "../../../../src/modules/training/domain/dates.js";
 import type { ProgramStatus } from "../../../../src/modules/training/domain/kinds.js";
 import type { PlannedExercise } from "../../../../src/modules/training/domain/plan.js";
@@ -34,37 +34,38 @@ export async function ownProgram(
 }
 
 /**
- * The program to train from today: the latest that has started and is not archived, so a
- * winter program loaded ahead of time takes over on its start date. Before any has
- * started, the next one to start.
+ * The program to train from today, out of the user's programs (newest first, as
+ * listPrograms gives them): the latest that has started and is not archived, so a winter
+ * program loaded ahead of time takes over on its start date. Before any has started, the
+ * next one to start.
  */
-export async function currentProgram(
-  db: Database,
-  userId: string,
-  today: IsoDate,
-): Promise<Program | null> {
-  const mine = and(eq(programs.userId, userId), ne(programs.status, "archived"));
-  const [started] = await db
-    .select()
-    .from(programs)
-    .where(and(mine, lte(programs.startsOn, today)))
-    .orderBy(desc(programs.startsOn), desc(programs.id))
-    .limit(1);
+export function currentProgram(list: Program[], today: IsoDate): Program | null {
+  const active = list.filter((program) => program.status !== "archived");
 
-  if (started) {
-    return started;
-  }
-
-  const [upcoming] = await db
-    .select()
-    .from(programs)
-    .where(mine)
-    .orderBy(asc(programs.startsOn))
-    .limit(1);
-
-  return upcoming ?? null;
+  return (
+    active.find((program) => program.startsOn <= today) ??
+    [...active].sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0] ??
+    null
+  );
 }
 
+/** The next program to start after today, other than the current one, if any. */
+export function upcomingProgram(
+  list: Program[],
+  current: Program | null,
+  today: IsoDate,
+): Program | null {
+  return (
+    list
+      .filter(
+        (program) =>
+          program.status !== "archived" && program.startsOn > today && program.id !== current?.id,
+      )
+      .sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0] ?? null
+  );
+}
+
+/** The user's programs, newest start first. */
 export async function listPrograms(db: Database, userId: string): Promise<Program[]> {
   return db
     .select()
@@ -73,41 +74,32 @@ export async function listPrograms(db: Database, userId: string): Promise<Progra
     .orderBy(desc(programs.startsOn), desc(programs.id));
 }
 
-/** A program with its phases, their sessions and each session's exercises. */
+/**
+ * A program with its phases, their sessions and each session's exercises: three queries
+ * at once, each reaching its rows through the program, rather than one after another.
+ */
 export async function programTree(db: Database, program: Program, today: IsoDate) {
-  const phaseRows = await db
-    .select()
-    .from(phases)
-    .where(eq(phases.programId, program.id))
-    .orderBy(asc(phases.position));
-  const sessionRows = phaseRows.length
-    ? await db
-        .select()
-        .from(sessions)
-        .where(
-          inArray(
-            sessions.phaseId,
-            phaseRows.map((phase) => phase.id),
-          ),
-        )
-        .orderBy(asc(sessions.position))
-    : [];
-  const exerciseRows = sessionRows.length
-    ? await db
-        .select({
-          prescription: sessionExercises,
-          exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
-        })
-        .from(sessionExercises)
-        .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id))
-        .where(
-          inArray(
-            sessionExercises.sessionId,
-            sessionRows.map((session) => session.id),
-          ),
-        )
-        .orderBy(asc(sessionExercises.position))
-    : [];
+  const [phaseRows, sessionRows, exerciseRows] = await Promise.all([
+    db.select().from(phases).where(eq(phases.programId, program.id)).orderBy(asc(phases.position)),
+    db
+      .select({ session: sessions })
+      .from(sessions)
+      .innerJoin(phases, eq(sessions.phaseId, phases.id))
+      .where(eq(phases.programId, program.id))
+      .orderBy(asc(sessions.position))
+      .then((rows) => rows.map((row) => row.session)),
+    db
+      .select({
+        prescription: sessionExercises,
+        exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
+      })
+      .from(sessionExercises)
+      .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id))
+      .innerJoin(sessions, eq(sessionExercises.sessionId, sessions.id))
+      .innerJoin(phases, eq(sessions.phaseId, phases.id))
+      .where(eq(phases.programId, program.id))
+      .orderBy(asc(sessionExercises.position)),
+  ]);
 
   return {
     ...program,

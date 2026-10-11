@@ -144,7 +144,8 @@ export const assetVehicles = pgTable("asset_vehicles", {
 
 /**
  * SSB's price index for used homes (table 07221), quarterly by region and housing type.
- * A local copy refreshed by a daily cron, so pages never wait on SSB.
+ * A local copy refreshed by a weekly cron (Mondays; SSB publishes quarterly), so pages
+ * never wait on SSB.
  */
 export const housePriceIndexes = pgTable(
   "house_price_indexes",

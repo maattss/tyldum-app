@@ -21,7 +21,7 @@ const ESTIMATOR_TYPES: Record<Estimator["kind"], readonly AssetType[] | "any"> =
 };
 
 /** The type of one of the user's assets, or null if it is not theirs. */
-async function ownedAssetType(
+export async function ownedAssetType(
   db: Database,
   userId: string,
   assetId: number,
