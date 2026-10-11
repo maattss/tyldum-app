@@ -1,11 +1,11 @@
-import { Link, useNavigate } from "react-router";
-import { toast } from "sonner";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { formatNumber } from "../format";
-import { useStartWorkout, useToday } from "../queries";
+import { useToday } from "../queries";
+import { useBeginWorkout } from "../use-begin-workout";
 
 const en = {
   next: "Next session",
@@ -15,7 +15,6 @@ const en = {
   more: (count: number) => `+${count} more`,
   thisWeek: (count: number) => `${count} this week, aim for 2–3`,
   noProgram: "No program yet",
-  startFailed: "Could not start the session. Try again.",
 };
 
 const no: typeof en = {
@@ -26,7 +25,6 @@ const no: typeof en = {
   more: (count: number) => `+${count} til`,
   thisWeek: (count: number) => `${count} denne uka, mål 2–3`,
   noProgram: "Ingen program ennå",
-  startFailed: "Kunne ikke starte økten. Prøv igjen.",
 };
 
 const messages = { en, no };
@@ -37,8 +35,7 @@ const NAMED = 2;
 /** The next session on the home page, startable from there. */
 export default function TrainingHomeCard() {
   const today = useToday();
-  const start = useStartWorkout();
-  const navigate = useNavigate();
+  const { begin, starting } = useBeginWorkout();
   const { locale } = useLocale();
   const t = useMessages(messages);
 
@@ -50,7 +47,7 @@ export default function TrainingHomeCard() {
     return null;
   }
 
-  const { inProgress, phase, nextSessionId, thisWeek } = today.data;
+  const { inProgress, phase, nextSessionId, thisWeek, suggestedWeights } = today.data;
   const next = phase?.sessions.find((session) => session.id === nextSessionId);
 
   if (inProgress) {
@@ -73,7 +70,7 @@ export default function TrainingHomeCard() {
 
   const named = next.exercises.slice(0, NAMED).map((exercise) => {
     const name = exerciseName(exercise.exercise.name, locale);
-    const weight = exercise.targetWeightKg;
+    const weight = suggestedWeights[exercise.id] ?? exercise.targetWeightKg;
 
     if (!weight) {
       return name;
@@ -87,17 +84,7 @@ export default function TrainingHomeCard() {
   return (
     <Card label={t.next} title={`${next.label}: ${next.name}`} summary={summary}>
       <span className="text-muted-foreground text-[13px]">{t.thisWeek(thisWeek)}</span>
-      <Button
-        size="lg"
-        className="h-11 px-5"
-        disabled={start.isPending}
-        onClick={() =>
-          start.mutate(next.id, {
-            onSuccess: (workout) => void navigate(`/training/workouts/${workout.id}`),
-            onError: () => toast.error(t.startFailed),
-          })
-        }
-      >
+      <Button size="lg" className="h-11 px-5" disabled={starting} onClick={() => begin(next.id)}>
         {t.start}
       </Button>
     </Card>

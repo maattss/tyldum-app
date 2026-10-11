@@ -57,3 +57,9 @@ export function useAmounts() {
     compact: (ore: Ore) => (visible ? formatCompact(ore) : ""),
   };
 }
+
+/** The eye's label, wherever it is drawn. */
+export const amountsMessages = {
+  en: { show: "Show amounts", hide: "Hide amounts" },
+  no: { show: "Vis beløpene", hide: "Skjul beløpene" },
+};

@@ -24,7 +24,7 @@ const no: typeof en = {
  * 3:1 contrast, so colour alone may not carry identity.
  */
 export function AllocationBar({ slices }: { slices: readonly AllocationSlice[] }) {
-  const { kr } = useAmounts();
+  const { kr, visible } = useAmounts();
   const { locale } = useLocale();
   const t = useMessages({ en, no });
 
@@ -49,7 +49,12 @@ export function AllocationBar({ slices }: { slices: readonly AllocationSlice[] }
               flex: `${fractions[index] ?? 0} 1 0%`,
               background: `var(--viz-${slice.seriesSlot})`,
             }}
-            title={`${slice.label[locale]}: ${kr(slice.ore)} (${percentLabel(fractions[index] ?? 0)}%)`}
+            // Shares say much of what the amounts would, so they hide with them.
+            title={
+              visible
+                ? `${slice.label[locale]}: ${kr(slice.ore)} (${percentLabel(fractions[index] ?? 0)}%)`
+                : slice.label[locale]
+            }
           />
         ))}
       </div>
@@ -65,7 +70,11 @@ export function AllocationBar({ slices }: { slices: readonly AllocationSlice[] }
             </span>
             <span className="shrink-0 tabular-nums">
               {kr(slice.ore)}{" "}
-              <span className="text-muted-foreground">{percentLabel(fractions[index] ?? 0)}%</span>
+              {visible && (
+                <span className="text-muted-foreground">
+                  {percentLabel(fractions[index] ?? 0)}%
+                </span>
+              )}
             </span>
           </li>
         ))}

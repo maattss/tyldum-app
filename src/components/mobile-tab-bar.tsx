@@ -1,5 +1,6 @@
 import { Home } from "lucide-react";
 import { NavLink, useLocation } from "react-router";
+import { useFocusedPage } from "@/lib/focused";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
 import { cn } from "@/lib/utils";
@@ -8,14 +9,15 @@ import { isCurrent, modules } from "@/modules";
 /**
  * The phone's navigation, in place of the sidebar: a floating pill of icons, home and one
  * per module. The account is reached from the initials on the home page. It steps aside
- * during a workout, which has its own way back.
+ * on a focused page (a workout), which has its own way back.
  */
 export function MobileTabBar() {
   const { pathname } = useLocation();
   const { locale } = useLocale();
   const t = useMessages(shellMessages);
+  const focused = useFocusedPage();
 
-  if (pathname.startsWith("/training/workouts/")) {
+  if (focused) {
     return null;
   }
 

@@ -1,6 +1,5 @@
 import { AlertTriangle, CalendarClock, Dumbbell, MessageCircle, Play } from "lucide-react";
-import { Link, useNavigate } from "react-router";
-import { toast } from "sonner";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
@@ -8,7 +7,8 @@ import { CheckInCard } from "../components/check-in-card";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { describeTargets, formatShortDate } from "../format";
 import { trainingMessages } from "../messages";
-import { type ProgramSession, type TodaySummary, useStartWorkout, useToday } from "../queries";
+import { type ProgramSession, type TodaySummary, useToday } from "../queries";
+import { useBeginWorkout } from "../use-begin-workout";
 
 const en = {
   title: "Next session",
@@ -23,7 +23,6 @@ const en = {
     count === 1 ? "1 session this week" : `${count} sessions this week`,
   aim: "aim for 2–3",
   upcoming: (name: string, date: string) => `${name} starts ${date}.`,
-  startFailed: "Could not start the session. Try again.",
   askCoach: "Ask the coach",
   exercises: (count: number) => (count === 1 ? "1 exercise" : `${count} exercises`),
 };
@@ -41,7 +40,6 @@ const no: typeof en = {
   aim: "mål 2–3",
   // The Norwegian short date already ends with a full stop: "20. okt."
   upcoming: (name: string, date: string) => `${name} starter ${date}`,
-  startFailed: "Kunne ikke starte økten. Prøv igjen.",
   askCoach: "Spør coachen",
   exercises: (count: number) => (count === 1 ? "1 øvelse" : `${count} øvelser`),
 };
@@ -76,18 +74,12 @@ export function NextSessionPage() {
 function Today({ summary }: { summary: TodaySummary }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
-  const navigate = useNavigate();
-  const start = useStartWorkout();
+  const { begin: beginSession, starting } = useBeginWorkout();
   const phase = summary.phase!;
   const next = phase.sessions.find((session) => session.id === summary.nextSessionId);
   const others = phase.sessions.filter((session) => session.id !== next?.id);
 
-  function begin(session: ProgramSession) {
-    start.mutate(session.id, {
-      onSuccess: (workout) => void navigate(`/training/workouts/${workout.id}`),
-      onError: () => toast.error(t.startFailed),
-    });
-  }
+  const begin = (session: ProgramSession) => beginSession(session.id);
 
   return (
     <>
@@ -134,7 +126,12 @@ function Today({ summary }: { summary: TodaySummary }) {
                 {t.yesterday(summary.yesterday.label)}
               </p>
             )}
-            <SessionCard session={next} onStart={() => begin(next)} starting={start.isPending} />
+            <SessionCard
+              session={next}
+              weights={summary.suggestedWeights}
+              onStart={() => begin(next)}
+              starting={starting}
+            />
           </>
         )
       )}
@@ -157,7 +154,7 @@ function Today({ summary }: { summary: TodaySummary }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={start.isPending}
+                  disabled={starting}
                   onClick={() => begin(session)}
                 >
                   <Play />
@@ -187,10 +184,13 @@ function Today({ summary }: { summary: TodaySummary }) {
 
 function SessionCard({
   session,
+  weights,
   onStart,
   starting,
 }: {
   session: ProgramSession;
+  /** Today's weight per session exercise, from the progression rule. */
+  weights: Record<number, number | null>;
   onStart: () => void;
   starting: boolean;
 }) {
@@ -215,9 +215,13 @@ function SessionCard({
               {exerciseName(exercise.exercise.name, locale)}
             </span>
             <span className="font-heading shrink-0 text-lg font-semibold tabular-nums">
-              {describeTargets(exercise, locale, {
-                added: addsToBodyweight(exercise.exercise.name),
-              })}
+              {describeTargets(
+                { ...exercise, targetWeightKg: weights[exercise.id] ?? exercise.targetWeightKg },
+                locale,
+                {
+                  added: addsToBodyweight(exercise.exercise.name),
+                },
+              )}
             </span>
           </li>
         ))}

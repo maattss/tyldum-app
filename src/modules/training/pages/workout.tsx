@@ -276,7 +276,16 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
       <div className="mt-6 flex flex-wrap gap-2">
         {workout.state === "in_progress" ? (
           <>
-            <Button size="lg" className="flex-1" onClick={() => setFinishing(true)}>
+            <Button
+              size="lg"
+              className="flex-1"
+              onClick={() => {
+                // The finish page replaces the logger; a rest still running would
+                // otherwise announce itself on the way back.
+                setRest(null);
+                setFinishing(true);
+              }}
+            >
               <Check />
               {t.finish}
             </Button>
@@ -513,7 +522,7 @@ function parseDraft(draft: Draft, kind: SetKind) {
 
 /** A logged set in one line: "5 × 100 kg", "0:45", or "30 min · 5 km". */
 function describeLogged(
-  set: LoggedSet,
+  set: Pick<LoggedSet, "reps" | "weightKg" | "durationSeconds" | "distanceMeters">,
   kind: SetKind,
   locale: "en" | "no",
   added: boolean,
@@ -638,7 +647,7 @@ function SetRow({
                   durationSeconds: null,
                   distanceMeters: null,
                   ...values,
-                } as LoggedSet,
+                },
                 kind,
                 locale,
                 added,
@@ -672,6 +681,12 @@ function SetRow({
   const stepper = (name: "reps" | "weight", label: string, step: number) => {
     const nudge = (direction: 1 | -1) => {
       const current = parseDecimal(draft[name]) ?? 0;
+
+      // Something typed that is not a number: leave it for the user to fix.
+      if (Number.isNaN(current)) {
+        return;
+      }
+
       const next = Math.max(0, Math.round((current + direction * step) * 100) / 100);
 
       setDraft({ ...draft, [name]: formatNumber(next, locale) });
@@ -814,7 +829,7 @@ function RestTimer({
         <div className="bg-border h-[3px]">
           <div
             className="bg-highlight h-full transition-[width] duration-200 ease-linear"
-            style={{ width: `${(left / seconds) * 100}%` }}
+            style={{ width: `${seconds > 0 ? (left / seconds) * 100 : 0}%` }}
           />
         </div>
       </div>

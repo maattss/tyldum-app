@@ -1,4 +1,5 @@
 import { NavLink, useLocation } from "react-router";
+import { useFocusedPage } from "@/lib/focused";
 import { useLocale } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { isCurrent, moduleForPath } from "@/modules";
@@ -11,8 +12,9 @@ export function ModuleSubnav() {
   const { pathname } = useLocation();
   const { locale } = useLocale();
   const module = moduleForPath(pathname);
+  const focused = useFocusedPage();
 
-  if (module === undefined || module.nav.length < 2 || pathname.startsWith("/training/workouts/")) {
+  if (module === undefined || module.nav.length < 2 || focused) {
     return null;
   }
 
