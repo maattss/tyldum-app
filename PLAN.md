@@ -3,30 +3,75 @@
 One personal app for budget, training and golf, built as modules on Saldo's stack. One
 commit per phase, reviewed between phases.
 
-## Status — 2026-10-10 (evening)
+## Status — 2026-10-11
 
 **Live:** https://tyldum.space (Mats signs in as `tyldum@live.no`). The app is for Mats
 alone: programs, profile and content are his, not a product for others.
 
-| Step                                   | State                           |
-| -------------------------------------- | ------------------------------- |
-| 0. Foundation                          | Done                            |
-| 1. Training module (port)              | Done, then reworked in 1b       |
-| 1b. Training as Mats's rotation        | In review (`training-rotation`) |
-| 2. Golf: library and fault finder      | Done (`14acd1e`)                |
-| **Next: polish and review of the app** | Planned, see below              |
-| 2b. Golf made Mats's                   | Planned                         |
-| 3. Golf: swing video tools             | Planned                         |
-| 4. Golf: pose analysis                 | Planned                         |
-| 5. Golf: AI swing coach                | Planned                         |
-| 6. Golf: practice and rounds           | Planned                         |
+| Step                              | State                             |
+| --------------------------------- | --------------------------------- |
+| 0. Foundation                     | Done                              |
+| 1. Training module (port)         | Done, then reworked in 1b         |
+| 1b. Training as Mats's rotation   | Done (`4ab46aa`), programs loaded |
+| 2. Golf: library and fault finder | Done (`14acd1e`)                  |
+| Polish and review, first round    | Done (`1ba3031`)                  |
+| **Next: Mats's open questions**   | Waiting on Mats, see below        |
+| **Then: polish, second round**    | Planned, small                    |
+| **Then: 2b. Golf made Mats's**    | Planned                           |
+| 3. Golf: swing video tools        | Planned                           |
+| 4. Golf: pose analysis            | Planned                           |
+| 5. Golf: AI swing coach           | Planned                           |
+| 6. Golf: practice and rounds      | Planned                           |
 
-## Done on 2026-10-11
+In production for `tyldum@live.no`: **Sesong 2026** (A, B, C, K; 8 workouts of history)
+until 19 October, then **Vinter 2026/27** (program 4, with the K run session; nothing
+logged yet, so it can still be replaced).
 
-- `training-rotation` merged (`4ab46aa`), migrations 0006-0008 applied in production.
-- Both programs loaded into production for `tyldum@live.no`: Sesong 2026 (8 workouts and
-  68 sets of history) and Vinter 2026/27 (starts 20 October by itself).
-- Polish pass, first round (branch `polish`): see the ticks below.
+## Next steps, in order
+
+### 1. Mats: answers and accounts (no code)
+
+- [ ] **Winter program, before 20 October** (`src/modules/training/programs/winter-2026.ts`):
+  - The heavy phase runs 1 December to 28 February, 13 weeks without a lighter week.
+    Split it in two blocks with a deload week over Christmas?
+  - The transition phase uses a medicine ball against a wall, and the split squats a
+    Smith machine: does the gym have both?
+  - Anything else to argue with: exercises, starting weights, phase dates.
+    Changes are made in the file and reloaded with `--replace` (commands below).
+- [ ] **A real gym session** with the rotation: start, log, rest timer, finish, and the
+      next session's suggested weights. Note anything awkward on the phone.
+- [ ] **AI Gateway credits** and a budget; then the model goes back to
+      `openai/gpt-5.6-terra` (one line in `server/modules/training/ai/prompts.ts`). The
+      free model answers but is slow (~70 s), long-winded and got a date wrong.
+- [ ] **Neon:** untick Development on the integration (Vercel → Storage → tyldum-os →
+      Projects), so `.env.local` stops holding the production password.
+- [ ] **Supabase:** delete the train-smart project (org "Train Smart"); check what the
+      "Bemanning AS" project is before touching it. Retire the saldo-web and train-smart
+      deployments when ready.
+- [ ] **Golf bag details** for 2b: which irons are in the set (e.g. 5-PW), shafts, wedge
+      bounce, and carry distances per club (rough is fine).
+
+### 2. Polish, second round (small, one PR)
+
+- [ ] **Holding a weight during a deload:** the rule suggests +2.5 kg after bench 65 × 8 × 3
+      even mid-deload. Decide: a "hold until" on a session exercise, or keep overriding by
+      hand at the gym.
+- [ ] **Home page:** the training card could show the next session (e.g. "Neste: A, Bein +
+      trekk") instead of the module's description.
+- [ ] **Training sub-navigation** has five tabs (Neste, Logg, Program, Coach, Øvelser) and
+      scrolls on a phone; consider folding Øvelser into Program, or Logg into Neste.
+- [ ] Anything the real gym session turns up.
+
+### 3. 2b. Golf made Mats's (one PR)
+
+See the 2b section under Phases: profile and focus points, content for his own diagnosis
+(grip, posture, arm-driven swing), his four practice templates, and the bag page.
+
+### 4. Then the golf phases 3-6 as planned
+
+Swing video tools, pose analysis, the AI swing coach, practice and rounds.
+
+## Reference
 
 **Loading or replacing a program in production** (dry run without `--apply`;
 `--replace` only works while no workout is logged on it):
@@ -37,52 +82,22 @@ npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --e
 rm "$TMPDIR/prod.env"
 ```
 
-## Next: polish and review
+## Done
 
-A pass over the whole app before more features, so what is there is solid. Found while
-building, not yet done:
+**2026-10-11**
 
-**Check by hand**
-
-- [x] Every page on a phone in **English** and in dark mode (2026-10-11): fine. Session
-      names stay Norwegian in English, since they are Mats's program, not app copy.
-- [ ] A real gym session end to end with the rotation: start, log, rest timer, finish,
-      the next session's suggested weights. (Mats, at the gym.)
-- [x] The coach on the free model with the real program (2026-10-11): it answers in
-      Norwegian from the real log, but takes about 70 s, runs long, and got a date wrong.
-- [ ] Buy AI Gateway credits, set a budget, and switch `TRAINING_MODEL` back to
-      `openai/gpt-5.6-terra`.
-
-**Training**
-
-- [x] `npm run training:load … --replace` swaps in an edited program while nothing is
-      logged on it, so the winter program can still be changed before 20 October.
-- [x] The winter program gained an optional K session (run + mobility) in each phase: his
-      own baseline counts one run a week, and the draft had none.
-
-- [x] Added weight reads "+5 kg" for pull-ups, chins and dips, and the weight field "+kg".
-- [x] The logger can add an exercise the session does not list.
-- [x] Discarding a workout did not return to the front page (its own refetch 404'd and
-      unmounted the page first); fixed, and the new e2e test covers it.
-- [ ] The weight rule suggests an increase even mid-deload (bench at 65 after 3 × 8);
-      decide whether a session exercise can be held ("hold until …") or leave it manual.
-- [ ] The home page's training card could show the next session, not just the module.
-- [ ] The training sub-navigation has five tabs and scrolls on a phone; consider fewer.
-
-**Whole app**
-
-- [x] Leftovers from the port and the rework removed (unused day names, copy, the AI
-      library helper); copy that still spoke of the coach building programs updated.
-- [x] e2e: a training path (start, log a set, discard) and a golf path (slice → cause →
-      drill); the budget test's stale redirect fixed. All five pass locally.
-- [x] README: the modules as they are, `training:load`, the development branch.
-- [x] `Array.at()` in code the API imports broke Vercel's own type check of the function
-      (deploys still went out); replaced with indexing.
-- [ ] Neon still gives Development the production `DATABASE_URL` and password (the app
-      uses `DEVELOPMENT_DATABASE_URL`, but the secret sits in `.env.local`): untick
-      Development on the integration.
-- [ ] Delete the train-smart Supabase project (org "Train Smart"); check what the
-      "Bemanning AS" one is before touching it. Retire saldo-web and train-smart deploys.
+- `training-rotation` merged (`4ab46aa`), migrations 0006-0008 applied in production.
+- Both programs loaded into production: Sesong 2026 (8 workouts, 68 sets of history) and
+  Vinter 2026/27; the winter program replaced with the K session after the polish PR.
+- Polish, first round (`1ba3031`):
+  - Checked every page on a phone in English and in dark mode: fine. Session names stay
+    Norwegian in English, since they are Mats's program, not app copy.
+  - The coach tried on the free model with the real program: answers from the real log.
+  - `training:load --replace`; an optional K session (run + mobility) in each winter phase.
+  - Added weight reads "+5 kg" for pull-ups, chins and dips; the logger can add an
+    exercise the session does not list; discarding a workout returns to the front page.
+  - e2e for training and golf; leftovers from the port removed; README brought up to date;
+    `Array.at()` removed from API code (Vercel's type check of the function rejects it).
 
 ## Decisions
 
@@ -96,7 +111,7 @@ building, not yet done:
 | API       | Each module under `/api/<id>`; the budget cron stays at `/api/cron/house-price-index`                   |
 | Languages | English and Norwegian Bokmål, copy next to the code as `{ en, no }`, chosen in the account page         |
 | Phone     | Bottom tab bar (home, one tab per module, account) and a row of the module's pages instead of a sidebar |
-| Training  | Ported from train-smart (Next.js, Supabase, Auth.js); its data copied out of Supabase once              |
+| Training  | Started as a port of train-smart, rebuilt as Mats's own rotation; programs are data in the repo         |
 | Golf      | New. Swing videos stay on the phone; only measurements, keyframes and notes reach the database          |
 
 ## Infrastructure
@@ -163,14 +178,13 @@ building, not yet done:
 - [x] **Vegvesen key** copied from saldo-web to all environments.
 - [x] **Preview databases**: a Neon branch per preview deployment (2026-10-10).
 - [x] **Development database**: Neon branch `development`, as `DEVELOPMENT_DATABASE_URL`
-      (2026-10-10). It was copied from `main`, so it holds a copy of the real data. The e2e test account `e2e@tyldum-os.test` (password in the gitignored
-      `.env.e2e`) is in both; delete it from production, where it is no longer needed.
-- [ ] **Retire the old apps** once Tyldum Space has everything (Mats decides when):
-      saldo-web's deployment and train-smart's deployment. train-smart's Supabase project
-      (org "Train Smart") holds nothing worth keeping and can be deleted.
+      (2026-10-10). It was copied from `main`, so it holds a copy of the real data. The e2e
+      test account `e2e@tyldum-os.test` (password in the gitignored `.env.e2e`) lives
+      only there now, with both programs loaded; it was deleted from production.
+- [ ] **Retire the old apps** and the Supabase project: see Next steps, 1.
 - [x] **Clerk-era claim code** removed; `create-user.ts` only creates the account now.
-- [ ] **Norwegian copy review**: skim the translated budget screens, especially SSB's
-      housing-type names ("Småhus", "Blokkleilighet").
+- [ ] **Norwegian copy review** (Mats): skim the translated budget screens, especially
+      SSB's housing-type names ("Småhus", "Blokkleilighet").
 
 ## Phases
 
@@ -235,7 +249,7 @@ Auth covers them), and its `/api/user`. Fixed on the way: program generation off
 model every user's custom exercises, and the current week was found by row offset rather
 than week number.
 
-### 1b. Training as Mats's rotation — in review
+### 1b. Training as Mats's rotation — done, live
 
 Train-smart's model (fixed weekdays, AI-generated blocks) did not fit 2-3 sessions a week
 that must survive missed days, so the module was rebuilt around a rotation:
