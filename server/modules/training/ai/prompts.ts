@@ -6,11 +6,10 @@ import type { Locale } from "../../../../src/lib/i18n/locale.js";
  * The model behind the coach, through Vercel AI Gateway: a "provider/model" string, so
  * there is no provider key, and changing model is this one line.
  *
- * A free-tier model for now, while the AI Gateway account has no paid credits: the free
- * tier refuses "openai/gpt-5.6-terra", which train-smart used. Switch back to that (Terra
- * pinned explicitly; the bare "gpt-5.6" alias routes to Sol) once credits are bought.
+ * Claude Haiku 5.5 since 2026-10-11, when the account got paid credits: fast, and good
+ * with Norwegian. Until then a free-tier model, which was slow (~70 s) and went down.
  */
-export const TRAINING_MODEL = "inclusionai/ling-3.1-flash-free";
+export const TRAINING_MODEL = "anthropic/claude-haiku-5.5";
 
 export const SYSTEM_PROMPT = `You are an expert strength and conditioning coach inside tyldum.app, a personal app.
 

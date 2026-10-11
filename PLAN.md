@@ -39,9 +39,10 @@ logged yet, so it can still be replaced).
       `--replace`.
 - [ ] **A real gym session** with the rotation: start, log, rest timer, finish, and the
       next session's suggested weights. Note anything awkward on the phone.
-- [ ] **AI Gateway credits** and a budget; then the model goes back to
-      `openai/gpt-5.6-terra` (one line in `server/modules/training/ai/prompts.ts`). The
-      free model answers but is slow (~70 s), long-winded and got a date wrong.
+- [x] **AI Gateway credits** bought (2026-10-11); the coach now runs on
+      `anthropic/claude-haiku-5.5` (Mats's choice), about 3.5 s for a short answer. The
+      free model was slow (~70 s) and went down (503 from its only provider).
+- [ ] **AI Gateway budget:** set a spend limit, if not done with the credits.
 - [ ] **Neon:** untick Development on the integration (Vercel → Storage → tyldum-os →
       Projects), so `.env.local` stops holding the production password.
 - [x] **Supabase:** the train-smart project deleted (2026-10-11). Retire the saldo-web and
@@ -248,10 +249,9 @@ logic plus about 3,000 of pages). Port behaviour, not code: React pages over Hon
       (`src/modules/training/domain/exercise-names.ts`), while the database and the AI keep
       the English names, so matching against the library still works.
 - [x] **Web app manifest** and 192/512 icons, so it opens from the home screen like an app.
-- [ ] **Model**: `inclusionai/ling-3.1-flash-free` for now (`server/modules/training/ai/prompts.ts`),
-      since AI Gateway's free tier refuses `openai/gpt-5.6-terra`. It is limited to five
-      requests a minute and is often briefly unavailable; a program takes about 35 s. Buy
-      AI Gateway credits, set a budget, and switch back to Terra.
+- [x] **Model**: `anthropic/claude-haiku-5.5` (`server/modules/training/ai/prompts.ts`)
+      since 2026-10-11, after AI Gateway credits were bought; before that the free
+      `inclusionai/ling-3.1-flash-free`.
 - [x] **No data import** (decided 2026-10-10): train-smart's data was only test data, so
       training starts afresh here. The import script was removed unused.
 - [x] Merged as `f611f0f` and deployed.
