@@ -313,7 +313,7 @@ palette; Mats found that too much, so it was toned down: darker, calmer and simp
   line in brass) and one line under it; passkey as the main button, email and password
   as the quiet alternative. Never list or name the modules there, since they will
   change, and never show data, not even blurred.
-- **Amounts** hidden behind a tap (an eye) on home.
+- **Amounts** hidden behind one eye, on home and the budget pages, until tapped.
 
 Steps:
 
@@ -336,8 +336,10 @@ Steps:
       list; the account as plain sections with sign-out at the bottom (a phone had none);
       every card without a border; budget's figures in quiet tiles. The other pages take
       the tokens as they are.
-- [ ] Later, if wanted: amounts hidden behind the eye on the budget pages too (only home
-      hides them now), and the other pages' layouts one by one as they get used.
+- [x] **Amounts** hidden behind one eye shared by home and every budget page (charts drop
+      their axis figures while hidden); shown, they stay shown for the visit. The month
+      page, where values are typed, shows them as typed.
+- [x] Coach bubbles, selected filters and the scale picker without large brass surfaces.
 
 ### 2b. Golf made Mats's
 

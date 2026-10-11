@@ -24,11 +24,11 @@ import {
   type SsbHousingType,
   type SsbRegion,
 } from "@/modules/budget/domain/estimate";
-import { formatKr } from "@/modules/budget/domain/money";
 import type { Portfolio } from "@/modules/budget/domain/portfolio";
 import { addMonths, currentYearMonth, monthLabel } from "@/modules/budget/domain/year-month";
 import { localizeError } from "@/modules/budget/messages";
 import { intlLocale, useLocale, useMessages } from "@/lib/i18n/context";
+import { useAmounts } from "../amounts";
 
 /** The default yearly depreciation offered for a car. */
 const DEFAULT_CAR_RATE_PERCENT = 12;
@@ -124,6 +124,7 @@ export function EstimateCard({
   asset: AssetWithDetails;
   portfolio: Portfolio;
 }) {
+  const { kr } = useAmounts();
   const { locale } = useLocale();
   const t = useMessages(messages);
 
@@ -155,11 +156,10 @@ export function EstimateCard({
 
       {valuation.source === "estimated" && latest && (
         <p className="bg-muted/50 rounded-lg px-3 py-2 text-sm">
-          {t.estimatedNow}{" "}
-          <span className="font-medium tabular-nums">{formatKr(valuation.ore)}</span>
+          {t.estimatedNow} <span className="font-medium tabular-nums">{kr(valuation.ore)}</span>
           <span className="text-muted-foreground">
             {" "}
-            {t.estimatedFrom(formatKr(latest.ore), monthLabel(latest, locale))}
+            {t.estimatedFrom(kr(latest.ore), monthLabel(latest, locale))}
           </span>
         </p>
       )}

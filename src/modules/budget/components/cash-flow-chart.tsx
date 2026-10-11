@@ -8,9 +8,10 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { niceDomain, ticks } from "@/modules/budget/domain/chart";
-import { formatCompact, formatKr, type Ore } from "@/modules/budget/domain/money";
+import { type Ore } from "@/modules/budget/domain/money";
 import { budgetMessages } from "@/modules/budget/messages";
 import { useMessages } from "@/lib/i18n/context";
+import { useAmounts } from "../amounts";
 
 export type CashFlowPoint = { label: string; incomeOre: Ore | null; spendingOre: Ore | null };
 
@@ -24,6 +25,7 @@ const no: typeof en = { description: "Inntekt og utgifter per måned" };
  * recent months table on the dashboard gives the same numbers as text.
  */
 export function CashFlowChart({ points }: { points: readonly CashFlowPoint[] }) {
+  const { kr, compact } = useAmounts();
   const domain = niceDomain(points.flatMap((point) => [point.incomeOre, point.spendingOre]));
   const t = useMessages({ en, no });
   const common = useMessages(budgetMessages);
@@ -46,7 +48,7 @@ export function CashFlowChart({ points }: { points: readonly CashFlowPoint[] }) 
         <YAxis
           domain={domain}
           ticks={ticks(domain)}
-          tickFormatter={(ore: number) => formatCompact(ore)}
+          tickFormatter={(ore: number) => compact(ore)}
           tickLine={false}
           axisLine={false}
           width={48}
@@ -66,7 +68,7 @@ export function CashFlowChart({ points }: { points: readonly CashFlowPoint[] }) 
                       {config[key as keyof typeof config].label}
                     </span>
                   </span>
-                  <span className="font-medium tabular-nums">{formatKr(Number(ore))}</span>
+                  <span className="font-medium tabular-nums">{kr(Number(ore))}</span>
                 </div>
               )}
             />

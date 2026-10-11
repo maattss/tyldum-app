@@ -47,6 +47,8 @@ test.describe("signed in", () => {
     await expect(page.getByText("Values saved")).toBeVisible();
 
     await page.goto("/budget");
+    // Amounts are hidden until the eye is tapped.
+    await page.getByRole("button", { name: "Show amounts" }).click();
     const row = page.getByRole("link", { name }).locator("xpath=ancestor::div[2]");
     await expect(row).toContainText("12 345 kr");
 

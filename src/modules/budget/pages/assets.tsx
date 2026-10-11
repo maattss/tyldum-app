@@ -40,12 +40,13 @@ import {
 } from "@/modules/budget/queries";
 import { assetType } from "@/modules/budget/domain/asset-type";
 import { recordedSince } from "@/modules/budget/domain/history";
-import { formatKr } from "@/modules/budget/domain/money";
 import type { Portfolio, PortfolioAsset } from "@/modules/budget/domain/portfolio";
 import { addMonths, currentYearMonth } from "@/modules/budget/domain/year-month";
 import { type AssetDraft, type AssetErrors, readAsset } from "@/modules/budget/forms/asset";
 import { budgetMessages, localizeError } from "@/modules/budget/messages";
 import { useLocale, useMessages } from "@/lib/i18n/context";
+import { useAmounts } from "../amounts";
+import { AmountsToggle } from "../components/amounts-toggle";
 
 /** How many months of recorded values each row's sparkline covers. */
 const SPARKLINE_MONTHS = 12;
@@ -120,7 +121,9 @@ export function AssetsPage() {
 
   return (
     <div className="max-w-4xl">
-      <PageHeader title={t.title} />
+      <PageHeader title={t.title}>
+        <AmountsToggle />
+      </PageHeader>
       <p className="text-muted-foreground -mt-4 mb-6 text-sm">{t.intro}</p>
 
       {assets.isPending ? (
@@ -135,6 +138,7 @@ export function AssetsPage() {
 }
 
 function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
+  const { kr } = useAmounts();
   const now = currentYearMonth();
   const { locale } = useLocale();
   const t = useMessages(messages);
@@ -145,7 +149,7 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         {/* Current values carry the last recorded one forward, so an asset valued months
             ago still counts. Reading only this month once understated net worth. */}
         <StatTile
@@ -213,7 +217,7 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
                         of the name truncating. */}
                     <div className="shrink-0 text-right">
                       <div className="font-medium tabular-nums">
-                        {formatKr(portfolio.valuationOf(asset, now).ore)}
+                        {kr(portfolio.valuationOf(asset, now).ore)}
                       </div>
                       <div className="text-muted-foreground text-sm">
                         {asset.values.length === 0 ? t.noValues : t.months(asset.values.length)}

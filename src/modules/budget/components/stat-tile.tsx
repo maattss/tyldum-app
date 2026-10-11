@@ -1,7 +1,8 @@
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { formatKr, type Ore } from "@/modules/budget/domain/money";
+import { type Ore } from "@/modules/budget/domain/money";
 import { cn } from "@/lib/utils";
+import { useAmounts } from "../amounts";
 
 type StatTileProps = {
   label: string;
@@ -29,6 +30,7 @@ export function StatTile({
   upIsGood = true,
   hero = false,
 }: StatTileProps) {
+  const { kr } = useAmounts();
   const direction = delta === null || delta === 0 ? 0 : Math.sign(delta);
   const good = direction !== 0 && direction > 0 === upIsGood;
   const Arrow = direction > 0 ? ArrowUpRight : ArrowDownRight;
@@ -45,7 +47,7 @@ export function StatTile({
           ore < 0 && "text-bad",
         )}
       >
-        {formatKr(ore)}
+        {kr(ore)}
       </div>
       {delta !== null && direction !== 0 && (
         <div
@@ -57,11 +59,15 @@ export function StatTile({
           {/* The arrow carries direction and colour carries good/bad, so neither relies on
               colour alone. */}
           <Arrow className={cn("size-4", good ? "text-good" : "text-bad")} aria-hidden />
-          <span>{formatKr(Math.abs(delta))}</span>
+          <span>{kr(Math.abs(delta))}</span>
           {deltaLabel && <span className="text-muted-foreground">{deltaLabel}</span>}
         </div>
       )}
-      {caption && <div className="text-muted-foreground mt-1.5 text-sm">{caption}</div>}
+      {caption && (
+        <div className={cn("text-muted-foreground mt-1.5", hero ? "text-sm" : "text-xs")}>
+          {caption}
+        </div>
+      )}
     </div>
   );
 }

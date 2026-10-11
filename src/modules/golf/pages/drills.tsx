@@ -66,7 +66,7 @@ export function DrillsPage() {
             className={cn(
               "rounded-full border px-3 py-1 text-sm",
               category === option
-                ? "bg-primary text-primary-foreground border-primary"
+                ? "bg-muted text-highlight border-transparent font-semibold"
                 : "hover:bg-muted",
             )}
           >
