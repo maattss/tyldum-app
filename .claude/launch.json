@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "tyldum",
+      "name": "tyldum.app",
       "runtimeExecutable": "vercel",
       "runtimeArgs": ["dev", "--listen", "5299"],
       "port": 5299
