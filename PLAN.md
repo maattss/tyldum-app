@@ -16,7 +16,7 @@ Mats alone: programs, profile and content are his, not a product for others.
 | 2. Golf: library and fault finder | Done (`14acd1e`)                  |
 | Polish and review, first round    | Done (`1ba3031`)                  |
 | UI redesign                       | Done (PR #11)                     |
-| **Now: 2b. Golf made Mats's**     | In progress                       |
+| **Now: 2b. Golf made Mats's**     | Built, in review                  |
 | **Then: polish, second round**    | After a real gym session          |
 | 3. Golf: swing video tools        | Planned                           |
 | 4. Golf: pose analysis            | Planned                           |
@@ -62,7 +62,7 @@ logged yet, so it can still be replaced).
 
 The home page now shows the next session (done in the redesign).
 
-### 3. 2b. Golf made Mats's (one PR, in progress)
+### 3. 2b. Golf made Mats's (one PR, in review)
 
 See the 2b section under Phases: profile and focus points, content for his own diagnosis
 (grip, posture, arm-driven swing), his four practice templates, and the bag page.
@@ -345,14 +345,22 @@ From his own notes (handicap 15, slice, inconsistent contact, putting distance; 
 grip slides into the palm; loses posture in the backswing; arm-driven swing with too
 little chest rotation):
 
-- [ ] Profile filled in, plus "your focus points" on the fault finder, each with drills.
-- [ ] Content for his diagnosis: an "inconsistent contact" fault (grip, posture, low
-      point); grip and arm-driven swing as slice causes; drills for a pre-round grip check,
-      chest rotation with a club across the chest, posture in the backswing, foot spray.
-- [ ] His four practice templates (putting 20, range 45-60, short game 30, simulator
-      45-60), filled with his drills, variable rather than blocked; the simulator one lists
-      what to watch (face to path, strike, distance spread).
-- [ ] **Bag page** with his clubs, regular flex throughout, and carry in metres:
+- [ ] **Profile filled in** (Mats, after merge): handicap 15 and main fault Slice on the
+      profile page.
+- [x] **Focus points** on the fault finder, each with its cue and drills
+      (`content/focus.ts`): lead hand in the fingers, posture to the top, turn the chest,
+      putting distance.
+- [x] Content for his diagnosis: an "inconsistent contact" fault (standing up in the
+      backswing, grip sliding into the palm, arms steering, low point; migration 0009 adds
+      `contact` to the `golf_fault` enum); "arms without the body" as a slice cause, and
+      the grip sliding into the palm as a sign of a weak grip; four new drills: grip check
+      before the round, stick down the spine, club across the chest, foot spray.
+- [x] His four practice templates on a new Practice page (`content/practice.ts`):
+      putting 20, range 45-60, short game 30, simulator 45-60, each block with how to vary
+      it and its drills; the extras for the longer sessions marked; the simulator lists
+      what to watch (face to path, club path, strike, carry spread) and a 7- or 9-wood test.
+- [x] **The bag** on the profile page (`content/bag.ts`), with gaps of 20 m or more and
+      clubs 5 m or less apart marked (`domain/bag.ts`), and the rest of the gear:
 
       | Club                              | Carry |
       | --------------------------------- | ----- |

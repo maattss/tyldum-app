@@ -64,6 +64,13 @@
       "when": 1791666556415,
       "tag": "0008_training_exercise_library_2",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1791740197805,
+      "tag": "0009_golf_contact",
+      "breakpoints": true
     }
   ]
 }
