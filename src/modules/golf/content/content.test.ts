@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 import { FAULT_IDS } from "../domain/kinds.js";
 import { DRILLS, drillById } from "./drills.js";
-import { FAULTS, faultsForDrill } from "./faults.js";
+import { FAULTS, drillsForFault, faultIdsForDrill, faultsForDrill } from "./faults.js";
 import { FOCUS_POINTS } from "./focus.js";
 import { PRACTICE_TEMPLATES } from "./practice.js";
 
@@ -39,6 +39,22 @@ describe("golf content", () => {
     for (const drill of DRILLS.filter((d) => linked.has(d.category))) {
       expect(faultsForDrill(drill.id).length, drill.id).toBeGreaterThan(0);
     }
+  });
+
+  test("every fault has drills of its own, gathered from its causes in order", () => {
+    for (const fault of FAULTS) {
+      expect(drillsForFault(fault.id).length, fault.id).toBeGreaterThanOrEqual(4);
+    }
+
+    expect(drillsForFault("shank")).toEqual([
+      "two-ball-shank",
+      "wall-drill",
+      "feet-together",
+      "tee-outside-toe",
+      "headcover-outside",
+    ]);
+    expect(faultIdsForDrill("headcover-outside")).toEqual(["slice", "shank"]);
+    expect(faultIdsForDrill("ladder-putting")).toEqual(["three_putt"]);
   });
 
   test("the slice has the most depth, and every fault at least two causes", () => {

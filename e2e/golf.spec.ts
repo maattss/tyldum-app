@@ -17,6 +17,22 @@ test.describe("golf", () => {
     await expect(page.getByRole("link", { name: /Slice: face open at impact/ })).toBeVisible();
   });
 
+  test("a fault's drills gathered in the library, and another fault's", async ({ page }) => {
+    await signInAt(page, "/golf/faults/slice");
+
+    await page.getByRole("link", { name: /All \d+ drills for this fault/ }).click();
+    await expect(page).toHaveURL(/\/golf\/drills\?fault=slice$/);
+    await expect(page.getByText(/drills for slice/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Toe up to toe up/ })).toBeVisible();
+
+    await page.getByRole("combobox", { name: "Fault" }).click();
+    await page.getByRole("option", { name: "Shank" }).click();
+    await expect(page).toHaveURL(/fault=shank$/);
+    await expect(page.getByRole("link", { name: /Toe up to toe up/ })).toHaveCount(0);
+    await expect(page.getByText(/drills for shank/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Two balls/ })).toBeVisible();
+  });
+
   test("practice sessions, focus points and the bag", async ({ page }) => {
     await signInAt(page, "/golf");
     await expect(page.getByRole("heading", { name: "Your focus points" })).toBeVisible();

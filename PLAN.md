@@ -231,9 +231,12 @@ From using the app on the phone, 2026-10-12:
 
 ### 7. Golf: drills by fault (S-M)
 
-- [ ] **Which drills for which fault:** from a fault (slice, shank, …) straight to the
-      drills that help, and on each drill the faults it is for; the drill library
-      filterable by fault. Check that every fault has drills and every drill a fault.
+- [x] **Which drills for which fault** (2026-10-12): the drill library has a fault
+      picker (`/golf/drills?fault=slice`) that gathers a fault's drills from its causes,
+      the most common cause's first; each fault page ends with "All n drills for this
+      fault"; library rows name the faults a drill helps with. Every fault has 4–10
+      drills (a content test checks at least four); short game, bunker and mental drills
+      stay outside the fault finder, as before.
 
 ### 8. Golf: swing video tools
 
