@@ -3,6 +3,7 @@ import {
   assetInput,
   cashFlowInput,
   estimatorInput,
+  holdingsInput,
   monthValuesInput,
   vehicleInput,
 } from "../../../src/modules/budget/contract.js";
@@ -26,6 +27,7 @@ import {
   setEstimator,
 } from "./repositories/estimators.js";
 import { listFinances, saveFinance } from "./repositories/finances.js";
+import { holdingsFor, saveHoldings } from "./repositories/holdings.js";
 
 type Dependencies = {
   database: () => Database;
@@ -64,21 +66,23 @@ export function budgetRoutes({ database, lookupVehicle }: Dependencies) {
         return c.json({ finance });
       })
 
-      // Assets with their history, estimate settings and vehicle details, plus the index
+      // Assets with their history, estimate settings, vehicle details and holdings, plus the index
       // series those estimates need: everything the pages compute values from.
       .get("/assets", async (c) => {
         const db = database();
         const portfolio = await listPortfolio(db, c.get("userId"));
-        const { estimators, vehicles } = await detailsFor(
-          db,
-          portfolio.map((asset) => asset.id),
-        );
+        const ids = portfolio.map((asset) => asset.id);
+        const [{ estimators, vehicles }, holdings] = await Promise.all([
+          detailsFor(db, ids),
+          holdingsFor(db, ids),
+        ]);
 
         return c.json({
           assets: portfolio.map((asset) => ({
             ...asset,
             estimator: estimators.get(asset.id) ?? null,
             vehicle: vehicles.get(asset.id) ?? null,
+            holdings: holdings.get(asset.id) ?? [],
           })),
           indexes: await indexSeriesFor(db, estimators.values()),
         });
@@ -103,6 +107,20 @@ export function budgetRoutes({ database, lookupVehicle }: Dependencies) {
         const cleared = id !== null && (await clearEstimator(database(), c.get("userId"), id));
 
         return cleared ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
+      })
+
+      .put("/assets/:id/holdings", json(holdingsInput), async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const result =
+          id === null
+            ? "not_found"
+            : await saveHoldings(database(), c.get("userId"), id, c.req.valid("json"));
+
+        return result === "saved"
+          ? c.body(null, 204)
+          : result === "wrong_type"
+            ? c.json({ error: "wrong_type" }, 422)
+            : c.json({ error: "not_found" }, 404);
       })
 
       // Look a car up in Statens vegvesen's register by registration and remember it.

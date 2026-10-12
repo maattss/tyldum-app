@@ -133,9 +133,12 @@ in the repo.
 
 **Prices for stocks and funds (M-L):**
 
-- [ ] **Holdings under an asset:** `asset_holdings` (asset, instrument, units, cost
-      basis); an instrument has a name, ISIN or ticker, exchange and currency. One asset
-      per account (the fund ASK, the stock ASK, the stock account), as today.
+- [x] **Holdings under an asset** (migration 0015): `asset_holdings` with name, units
+      (blank for a fund shown only in kroner), paid in and value on a date, in kroner;
+      typed in whole from the bank's list on the account's page, which shows each one's
+      return. Only "Aksjer og fond" assets; the account's monthly value is still recorded.
+- [ ] **Instruments:** an instrument per holding (ISIN or ticker, exchange, currency), so
+      the market estimator below can price units. One asset per account, as today.
 - [ ] **A `market` estimator:** the account's value for a month is units × closing price
       on the month's last trading day × the currency rate that day, the same way the house
       index fills months between recorded values. A value typed by hand still wins.

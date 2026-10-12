@@ -3,7 +3,13 @@ import { seriesKey } from "@/modules/budget/domain/estimate";
 import { Portfolio } from "@/modules/budget/domain/portfolio";
 import type { YearMonth } from "@/modules/budget/domain/year-month";
 import { api, ok, okJson } from "../../lib/api/client";
-import type { AssetInput, CashFlowInput, EstimatorInput, MonthValuesInput } from "./contract";
+import type {
+  AssetInput,
+  CashFlowInput,
+  EstimatorInput,
+  HoldingsInput,
+  MonthValuesInput,
+} from "./contract";
 
 /**
  * Query keys in one place, so a mutation can invalidate exactly what it changed.
@@ -129,6 +135,19 @@ export function useSaveEstimator(assetId: number) {
         ? ok(api.api.budget.assets[":id"].estimator.$delete({ param }))
         : ok(api.api.budget.assets[":id"].estimator.$put({ param, json: estimator }));
     },
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}
+
+/** Replace what a stock or fund account holds. */
+export function useSaveHoldings(assetId: number) {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: HoldingsInput) =>
+      ok(
+        api.api.budget.assets[":id"].holdings.$put({ param: { id: String(assetId) }, json: input }),
+      ),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
   });
 }

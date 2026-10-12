@@ -37,4 +37,39 @@ test.describe("budget", () => {
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
     await expect(page.getByRole("link", { name })).toBeHidden();
   });
+
+  test("a stock account lists its holdings and each one's return", async ({ page }) => {
+    const name = `Aksjekonto (test ${Date.now()})`;
+
+    await signInAt(page, "/budget/assets");
+    await page.getByLabel("Name").fill(name);
+    await page.getByLabel("Type").click();
+    await page.getByRole("option", { name: "Stocks & funds" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("link", { name }).click();
+
+    await page.getByRole("button", { name: "Add holdings" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("Tesla Inc");
+    await dialog.getByLabel("Units").fill("5");
+    await dialog.getByLabel("Paid in").fill("14868");
+    await dialog.getByLabel("Value", { exact: true }).fill("18299");
+    await dialog.getByRole("button", { name: "Add a line" }).click();
+    await dialog.getByLabel("Name").nth(1).fill("Strategy Inc");
+    await dialog.getByLabel("Paid in").nth(1).fill("6155");
+    await dialog.getByLabel("Value", { exact: true }).nth(1).fill("2952");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.getByRole("button", { name: "Show amounts" }).click();
+    const holdings = page.locator("#holdings");
+    await expect(holdings.getByText(`+3${NBSP}431${NBSP}kr · +23.1%`)).toBeVisible();
+    await expect(holdings.getByText(`−3${NBSP}203${NBSP}kr · -52%`)).toBeVisible();
+    await expect(holdings.getByText(`21${NBSP}251${NBSP}kr`)).toBeVisible();
+
+    await page.goto("/budget/assets");
+    await page.getByRole("button", { name: `Delete ${name}` }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByRole("link", { name })).toBeHidden();
+  });
 });

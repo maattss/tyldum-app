@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { AssetIcon } from "@/modules/budget/components/asset-icon";
 import { EstimateCard } from "@/modules/budget/components/estimate-card";
+import { HoldingsCard } from "@/modules/budget/components/holdings-card";
 import { Sparkline } from "@/modules/budget/components/sparkline";
 import { StatTile } from "@/modules/budget/components/stat-tile";
 import { TrendChart } from "@/modules/budget/components/trend-chart";
@@ -191,6 +192,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       </div>
 
       <EstimateCard asset={asset} portfolio={portfolio} />
+      <HoldingsCard asset={asset} />
 
       <section className="mt-8 border-t pt-6">
         <h2 className="font-medium">{t.valueHistory}</h2>

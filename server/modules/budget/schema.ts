@@ -108,6 +108,35 @@ export const assetValues = pgTable(
 export const estimatorKindEnum = pgEnum("estimator_kind", ["house_index", "depreciation"]);
 
 /**
+ * What a stock or fund account holds, as the bank shows it: units (unknown for a fund the
+ * bank shows only in kroner), what was paid in, and what it was worth on `valued_on`.
+ * Kroner throughout, whatever currency the instrument trades in. The account's monthly
+ * value stays in asset_values; this is the breakdown, replaced whole when it is edited.
+ */
+export const assetHoldings = pgTable(
+  "asset_holdings",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    assetId: integer("asset_id")
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 255 }).notNull(),
+    units: doublePrecision("units"),
+    costBasisOre: ore("cost_basis_ore").notNull(),
+    valueOre: ore("value_ore").notNull(),
+    valuedOn: date("valued_on").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index("asset_holdings_asset_id").on(table.assetId),
+    check(
+      "asset_holdings_non_negative",
+      sql`${table.costBasisOre} >= 0 and ${table.valueOre} >= 0 and (${table.units} is null or ${table.units} > 0)`,
+    ),
+  ],
+);
+
+/**
  * How to estimate an asset's value between the values the user records (see
  * src/lib/domain/estimate.ts). One row per asset at most; no row means carry forward.
  * The checks make each kind carry exactly the settings it needs.

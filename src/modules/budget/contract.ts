@@ -62,6 +62,29 @@ export const estimatorInput = z.discriminatedUnion("kind", [
   }),
 ]);
 
+/**
+ * Everything a stock or fund account holds, replacing what was there: the bank's list is
+ * typed in whole, so there is nothing to merge. Units are left out for a fund the bank
+ * shows only in kroner.
+ */
+export const holdingsInput = z.object({
+  valuedOn: z.iso.date("Enter a date."),
+  holdings: z
+    .array(
+      z.object({
+        name: z
+          .string()
+          .trim()
+          .min(1, "Give it a name.")
+          .max(255, "Keep the name under 255 characters."),
+        units: z.number().positive("Units must be more than 0.").nullable(),
+        costBasisOre: ore,
+        valueOre: ore,
+      }),
+    )
+    .max(100),
+});
+
 export const vehicleInput = z.object({
   registration: z.string().trim().min(2, "Enter the registration number.").max(10),
 });
@@ -71,5 +94,6 @@ export type CashFlowInput = z.infer<typeof cashFlowInput>;
 export type AssetInput = z.input<typeof assetInput>;
 export type MonthValuesInput = z.infer<typeof monthValuesInput>;
 export type EstimatorInput = z.infer<typeof estimatorInput>;
+export type HoldingsInput = z.infer<typeof holdingsInput>;
 
 export type MonthlyFinance = MonthCashFlow;

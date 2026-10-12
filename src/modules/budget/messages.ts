@@ -6,6 +6,7 @@ import {
   shareBp,
   sharePercent,
 } from "@/modules/budget/domain/portfolio";
+import { UNITS_MESSAGE } from "@/modules/budget/forms/holdings";
 import { MESSAGES } from "@/modules/budget/forms/month";
 
 /** Copy that several budget pages and components share. */
@@ -80,6 +81,8 @@ const ERROR_TRANSLATIONS: Record<string, string> = {
   "Use whole hundredths of a percent.": "Bruk høyst to desimaler.",
   "The share must be more than 0 %.": "Andelen må være mer enn 0 %.",
   "The share can be at most 100 %.": "Andelen kan være høyst 100 %.",
+  "Enter a date.": "Skriv inn en dato.",
+  "Units must be more than 0.": "Antallet må være mer enn 0.",
   // queries.ts
   "No vehicle has that registration number.": "Ingen kjøretøy har det registreringsnummeret.",
   "That is not a Norwegian registration number.": "Det er ikke et norsk registreringsnummer.",
@@ -87,6 +90,8 @@ const ERROR_TRANSLATIONS: Record<string, string> = {
   [MESSAGES.notANumber]: "Skriv inn et beløp, for eksempel 45 000.",
   [MESSAGES.blankOrNumber]: "Skriv inn et beløp, eller la feltet stå tomt.",
   [MESSAGES.negative]: "Et beløp kan ikke være negativt.",
+  // forms/holdings.ts
+  [UNITS_MESSAGE]: "Skriv inn et antall, eller la feltet stå tomt.",
 };
 
 /** A validation message in the given language, or as it came if there is no translation. */
