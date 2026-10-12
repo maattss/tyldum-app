@@ -19,8 +19,8 @@ Mats alone: programs, profile and content are his, not a product for others.
   styrke 2 from 28 December, Overgang og fart from 1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills, four practice
   sessions, the bag with carry and gaps (clubs renamed, added, removed and their carry
-  changed on the profile page; saved in `golf_profiles.bag`), profile (handicap 15, main
-  fault slice).
+  changed on the profile page; saved in `golf_profiles.bag`; wedges with ½, ¾ and full
+  swing and a ladder of short distances), profile (handicap 15, main fault slice).
 - **Motion:** pages ease in, presses give a little, sections fold open, the logged set
   and the rest timer arrive softly; none with reduced motion (`src/index.css`).
 - **Account:** language, theme, passkeys, password, other devices, AI credits left.
@@ -211,10 +211,14 @@ From using the app on the phone, 2026-10-12:
 
 ### 5. Golf: wedge carries (S)
 
-- [ ] **Wedges get three carries: ½, ¾ and full swing.** A bag entry for a wedge holds
-      all three (e.g. 56°: 40, 60, 80 m; 50°: 50, 75, 100 m), editable on the profile
-      page; other clubs keep one carry. The bag view shows the three, and the gap check
-      uses them, so the wedges cover the short distances.
+- [x] **Wedges get three carries: ½, ¾ and full swing.** A club may have `half` and
+      `threeQuarter` beside `carry` (in `golf_profiles.bag`, no migration), set in the
+      club's dialog and checked to rise ½ < ¾ < full. The bag shows "½ 40 · ¾ 60" under
+      the full carry, and **Short distances** lists every wedge swing in one ladder,
+      longest first, marking a gap of 15 m or more. The default bag has the 50° (50, 75, 100) and 56° (40, 60, 80).
+- [ ] **Mats:** the real ½ and ¾ carries for the 50° and 56° (and the PW, if wanted) in
+      the bag on the profile page; a bag saved before this has none, and the defaults are
+      only examples.
 
 ### 6. Golf: swing video tools
 

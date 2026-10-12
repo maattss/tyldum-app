@@ -50,4 +50,34 @@ test.describe("golf", () => {
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("button", { name: "Edit 7-iron" })).toContainText("145 m");
   });
+
+  test("a wedge's half and three-quarter carry join the short distances", async ({ page }) => {
+    await signInAt(page, "/golf/profile");
+    const dialog = page.getByRole("dialog");
+    const wedge = page.getByRole("button", { name: "Edit 56° wedge" });
+    const half = dialog.getByLabel("Carry with a half swing (m)");
+    const threeQuarter = dialog.getByLabel("Carry with a three-quarter swing (m)");
+
+    await wedge.click();
+    const before = [await half.inputValue(), await threeQuarter.inputValue()] as const;
+
+    await half.fill("90");
+    await threeQuarter.fill("60");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toContainText("½ shorter than ¾");
+
+    await half.fill("41");
+    await threeQuarter.fill("61");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(wedge).toContainText("½ 41 · ¾ 61");
+    await expect(page.getByRole("listitem").filter({ hasText: "¾ swing" }).first()).toBeVisible();
+
+    // Back as it was before the run.
+    await wedge.click();
+    await half.fill(before[0]);
+    await threeQuarter.fill(before[1]);
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+  });
 });

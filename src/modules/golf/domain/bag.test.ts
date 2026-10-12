@@ -1,6 +1,15 @@
 import { describe, expect, test } from "vite-plus/test";
 import { defaultClubs } from "../content/bag.js";
-import { type Club, NARROW_GAP, WIDE_GAP, carryGaps, parseCarry, sortBag } from "./bag.js";
+import {
+  type Club,
+  NARROW_GAP,
+  WIDE_GAP,
+  carryGaps,
+  parseCarry,
+  partialsInOrder,
+  sortBag,
+  wedgeShots,
+} from "./bag.js";
 
 const club = (id: string, carry: number | null): Club => ({
   id,
@@ -59,5 +68,43 @@ describe("parseCarry", () => {
     for (const text of ["0", "-5", "12.5", "401", "abc"]) {
       expect(parseCarry(text)).toBeUndefined();
     }
+  });
+});
+
+describe("wedgeShots", () => {
+  test("every wedge's swings in one ladder, longest first; other clubs left out", () => {
+    const shots = wedgeShots(defaultClubs("en"));
+
+    expect(shots.map((shot) => [shot.club.id, shot.swing, shot.metres])).toEqual([
+      ["50", "full", 100],
+      ["56", "full", 80],
+      ["50", "threeQuarter", 75],
+      ["56", "threeQuarter", 60],
+      ["50", "half", 50],
+      ["56", "half", 40],
+    ]);
+  });
+
+  test("a wedge with only one partial carry, and none at all", () => {
+    expect(wedgeShots([{ ...club("56", 80), half: 40 }]).map((shot) => shot.swing)).toEqual([
+      "full",
+      "half",
+    ]);
+    expect(wedgeShots([club("pw", 115), club("putter", null)])).toEqual([]);
+  });
+});
+
+describe("partialsInOrder", () => {
+  test("half below three-quarter below full, either may be missing", () => {
+    expect(partialsInOrder({ carry: 80, half: 40, threeQuarter: 60 })).toBe(true);
+    expect(partialsInOrder({ carry: 80, half: null, threeQuarter: 60 })).toBe(true);
+    expect(partialsInOrder({ carry: 145 })).toBe(true);
+    expect(partialsInOrder({ carry: null })).toBe(true);
+  });
+
+  test("out of order, equal, or without a full carry", () => {
+    expect(partialsInOrder({ carry: 80, half: 60, threeQuarter: 40 })).toBe(false);
+    expect(partialsInOrder({ carry: 80, threeQuarter: 80 })).toBe(false);
+    expect(partialsInOrder({ carry: null, half: 40 })).toBe(false);
   });
 });

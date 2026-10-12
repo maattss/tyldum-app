@@ -4,7 +4,8 @@ import type { Club } from "../domain/bag.js";
 type DefaultClub = Omit<Club, "name"> & { name: Localized };
 
 /**
- * Mats's clubs as of 2026-10-11, longest first: regular flex throughout, carry in metres.
+ * Mats's clubs as of 2026-10-11, longest first: regular flex throughout, carry in metres;
+ * the wedges also with a half and a three-quarter swing.
  * The bag until the first change is saved; after that it lives in the golf profile.
  */
 const DEFAULT_CLUBS: DefaultClub[] = [
@@ -22,8 +23,22 @@ const DEFAULT_CLUBS: DefaultClub[] = [
     model: "Cobra Darkspeed",
     carry: 115,
   },
-  { id: "50", name: { en: "50° wedge", no: "50° wedge" }, model: "Cobra King X", carry: 100 },
-  { id: "56", name: { en: "56° wedge", no: "56° wedge" }, model: "Cobra King X", carry: 80 },
+  {
+    id: "50",
+    name: { en: "50° wedge", no: "50° wedge" },
+    model: "Cobra King X",
+    carry: 100,
+    half: 50,
+    threeQuarter: 75,
+  },
+  {
+    id: "56",
+    name: { en: "56° wedge", no: "56° wedge" },
+    model: "Cobra King X",
+    carry: 80,
+    half: 40,
+    threeQuarter: 60,
+  },
   { id: "putter", name: { en: "Putter", no: "Putter" }, model: "Spider Tour X", carry: null },
 ];
 

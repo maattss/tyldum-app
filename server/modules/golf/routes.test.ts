@@ -106,4 +106,22 @@ describe("golf bag", () => {
     expect((await bag(user, "PUT", { clubs: [club("a", 100, " ")] })).status).toBe(422);
     expect((await bag(user, "PUT", { clubs: [club("a", 100), club("a", 90)] })).status).toBe(422);
   });
+
+  test("a wedge keeps its half and three-quarter carry, in order", async () => {
+    const user = newUser();
+    const wedge = { ...club("56", 80), half: 40, threeQuarter: 60 };
+
+    const put = await bag(user, "PUT", { clubs: [wedge, club("pw", 115)] });
+
+    expect(put.status).toBe(200);
+    expect(await saved(user)).toEqual([club("pw", 115), wedge]);
+
+    for (const wrong of [
+      { ...wedge, half: 60, threeQuarter: 40 },
+      { ...wedge, threeQuarter: 80 },
+      { ...wedge, carry: null },
+    ]) {
+      expect((await bag(user, "PUT", { clubs: [wrong] })).status).toBe(422);
+    }
+  });
 });
