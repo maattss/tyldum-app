@@ -1,7 +1,8 @@
-import { type ComponentProps, useLayoutEffect, useRef } from "react";
+import { type ComponentProps, useLayoutEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { caretAfterFormat, formatWhileTyping } from "@/modules/budget/domain/money-input";
 import { cn } from "@/lib/utils";
+import { HIDDEN_NUMBER, useAmounts } from "../amounts";
 
 type MoneyInputProps = Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type"> & {
   value: string;
@@ -14,10 +15,24 @@ type MoneyInputProps = Omit<ComponentProps<typeof Input>, "value" | "onChange" |
  *
  * The value stays the displayed text; callers turn it into øre with parseKroner() when
  * saving. Reformatting is cosmetic and never decides what number is stored.
+ *
+ * While amounts are hidden, the field and its placeholder show dots until it is focused:
+ * tapping a field to type in it is a choice to see that one figure.
  */
-export function MoneyInput({ value, onValueChange, className, ...props }: MoneyInputProps) {
+export function MoneyInput({
+  value,
+  onValueChange,
+  placeholder,
+  className,
+  onFocus,
+  onBlur,
+  ...props
+}: MoneyInputProps) {
   const input = useRef<HTMLInputElement>(null);
   const pendingCaret = useRef<number | null>(null);
+  const [focused, setFocused] = useState(false);
+  const { visible } = useAmounts();
+  const masked = !visible && !focused;
 
   // Restore the caret after React has written the reformatted value to the DOM.
   useLayoutEffect(() => {
@@ -35,7 +50,16 @@ export function MoneyInput({ value, onValueChange, className, ...props }: MoneyI
         inputMode="decimal"
         autoComplete="off"
         className={cn("pr-9 text-right tabular-nums", className)}
-        value={value}
+        value={masked && value !== "" ? HIDDEN_NUMBER : value}
+        placeholder={masked ? placeholder?.replace(/\d[\d\s,]*/, HIDDEN_NUMBER) : placeholder}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
         onChange={(event) => {
           const raw = event.target.value;
           const formatted = formatWhileTyping(raw);

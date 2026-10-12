@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
+import { AmountsToggle } from "@/modules/budget/components/amounts-toggle";
 import { AssetIcon } from "@/modules/budget/components/asset-icon";
 import { MoneyInput } from "@/modules/budget/components/money-input";
 import { PageHeader } from "@/components/page-header";
@@ -16,7 +17,7 @@ import {
   useSaveMonthValues,
 } from "@/modules/budget/queries";
 import type { Valuation } from "@/modules/budget/domain/estimate";
-import { formatKr, formatNumber, MINUS_SIGN, type Ore } from "@/modules/budget/domain/money";
+import { formatNumber, MINUS_SIGN, type Ore } from "@/modules/budget/domain/money";
 import { toInputValue } from "@/modules/budget/domain/money-input";
 import {
   applyShare,
@@ -39,6 +40,7 @@ import {
   readCashFlow,
   readMonthValues,
 } from "@/modules/budget/forms/month";
+import { useAmounts } from "@/modules/budget/amounts";
 import { assetTypeLine, budgetMessages, localizeError } from "@/modules/budget/messages";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -106,7 +108,9 @@ export function MonthPage() {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title={t.title} />
+      <PageHeader title={t.title}>
+        <AmountsToggle />
+      </PageHeader>
 
       <nav className="mb-8 flex items-center gap-4" aria-label={t.title}>
         <Button asChild variant="outline" size="icon" aria-label={t.previousMonth}>
@@ -240,6 +244,7 @@ function AssetValuesForm({
   const { locale } = useLocale();
   const t = useMessages(messages);
   const common = useMessages(budgetMessages);
+  const { kr } = useAmounts();
 
   // Values are typed for the whole asset; totals and net worth count the user's share.
   const totalOf = (group: PortfolioAsset[]): Ore =>
@@ -322,7 +327,7 @@ function AssetValuesForm({
               <span>{common.total}</span>
               <span className="font-medium tabular-nums">
                 {sign}
-                {formatKr(totalOf(group))}
+                {kr(totalOf(group))}
               </span>
             </div>
           </div>
@@ -356,10 +361,10 @@ function assumedPlaceholder(valuation: Valuation): string | undefined {
 
 /** An amount, in the warning colour when negative. */
 function Amount({ ore }: { ore: Ore }) {
+  const { kr } = useAmounts();
+
   return (
-    <span className={cn("font-medium tabular-nums", ore < 0 && "text-destructive")}>
-      {formatKr(ore)}
-    </span>
+    <span className={cn("font-medium tabular-nums", ore < 0 && "text-destructive")}>{kr(ore)}</span>
   );
 }
 

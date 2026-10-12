@@ -996,14 +996,14 @@ function AddExercise({
           <DialogTitle>{t.addTitle}</DialogTitle>
         </DialogHeader>
         <div className="relative">
-          <Search className="text-muted-foreground absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+          <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t.search}
             aria-label={t.search}
-            className="h-10 pl-8"
+            className="pl-9"
           />
         </div>
         <ul className="-mx-2 max-h-80 overflow-y-auto">

@@ -258,7 +258,6 @@ function ClubForm({
           }}
           aria-invalid={errors.name !== undefined}
           maxLength={60}
-          className="h-10"
         />
         {errors.name && <p className="text-destructive text-sm">{errors.name}</p>}
       </div>
@@ -269,7 +268,6 @@ function ClubForm({
           value={model}
           onChange={(event) => setModel(event.target.value)}
           maxLength={80}
-          className="h-10"
         />
       </div>
       <div className="space-y-1.5">
@@ -284,7 +282,7 @@ function ClubForm({
           }}
           aria-invalid={errors.carry !== undefined}
           aria-describedby="club-carry-hint"
-          className="h-10 w-28 tabular-nums"
+          className="w-28 tabular-nums"
         />
         <p
           id="club-carry-hint"

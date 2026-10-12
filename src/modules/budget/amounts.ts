@@ -46,6 +46,9 @@ function subscribe(listener: () => void) {
 /** What stands in for an amount while amounts are hidden. */
 export const HIDDEN_AMOUNT = "•• ••• kr";
 
+/** The same without "kr", for a field that draws its own suffix. */
+export const HIDDEN_NUMBER = "•• •••";
+
 /** Formatters that respect the eye: whole kroner, and the compact form for chart axes. */
 export function useAmounts() {
   const visible = useSyncExternalStore(subscribe, () => shown);
