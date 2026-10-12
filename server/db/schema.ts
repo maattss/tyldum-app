@@ -7,3 +7,4 @@
 export * from "../modules/budget/schema.js";
 export * from "../modules/training/schema.js";
 export * from "../modules/golf/schema.js";
+export * from "../modules/todo/schema.js";

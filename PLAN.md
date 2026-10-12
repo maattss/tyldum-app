@@ -21,6 +21,7 @@ Mats alone: programs, profile and content are his, not a product for others.
   sessions, the bag with carry and gaps (clubs renamed, added, removed and their carry
   changed on the profile page; saved in `golf_profiles.bag`; wedges with ½, ¾ and full
   swing and a ladder of short distances), profile (handicap 15, main fault slice).
+- **Huskeliste:** a to-do list without due dates (`/todo`).
 - **Motion:** pages ease in, presses give a little, sections fold open, the logged set
   and the rest timer arrive softly; none with reduced motion (`src/index.css`).
 - **Account:** language, theme, passkeys, password, other devices, AI credits left.
@@ -220,7 +221,21 @@ From using the app on the phone, 2026-10-12:
       the bag on the profile page; a bag saved before this has none, and the defaults are
       only examples.
 
-### 6. Golf: swing video tools
+### 6. A to-do list (S-M)
+
+- [x] **Huskeliste** (`/todo`, its own module, 2026-10-12): things to remember to do, no
+      due dates. Write one and press Enter; tap the circle to tick it off (with Undo), tap
+      the text to change it or delete it; done ones under a fold, where they can be opened
+      again or deleted. Optimistic, so a tick is instant. `todos` table (migration 0016);
+      the home page shows how many are open.
+
+### 7. Golf: drills by fault (S-M)
+
+- [ ] **Which drills for which fault:** from a fault (slice, shank, …) straight to the
+      drills that help, and on each drill the faults it is for; the drill library
+      filterable by fault. Check that every fault has drills and every drill a fault.
+
+### 8. Golf: swing video tools
 
 - [ ] Record with the phone camera (`<input type="file" accept="video/*" capture>`) or
       upload. Videos stay on the device (IndexedDB); nothing large goes to the server.
@@ -228,7 +243,7 @@ From using the app on the phone, 2026-10-12:
 - [ ] Drawing on the video: lines, angles, a circle, a head-position box, a plane line.
 - [ ] Side by side: two swings synced by a chosen frame (e.g. address or impact).
 
-### 7. Golf: pose analysis
+### 9. Golf: pose analysis
 
 - [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
 - [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
@@ -239,26 +254,20 @@ From using the app on the phone, 2026-10-12:
 - [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
       keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
 
-### 8. Golf: AI swing coach
+### 10. Golf: AI swing coach
 
 - [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
       and recommended drills from the library, saved with the analysis.
 - [ ] The training coach can see golf data (e.g. rotation and mobility work).
 
-### 9. Golf: practice and rounds
+### 11. Golf: practice and rounds
 
 - [ ] Log a practice session from the Practice page's templates, with a timer.
 - [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
       penalties. Mulligan (`~/Developer/mulligan`) stays the scoring app for now.
 - [ ] Stats: trends over time, especially "drives missed right" for the slice.
 
-### 10. A to-do list (S-M)
-
-- [ ] A simple list of things Mats is going to do: add, tick off, delete, an optional due
-      date; open ones first, done ones hidden behind a toggle. Its own small module (or a
-      section on home), in the redesign's list style.
-
-### 11. Performance and smoothness review (M)
+### 12. Performance and smoothness review (M)
 
 After the golf steps and before React Native: how fast and smooth the app is on the phone,
 and what to fix in the web app first. The findings also say what a native app has to do
@@ -280,7 +289,7 @@ better.
       offline, a retry, a clear message).
 - [ ] Fix what is cheap; list the rest, with what React Native would change.
 
-### 12. Last: a React Native app
+### 13. Last: a React Native app
 
 The end goal: the app as a React Native app (Expo), easier to use in the gym and on the
 golf course (offline logging, the rest timer and swing video on the phone). The Hono API
