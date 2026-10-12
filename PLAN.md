@@ -155,8 +155,9 @@ in the repo.
       close's date; a trade dialog (search by name, ticker or ISIN; buy or sell; date,
       units, kroner); the trades listed under a fold, deletable unless a later sale needs
       the purchase.
-- [ ] **Mats: opening positions** in the three accounts, as a purchase on 9 October at what
-      each cost (the bank's cost price), then only trades.
+- [x] **Opening positions** (2026-10-12): all ten as a purchase on 9 October at the bank's
+      cost price; the funds' units are value ÷ NAV on 8 October. Market value on 9 October
+      matches the bank within 4 kr per account. From now on, only trades.
 - [ ] Check after a few days that the cron answers from Vercel (Yahoo can refuse
       datacentre addresses); Vercel → Logs, `/api/cron/market-prices`.
 - [ ] Later, maybe: chart market values on the asset page (the value history and trend
