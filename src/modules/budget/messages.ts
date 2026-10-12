@@ -1,4 +1,11 @@
 import type { Locale } from "@/lib/i18n/context";
+import { assetType } from "@/modules/budget/domain/asset-type";
+import {
+  isPartlyOwned,
+  type PortfolioAsset,
+  shareBp,
+  sharePercent,
+} from "@/modules/budget/domain/portfolio";
 import { MESSAGES } from "@/modules/budget/forms/month";
 
 /** Copy that several budget pages and components share. */
@@ -34,6 +41,13 @@ const no: typeof en = {
 
 export const budgetMessages = { en, no };
 
+/** An asset's type under its name, with the user's share when it is not the whole: "Bolig · 55 %". */
+export function assetTypeLine(asset: PortfolioAsset, locale: Locale): string {
+  const label = assetType(asset.type).label[locale];
+
+  return isPartlyOwned(asset) ? `${label} · ${sharePercent(shareBp(asset))} %` : label;
+}
+
 /** "Oct", for axis ticks. en-US because en-GB abbreviates September to "Sept". */
 export function tickMonthFormat(locale: Locale, withYear = false): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(locale === "no" ? "nb-NO" : "en-US", {
@@ -62,6 +76,10 @@ const ERROR_TRANSLATIONS: Record<string, string> = {
   "Use 0 % or more.": "Bruk 0 % eller mer.",
   "Use at most 50 %.": "Bruk høyst 50 %.",
   "Enter the registration number.": "Skriv inn registreringsnummeret.",
+  "Enter a share.": "Skriv inn en andel.",
+  "Use whole hundredths of a percent.": "Bruk høyst to desimaler.",
+  "The share must be more than 0 %.": "Andelen må være mer enn 0 %.",
+  "The share can be at most 100 %.": "Andelen kan være høyst 100 %.",
   // queries.ts
   "No vehicle has that registration number.": "Ingen kjøretøy har det registreringsnummeret.",
   "That is not a Norwegian registration number.": "Det er ikke et norsk registreringsnummer.",

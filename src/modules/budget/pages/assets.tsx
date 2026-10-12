@@ -39,8 +39,15 @@ import {
   useUpdateAsset,
 } from "@/modules/budget/queries";
 import { assetType } from "@/modules/budget/domain/asset-type";
+import { assetTypeLine } from "@/modules/budget/messages";
 import { recordedSince } from "@/modules/budget/domain/history";
-import type { Portfolio, PortfolioAsset } from "@/modules/budget/domain/portfolio";
+import {
+  isPartlyOwned,
+  type Portfolio,
+  type PortfolioAsset,
+  shareBp,
+  sharePercent,
+} from "@/modules/budget/domain/portfolio";
 import { addMonths, currentYearMonth } from "@/modules/budget/domain/year-month";
 import { type AssetDraft, type AssetErrors, readAsset } from "@/modules/budget/forms/asset";
 import { budgetMessages, localizeError } from "@/modules/budget/messages";
@@ -66,13 +73,16 @@ const en = {
   estimatedSuffix: " · estimated",
   name: "Name",
   type: "Type",
+  share: "Your share",
+  shareOf: (share: string, whole: string) => `${share} % of ${whole}`,
   added: (name: string) => `Added ${name}`,
   addFailed: "Could not add it. Try again.",
   addSomething: "Add something",
   add: "Add",
   editNamed: (name: string) => `Edit ${name}`,
   edit: "Edit",
-  editHint: "Renaming or re-typing keeps every value already recorded against it.",
+  editHint:
+    "Values are recorded for the whole asset; net worth counts your share. Changing any of this keeps every value already recorded.",
   deleteNamed: (name: string) => `Delete ${name}`,
   deleteTitle: (name: string) => `Delete ${name}?`,
   deleteBody: (count: number) =>
@@ -97,13 +107,16 @@ const no: typeof en = {
   estimatedSuffix: " · estimert",
   name: "Navn",
   type: "Type",
+  share: "Din andel",
+  shareOf: (share: string, whole: string) => `${share} % av ${whole}`,
   added: (name: string) => `La til ${name}`,
   addFailed: "Kunne ikke legge den til. Prøv igjen.",
   addSomething: "Legg til noe",
   add: "Legg til",
   editNamed: (name: string) => `Rediger ${name}`,
   edit: "Rediger",
-  editHint: "Nytt navn eller ny type beholder alle verdiene som allerede er registrert.",
+  editHint:
+    "Verdier registreres for hele eiendelen; formuen teller din andel. Endringer her beholder alle verdiene som allerede er registrert.",
   deleteNamed: (name: string) => `Slett ${name}`,
   deleteTitle: (name: string) => `Slette ${name}?`,
   deleteBody: (count: number) =>
@@ -193,7 +206,7 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
                         {asset.name}
                       </Link>
                       <div className="text-muted-foreground text-sm">
-                        {assetType(asset.type).label[locale]}
+                        {assetTypeLine(asset, locale)}
                       </div>
                       {/* The estimate settings live on the asset's page; point the way there. */}
                       {(asset.type === "car" || asset.type === "property") && !asset.estimator && (
@@ -217,10 +230,17 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
                         of the name truncating. */}
                     <div className="shrink-0 text-right">
                       <div className="font-medium tabular-nums">
-                        {kr(portfolio.valuationOf(asset, now).ore)}
+                        {kr(portfolio.shareOf(asset, now).ore)}
                       </div>
                       <div className="text-muted-foreground text-sm">
-                        {asset.values.length === 0 ? t.noValues : t.months(asset.values.length)}
+                        {isPartlyOwned(asset)
+                          ? t.shareOf(
+                              sharePercent(shareBp(asset)),
+                              kr(portfolio.valuationOf(asset, now).ore),
+                            )
+                          : asset.values.length === 0
+                            ? t.noValues
+                            : t.months(asset.values.length)}
                         {portfolio.valuationOf(asset, now).source === "estimated" &&
                           t.estimatedSuffix}
                       </div>
@@ -281,12 +301,33 @@ function AssetFields({
           <p className="text-destructive text-sm">{localizeError(errors.type, locale)}</p>
         )}
       </div>
+      <div className="w-28 space-y-2">
+        <Label htmlFor={`${idPrefix}-share`}>{t.share}</Label>
+        <div className="relative">
+          <Input
+            id={`${idPrefix}-share`}
+            inputMode="decimal"
+            className="pr-8 text-right tabular-nums"
+            placeholder="100"
+            value={draft.share ?? ""}
+            onChange={(event) => onChange({ ...draft, share: event.target.value })}
+            aria-invalid={errors.share !== undefined}
+            autoComplete="off"
+          />
+          <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm">
+            %
+          </span>
+        </div>
+        {errors.share && (
+          <p className="text-destructive text-sm">{localizeError(errors.share, locale)}</p>
+        )}
+      </div>
     </>
   );
 }
 
 function AddAssetForm() {
-  const empty: AssetDraft = { name: "", type: "" };
+  const empty: AssetDraft = { name: "", type: "", share: "" };
   const [draft, setDraft] = useState<AssetDraft>(empty);
   const [errors, setErrors] = useState<AssetErrors>({});
   const create = useCreateAsset();
@@ -324,9 +365,13 @@ function AddAssetForm() {
   );
 }
 
+function draftOf(asset: PortfolioAsset): AssetDraft {
+  return { name: asset.name, type: asset.type, share: sharePercent(shareBp(asset)) };
+}
+
 function EditAssetDialog({ asset }: { asset: PortfolioAsset }) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<AssetDraft>({ name: asset.name, type: asset.type });
+  const [draft, setDraft] = useState<AssetDraft>(() => draftOf(asset));
   const [errors, setErrors] = useState<AssetErrors>({});
   const update = useUpdateAsset();
   const t = useMessages(messages);
@@ -359,7 +404,7 @@ function EditAssetDialog({ asset }: { asset: PortfolioAsset }) {
       onOpenChange={(next) => {
         // Start from the current values each time, not from an abandoned edit.
         if (next) {
-          setDraft({ name: asset.name, type: asset.type });
+          setDraft(draftOf(asset));
           setErrors({});
         }
         setOpen(next);

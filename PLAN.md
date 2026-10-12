@@ -123,11 +123,13 @@ in the repo.
 
 **Ownership share (S-M), first:**
 
-- [ ] Mats owns 55 % of Fabrikkgaten and 50 % of its mortgage. For now the stored values
-      are his share and the names say so ("Fabrikkgaten (55 %)"). Better: an
-      `ownership_share` on each asset (basis points, default 100 %), the full value stored
-      and shown, and net worth counting only the share. The house index then estimates
-      from the full bank value, and the share can change without rewriting history.
+- [x] **`ownership_share_bp` on each asset** (migration 0014, default 100 %), set in the
+      asset's edit dialog. Values are recorded for the whole asset; net worth, totals,
+      allocation and the month page's sums count the share; lists show the share ("Bolig ·
+      55 %", "55 % of …") and the asset page says what the share is worth.
+- [ ] **Production data, once merged:** Fabrikkgaten's and its mortgage's recorded values
+      are Mats's share today. Set 55 % and 50 %, scale their history to the whole (÷ 0.55,
+      ÷ 0.5), and drop "(55 %)" from the names. Net worth must be unchanged afterwards.
 
 **Prices for stocks and funds (M-L):**
 

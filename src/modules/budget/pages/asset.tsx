@@ -18,9 +18,14 @@ import {
 import { type AssetWithDetails, useAssets } from "@/modules/budget/queries";
 import { assetType } from "@/modules/budget/domain/asset-type";
 import { chronological, historyRows, isGoodChange } from "@/modules/budget/domain/history";
-import type { Portfolio } from "@/modules/budget/domain/portfolio";
+import {
+  isPartlyOwned,
+  type Portfolio,
+  shareBp,
+  sharePercent,
+} from "@/modules/budget/domain/portfolio";
 import { currentYearMonth, monthLabel } from "@/modules/budget/domain/year-month";
-import { budgetMessages, tickMonthFormat } from "@/modules/budget/messages";
+import { assetTypeLine, budgetMessages, tickMonthFormat } from "@/modules/budget/messages";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { NotFoundPage } from "@/pages/not-found";
@@ -46,6 +51,8 @@ const en = {
   month: "Month",
   value: "Value",
   change: "Change",
+  yourShare: (share: string, amount: string) =>
+    `Your share, ${share} %, is ${amount}. That is what counts in net worth; the figures below are for the whole.`,
 };
 
 const no: typeof en = {
@@ -67,6 +74,8 @@ const no: typeof en = {
   month: "Måned",
   value: "Verdi",
   change: "Endring",
+  yourShare: (share: string, amount: string) =>
+    `Din andel, ${share} %, er ${amount}. Det er den som teller i formuen; tallene under gjelder hele.`,
 };
 
 const messages = { en, no };
@@ -101,7 +110,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
   const t = useMessages(messages);
   const common = useMessages(budgetMessages);
   const shortMonth = tickMonthFormat(locale, true);
-  const { label, isLiability, seriesSlot } = assetType(asset.type);
+  const { isLiability, seriesSlot } = assetType(asset.type);
   const color = `var(--viz-${seriesSlot})`;
   const values = chronological(asset.values);
   const rows = historyRows(asset.values);
@@ -125,7 +134,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
         <div className="min-w-0 flex-1">
           <h1 className="truncate page-title">{asset.name}</h1>
           <p className="text-muted-foreground text-sm">
-            {label[locale]}
+            {assetTypeLine(asset, locale)}
             {isLiability && (
               <>
                 {" · "}
@@ -136,6 +145,15 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
         </div>
         <AmountsToggle className="shrink-0" />
       </div>
+
+      {isPartlyOwned(asset) && (
+        <p className="text-muted-foreground mt-4 text-sm">
+          {t.yourShare(
+            sharePercent(shareBp(asset)),
+            kr(portfolio.shareOf(asset, currentYearMonth()).ore),
+          )}
+        </p>
+      )}
 
       <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4">
         {now.source === "estimated" && latest ? (

@@ -5,7 +5,12 @@ import type { YearMonth } from "../../../../src/modules/budget/domain/year-month
 import type { Database } from "../../../db/database.js";
 import { assets, assetValues } from "../schema.js";
 
-const assetColumns = { id: assets.id, name: assets.name, type: assets.type };
+const assetColumns = {
+  id: assets.id,
+  name: assets.name,
+  type: assets.type,
+  ownershipShareBp: assets.ownershipShareBp,
+};
 
 /**
  * Every asset the user has, with its full value history, ordered by name.
@@ -68,7 +73,7 @@ export async function createAsset(
 }
 
 /**
- * Rename or re-type an asset. Returns false if the user has no asset with that id.
+ * Rename, re-type or re-share an asset. Returns false if the user has no asset with that id.
  *
  * "Not yours" and "does not exist" deliberately look the same, so ids belonging to
  * someone else cannot be probed for.

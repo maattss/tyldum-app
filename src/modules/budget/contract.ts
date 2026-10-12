@@ -24,6 +24,13 @@ export const cashFlowInput = z.object({
 export const assetInput = z.object({
   name: z.string().trim().min(1, "Give it a name.").max(255, "Keep the name under 255 characters."),
   type: z.enum(ASSET_TYPES, { error: "Choose a type." }),
+  /** The user's share in basis points (5500 is 55 %); the whole asset when left out. */
+  ownershipShareBp: z
+    .number({ error: "Enter a share." })
+    .int("Use whole hundredths of a percent.")
+    .min(1, "The share must be more than 0 %.")
+    .max(10_000, "The share can be at most 100 %.")
+    .default(10_000),
 });
 
 /**
@@ -60,7 +67,8 @@ export const vehicleInput = z.object({
 });
 
 export type CashFlowInput = z.infer<typeof cashFlowInput>;
-export type AssetInput = z.infer<typeof assetInput>;
+/** What a client sends; the share may be left out (the whole asset). */
+export type AssetInput = z.input<typeof assetInput>;
 export type MonthValuesInput = z.infer<typeof monthValuesInput>;
 export type EstimatorInput = z.infer<typeof estimatorInput>;
 

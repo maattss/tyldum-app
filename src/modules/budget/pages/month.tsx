@@ -15,14 +15,15 @@ import {
   useSaveCashFlow,
   useSaveMonthValues,
 } from "@/modules/budget/queries";
-import { assetType } from "@/modules/budget/domain/asset-type";
 import type { Valuation } from "@/modules/budget/domain/estimate";
 import { formatKr, formatNumber, MINUS_SIGN, type Ore } from "@/modules/budget/domain/money";
 import { toInputValue } from "@/modules/budget/domain/money-input";
 import {
+  applyShare,
   type Portfolio,
   type PortfolioAsset,
   recordedValueIn,
+  shareBp,
 } from "@/modules/budget/domain/portfolio";
 import {
   addMonths,
@@ -38,7 +39,7 @@ import {
   readCashFlow,
   readMonthValues,
 } from "@/modules/budget/forms/month";
-import { budgetMessages, localizeError } from "@/modules/budget/messages";
+import { assetTypeLine, budgetMessages, localizeError } from "@/modules/budget/messages";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +50,7 @@ const en = {
   cashFlow: "Cash flow",
   assetValues: "Asset values",
   assetValuesHint:
-    "What each asset was worth this month. A faded ≈ figure is what the budget assumes if you leave a field empty: your last value, or its automatic estimate. It is not saved.",
+    "What each asset was worth this month. A faded ≈ figure is what the budget assumes if you leave a field empty: your last value, or its automatic estimate. It is not saved. Enter the whole asset's value even where you own a share; totals count your share.",
   noAssets: "No assets yet.",
   addOneFirst: "Add one first.",
   savedLabel: "Saved:",
@@ -67,7 +68,7 @@ const no: typeof en = {
   cashFlow: "Kontantstrøm",
   assetValues: "Verdier",
   assetValuesHint:
-    "Hva hver eiendel var verdt denne måneden. Et svakt ≈-tall er det budsjettet regner med hvis du lar feltet stå tomt: siste verdi, eller det automatiske estimatet. Det blir ikke lagret.",
+    "Hva hver eiendel var verdt denne måneden. Et svakt ≈-tall er det budsjettet regner med hvis du lar feltet stå tomt: siste verdi, eller det automatiske estimatet. Det blir ikke lagret. Skriv verdien av hele eiendelen også der du eier en andel; summene teller din andel.",
   noAssets: "Ingen eiendeler ennå.",
   addOneFirst: "Legg til en først.",
   savedLabel: "Spart:",
@@ -240,8 +241,12 @@ function AssetValuesForm({
   const t = useMessages(messages);
   const common = useMessages(budgetMessages);
 
+  // Values are typed for the whole asset; totals and net worth count the user's share.
   const totalOf = (group: PortfolioAsset[]): Ore =>
-    group.reduce((total, asset) => total + draftOre(drafts[asset.id]), 0);
+    group.reduce(
+      (total, asset) => total + applyShare(draftOre(drafts[asset.id]), shareBp(asset)),
+      0,
+    );
 
   // Grouped because what you own and what you owe pull net worth in opposite directions;
   // one alphabetical list would put a mortgage next to the flat it cancels out.
@@ -294,7 +299,7 @@ function AssetValuesForm({
                       {asset.name}
                     </Link>
                     <div className="text-muted-foreground text-sm">
-                      {assetType(asset.type).label[locale]}
+                      {assetTypeLine(asset, locale)}
                     </div>
                   </div>
                 </div>

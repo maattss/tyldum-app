@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/table";
 import type { MonthlyFinance } from "@/modules/budget/contract";
 import { useAssets, useFinances } from "@/modules/budget/queries";
-import { assetType } from "@/modules/budget/domain/asset-type";
 import {
   cashFlowSeries,
   compareWithPreviousMonth,
@@ -38,7 +37,7 @@ import {
   monthWindow,
   type YearMonth,
 } from "@/modules/budget/domain/year-month";
-import { budgetMessages, tickMonthFormat } from "@/modules/budget/messages";
+import { assetTypeLine, budgetMessages, tickMonthFormat } from "@/modules/budget/messages";
 import { type Locale, useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { useAmounts } from "../amounts";
@@ -347,12 +346,10 @@ function HoldingsPanel({
                 >
                   {asset.name}
                 </Link>
-                <div className="text-muted-foreground text-sm">
-                  {assetType(asset.type).label[locale]}
-                </div>
+                <div className="text-muted-foreground text-sm">{assetTypeLine(asset, locale)}</div>
               </div>
               <div className="text-sm">
-                <ValuationAmount valuation={portfolio.valuationOf(asset, now)} />
+                <ValuationAmount valuation={portfolio.shareOf(asset, now)} />
               </div>
             </div>
           ))}
