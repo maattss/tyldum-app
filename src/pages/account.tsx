@@ -3,6 +3,7 @@ import { KeyRound, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
+import { Avatar } from "@/components/avatar";
 import { PageHeader } from "@/components/page-header";
 import {
   AlertDialog,
@@ -137,9 +138,12 @@ export function AccountPage() {
     <div className="max-w-2xl space-y-6">
       <PageHeader title={shell.account} />
 
-      <section className="-mt-4">
-        <h2 className="font-medium">{session?.user.name}</h2>
-        <p className="text-muted-foreground text-sm">{session?.user.email}</p>
+      <section className="-mt-4 flex items-center gap-4">
+        <Avatar className="size-16" />
+        <div className="min-w-0">
+          <h2 className="truncate font-medium">{session?.user.name}</h2>
+          <p className="text-muted-foreground truncate text-sm">{session?.user.email}</p>
+        </div>
       </section>
 
       <Preferences />

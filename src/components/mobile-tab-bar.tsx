@@ -8,7 +8,7 @@ import { isCurrent, modules } from "@/modules";
 
 /**
  * The phone's navigation, in place of the sidebar: a floating pill of icons, home and one
- * per module. The account is reached from the initials on the home page. It steps aside
+ * per module. The account is reached from the avatar on the home page. It steps aside
  * on a focused page (a workout), which has its own way back.
  */
 export function MobileTabBar() {

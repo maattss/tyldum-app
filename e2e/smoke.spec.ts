@@ -58,3 +58,21 @@ test.describe("signed in", () => {
     await expect(page.getByRole("link", { name })).toHaveCount(0);
   });
 });
+
+test.describe("avatar", () => {
+  test.skip(!hasAccount, "set E2E_USER_EMAIL and E2E_USER_PASSWORD in .env.e2e");
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the home page shows the avatar and leads to the account", async ({ page }, testInfo) => {
+    await signInAt(page, "/");
+
+    const link = page.getByRole("link", { name: "Account" });
+    const picture = link.locator("svg");
+    await expect(picture).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("home.png") });
+
+    await link.click();
+    await expect(page).toHaveURL(/\/account$/);
+    await page.screenshot({ path: testInfo.outputPath("account.png") });
+  });
+});

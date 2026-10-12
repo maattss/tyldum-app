@@ -1,5 +1,6 @@
 import { ChevronsUpDown, Home, LogOut, UserRound } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router";
+import { Avatar } from "@/components/avatar";
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -88,9 +89,7 @@ export function AppSidebar({ user }: { user: { name: string; email: string } }) 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton className="h-auto min-w-0 flex-1 py-1.5">
-                <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium">
-                  {user.name.charAt(0).toUpperCase()}
-                </span>
+                <Avatar className="size-8" />
                 <span className="min-w-0 flex-1 text-left leading-tight">
                   <span className="block truncate text-sm font-medium">{user.name}</span>
                   <span className="text-muted-foreground block truncate text-xs">{user.email}</span>
