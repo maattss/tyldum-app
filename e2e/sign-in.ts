@@ -14,6 +14,8 @@ export const hasAccount = Boolean(account.email && account.password);
 /** Go to a page and sign in through the real form, landing back on that page. */
 export async function signInAt(page: Page, path: string) {
   await page.goto(path);
+  // Passkey first; the form is one tap away.
+  await page.getByRole("button", { name: "Use email and password" }).click();
   await page.getByLabel("Email").fill(account.email!);
   await page.getByLabel("Password").fill(account.password!);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

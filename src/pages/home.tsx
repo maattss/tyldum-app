@@ -1,5 +1,6 @@
 import { Suspense, useState } from "react";
 import { Link } from "react-router";
+import { Avatar } from "@/components/avatar";
 import { HomeRow } from "@/components/home-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/lib/auth-client";
@@ -19,12 +20,6 @@ export function HomePage() {
   const [today] = useState(() => new Date());
   const name = session?.user.name ?? "";
   const firstName = name.split(" ")[0] ?? "";
-  const initials = name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
   const day = new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: "long",
     day: "numeric",
@@ -45,9 +40,9 @@ export function HomePage() {
         <Link
           to="/account"
           aria-label={t.account}
-          className="hover:border-highlight flex size-11 shrink-0 items-center justify-center rounded-full border text-[13px] font-semibold md:hidden"
+          className="hover:ring-highlight ring-offset-background shrink-0 rounded-full ring-offset-2 hover:ring-2 md:hidden"
         >
-          {initials}
+          <Avatar className="size-11" />
         </Link>
       </div>
 
