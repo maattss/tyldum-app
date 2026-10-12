@@ -15,7 +15,19 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { GEAR, defaultClubs } from "../content/bag";
-import { type Club, MAX_CARRY, NARROW_GAP, WIDE_GAP, carryGaps, parseCarry } from "../domain/bag";
+import {
+  type Club,
+  MAX_CARRY,
+  NARROW_GAP,
+  type Swing,
+  WIDE_GAP,
+  WIDE_SHORT_GAP,
+  carryGaps,
+  hasPartials,
+  parseCarry,
+  partialsInOrder,
+  wedgeShots,
+} from "../domain/bag";
 import { useGolfBag, useSaveGolfBag } from "../queries";
 
 const en = {
@@ -32,8 +44,16 @@ const en = {
   model: "Model",
   carryLabel: "Carry (m)",
   carryHint: "Leave empty for the putter.",
+  partialsLabel: "Wedge: ½ and ¾ swing (m)",
+  halfLabel: "Carry with a half swing (m)",
+  threeQuarterLabel: "Carry with a three-quarter swing (m)",
+  partialsHint: "Only for wedges; leave empty for other clubs.",
+  partialsOrder: "½ shorter than ¾, and both shorter than the full carry.",
   nameRequired: "Give the club a name.",
   carryInvalid: `A whole number of metres, up to ${MAX_CARRY}.`,
+  shortTitle: "Short distances",
+  shortBody: "Every wedge with a half, three-quarter and full swing.",
+  swing: { half: "½ swing", threeQuarter: "¾ swing", full: "full" } as Record<Swing, string>,
   remove: "Remove",
   removed: (name: string) => `${name} removed.`,
   undo: "Undo",
@@ -57,8 +77,16 @@ const no: typeof en = {
   model: "Modell",
   carryLabel: "Carry (m)",
   carryHint: "La stå tom for putteren.",
+  partialsLabel: "Wedge: ½ og ¾ sving (m)",
+  halfLabel: "Carry med halv sving (m)",
+  threeQuarterLabel: "Carry med trekvart sving (m)",
+  partialsHint: "Bare for wedger; la stå tomt for andre køller.",
+  partialsOrder: "½ kortere enn ¾, og begge kortere enn full carry.",
   nameRequired: "Gi køllen et navn.",
   carryInvalid: `Et helt antall meter, opptil ${MAX_CARRY}.`,
+  shortTitle: "Korte avstander",
+  shortBody: "Hver wedge med halv, trekvart og full sving.",
+  swing: { half: "½ sving", threeQuarter: "¾ sving", full: "full" },
   remove: "Fjern",
   removed: (name: string) => `${name} er fjernet.`,
   undo: "Angre",
@@ -149,8 +177,15 @@ export function Bag() {
                   <span className="text-muted-foreground block text-[13px]">{club.model}</span>
                 </span>
                 <Pencil className="text-muted-foreground size-3.5 self-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
-                <span className="font-heading text-lg tabular-nums">
-                  {club.carry === null ? "–" : `${club.carry} m`}
+                <span className="text-right">
+                  <span className="font-heading block text-lg tabular-nums">
+                    {club.carry === null ? "–" : `${club.carry} m`}
+                  </span>
+                  {hasPartials(club) && (
+                    <span className="text-muted-foreground block text-[13px] tabular-nums">
+                      {partialsLine(club)}
+                    </span>
+                  )}
                 </span>
               </button>
             </li>
@@ -166,6 +201,7 @@ export function Bag() {
         <Plus />
         {t.add}
       </Button>
+      <ShortDistances clubs={clubs} />
       <dl className="mt-6 space-y-2 text-sm">
         {GEAR.map((item) => (
           <div key={item.label.en} className="flex gap-3">
@@ -218,17 +254,29 @@ function ClubForm({
   const [name, setName] = useState(club?.name ?? "");
   const [model, setModel] = useState(club?.model ?? "");
   const [carry, setCarry] = useState(club?.carry?.toString() ?? "");
-  const [errors, setErrors] = useState<{ name?: string; carry?: string }>({});
+  const [half, setHalf] = useState(club?.half?.toString() ?? "");
+  const [threeQuarter, setThreeQuarter] = useState(club?.threeQuarter?.toString() ?? "");
+  const [errors, setErrors] = useState<{ name?: string; carry?: string; partials?: string }>({});
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const metres = parseCarry(carry);
+    const carries = {
+      carry: parseCarry(carry),
+      half: parseCarry(half),
+      threeQuarter: parseCarry(threeQuarter),
+    };
     const found = {
       name: name.trim() === "" ? t.nameRequired : undefined,
-      carry: metres === undefined ? t.carryInvalid : undefined,
+      carry: carries.carry === undefined ? t.carryInvalid : undefined,
+      partials:
+        carries.half === undefined || carries.threeQuarter === undefined
+          ? t.carryInvalid
+          : carries.carry !== undefined && !partialsInOrder({ ...carries, carry: carries.carry })
+            ? t.partialsOrder
+            : undefined,
     };
 
-    if (found.name || found.carry) {
+    if (found.name || found.carry || found.partials) {
       setErrors(found);
       return;
     }
@@ -237,7 +285,9 @@ function ClubForm({
       id: club?.id ?? crypto.randomUUID(),
       name: name.trim(),
       model: model.trim(),
-      carry: metres!,
+      carry: carries.carry!,
+      half: carries.half!,
+      threeQuarter: carries.threeQuarter!,
     });
   }
 
@@ -291,6 +341,45 @@ function ClubForm({
           {errors.carry ?? t.carryHint}
         </p>
       </div>
+      <fieldset className="space-y-1.5">
+        <legend className="mb-1.5 text-sm font-medium">{t.partialsLabel}</legend>
+        <div className="flex gap-3">
+          {(
+            [
+              ["half", "½", t.halfLabel, half, setHalf],
+              ["three-quarter", "¾", t.threeQuarterLabel, threeQuarter, setThreeQuarter],
+            ] as const
+          ).map(([id, mark, label, value, setValue]) => (
+            <div key={id} className="relative w-28">
+              <span
+                aria-hidden
+                className="text-muted-foreground pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm"
+              >
+                {mark}
+              </span>
+              <Input
+                id={`club-${id}`}
+                inputMode="numeric"
+                value={value}
+                onChange={(event) => {
+                  setValue(event.target.value);
+                  setErrors((current) => ({ ...current, partials: undefined }));
+                }}
+                aria-label={label}
+                aria-invalid={errors.partials !== undefined}
+                aria-describedby="club-partials-hint"
+                className="pl-8 tabular-nums"
+              />
+            </div>
+          ))}
+        </div>
+        <p
+          id="club-partials-hint"
+          className={errors.partials ? "text-destructive text-xs" : "text-muted-foreground text-xs"}
+        >
+          {errors.partials ?? t.partialsHint}
+        </p>
+      </fieldset>
       <DialogFooter>
         {onRemove && (
           <Button
@@ -312,5 +401,53 @@ function ClubForm({
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/** A wedge's partial carries beside its full one: "½ 40 · ¾ 60". */
+function partialsLine(club: Club): string {
+  return [
+    club.half != null && `½ ${club.half}`,
+    club.threeQuarter != null && `¾ ${club.threeQuarter}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/**
+ * The wedges' distances in one ladder, longest first, so a gap the full swings hide (say
+ * between the 50°'s half swing and the 56°'s three-quarter) shows.
+ */
+function ShortDistances({ clubs }: { clubs: Club[] }) {
+  const t = useMessages(messages);
+  const shots = wedgeShots(clubs);
+
+  if (shots.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="mt-8">
+      <h3 className="font-heading text-xl font-bold">{t.shortTitle}</h3>
+      <p className="text-muted-foreground mb-1 text-[13px]">{t.shortBody}</p>
+      <ul className="divide-y">
+        {shots.map((shot, index) => {
+          const gap = index === 0 ? 0 : shots[index - 1]!.metres - shot.metres;
+
+          return (
+            <li key={`${shot.club.id}-${shot.swing}`} className="flex items-baseline gap-3 py-2">
+              <span className="min-w-0 flex-1">
+                {gap >= WIDE_SHORT_GAP && (
+                  <span className="text-highlight block text-[11px]">↑ {t.wide(gap)}</span>
+                )}
+                <span className="text-base">{shot.club.name}</span>{" "}
+                <span className="text-muted-foreground text-[13px]">{t.swing[shot.swing]}</span>
+              </span>
+              <span className="font-heading text-lg tabular-nums">{shot.metres} m</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
