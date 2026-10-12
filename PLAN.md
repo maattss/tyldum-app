@@ -127,9 +127,9 @@ in the repo.
       asset's edit dialog. Values are recorded for the whole asset; net worth, totals,
       allocation and the month page's sums count the share; lists show the share ("Bolig ·
       55 %", "55 % of …") and the asset page says what the share is worth.
-- [ ] **Production data, once merged:** Fabrikkgaten's and its mortgage's recorded values
-      are Mats's share today. Set 55 % and 50 %, scale their history to the whole (÷ 0.55,
-      ÷ 0.5), and drop "(55 %)" from the names. Net worth must be unchanged afterwards.
+- [x] **Production data** (2026-10-12): Fabrikkgaten at 55 % and its mortgage at 50 %,
+      their history scaled to the whole and "(55 %)" dropped from the names; net worth
+      unchanged (checked before and after).
 
 **Prices for stocks and funds (M-L):**
 
