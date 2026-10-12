@@ -1,9 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { seriesKey } from "@/modules/budget/domain/estimate";
+import type { Instrument, MarketData } from "@/modules/budget/domain/market";
 import { Portfolio } from "@/modules/budget/domain/portfolio";
 import type { YearMonth } from "@/modules/budget/domain/year-month";
 import { api, ok, okJson } from "../../lib/api/client";
-import type { AssetInput, CashFlowInput, EstimatorInput, MonthValuesInput } from "./contract";
+import type {
+  AssetInput,
+  CashFlowInput,
+  EstimatorInput,
+  MonthValuesInput,
+  TradeInput,
+} from "./contract";
 
 /**
  * Query keys in one place, so a mutation can invalidate exactly what it changed.
@@ -11,6 +18,7 @@ import type { AssetInput, CashFlowInput, EstimatorInput, MonthValuesInput } from
 export const queryKeys = {
   assets: ["assets"],
   finances: ["finances"],
+  instruments: (query: string) => ["instruments", query],
 } as const;
 
 /**
@@ -31,7 +39,15 @@ const fetchAssets = async () => okJson(api.api.budget.assets.$get());
  * Outside the hook, so TanStack Query runs it once per fetch and every page shares one
  * Portfolio, rather than building it again on every render of every page that uses it.
  */
-function withPortfolio({ assets, indexes }: Awaited<ReturnType<typeof fetchAssets>>) {
+function withPortfolio({ assets, indexes, market }: Awaited<ReturnType<typeof fetchAssets>>) {
+  const marketData: MarketData = {
+    instruments: new Map(
+      market.instruments.map((instrument) => [instrument.id, instrument as Instrument]),
+    ),
+    prices: new Map(market.prices.map((series) => [series.instrumentId, series.points])),
+    rates: new Map(market.rates.map((series) => [series.currency, series.points])),
+  };
+
   return {
     assets,
     portfolio: new Portfolio(
@@ -39,6 +55,7 @@ function withPortfolio({ assets, indexes }: Awaited<ReturnType<typeof fetchAsset
       new Map(
         indexes.map((series) => [seriesKey(series.region, series.housingType), series.points]),
       ),
+      marketData,
     ),
   };
 }
@@ -162,3 +179,68 @@ export function useLookupVehicle(assetId: number) {
 
 /** A lookup failure with a message meant for the user. */
 export class LookupError extends Error {}
+
+/** Shares, funds and ETFs matching what was typed, from the price provider. */
+export function useInstrumentSearch(query: string) {
+  const trimmed = query.trim();
+
+  return useQuery({
+    queryKey: queryKeys.instruments(trimmed),
+    queryFn: async () =>
+      (await okJson(api.api.budget.instruments.$get({ query: { q: trimmed } }))).instruments,
+    enabled: trimmed.length >= 2,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Why the API refused a trade, for the form to say. */
+export class TradeError extends Error {
+  readonly code: "oversold" | "unknown_symbol" | "lookup_failed";
+
+  constructor(code: TradeError["code"]) {
+    super(code);
+    this.code = code;
+  }
+}
+
+async function tradeOk<T extends Response>(response: Promise<T>): Promise<T> {
+  const resolved = await response;
+
+  if (resolved.status === 422 || resolved.status === 502) {
+    const { error } = (await resolved.clone().json()) as { error?: string };
+
+    if (error === "oversold" || error === "unknown_symbol" || error === "lookup_failed") {
+      throw new TradeError(error);
+    }
+  }
+
+  return ok(Promise.resolve(resolved));
+}
+
+/** Record a purchase or sale; the account's value and holdings follow. */
+export function useAddTrade(assetId: number) {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: TradeInput) =>
+      tradeOk(
+        api.api.budget.assets[":id"].trades.$post({ param: { id: String(assetId) }, json: input }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}
+
+/** Delete a trade entered by mistake. */
+export function useDeleteTrade(assetId: number) {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (tradeId: number) =>
+      tradeOk(
+        api.api.budget.assets[":id"].trades[":tradeId"].$delete({
+          param: { id: String(assetId), tradeId: String(tradeId) },
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}

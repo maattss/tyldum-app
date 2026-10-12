@@ -2,9 +2,11 @@ import type { LanguageModel } from "ai";
 import { Hono } from "hono";
 import type { Database } from "./db/database.js";
 import type { AppEnv } from "./http.js";
+import type { PriceProvider, RateProvider } from "./modules/budget/integrations/market.js";
 import type { IndexRow } from "./modules/budget/integrations/ssb.js";
 import type { VehicleLookup } from "./modules/budget/integrations/vegvesen.js";
 import { saveHousePriceIndex } from "./modules/budget/repositories/estimators.js";
+import { refreshMarket } from "./modules/budget/repositories/market.js";
 import { budgetRoutes } from "./modules/budget/routes.js";
 import { golfRoutes } from "./modules/golf/routes.js";
 import { trainingRoutes } from "./modules/training/routes.js";
@@ -26,6 +28,10 @@ type Dependencies = {
   lookupVehicle: VehicleLookup | null;
   /** SSB's house price index, fetched whole. */
   fetchHousePriceIndex: () => Promise<IndexRow[]>;
+  /** Share and fund closes (Yahoo in production). */
+  prices: PriceProvider;
+  /** Currency rates (Norges Bank in production). */
+  rates: RateProvider;
   /** Vercel sends this as a Bearer token to cron routes; null disables them. */
   cronSecret: string | null;
   /** The model behind the training module's AI: AI Gateway in production, a fake in tests. */
@@ -51,6 +57,8 @@ export function createApp({
   authHandler,
   lookupVehicle,
   fetchHousePriceIndex,
+  prices,
+  rates,
   cronSecret,
   trainingModel,
   aiCredits,
@@ -84,6 +92,16 @@ export function createApp({
         return c.json({ quarters: rows.length });
       })
 
+      // Weekday evenings, after New York closes: the day's closes and rates for every
+      // instrument somebody holds.
+      .get("/cron/market-prices", async (c) => {
+        if (cronSecret === null || c.req.header("authorization") !== `Bearer ${cronSecret}`) {
+          return c.json({ error: "unauthenticated" }, 401);
+        }
+
+        return c.json(await refreshMarket(database(), prices, rates));
+      })
+
       // Every other route needs a signed-in user.
       .use(async (c, next) => {
         const userId = await authenticate(c.req.raw);
@@ -96,7 +114,7 @@ export function createApp({
         await next();
       })
 
-      .route("/budget", budgetRoutes({ database, lookupVehicle }))
+      .route("/budget", budgetRoutes({ database, lookupVehicle, prices, rates }))
       .route("/training", trainingRoutes({ database, model: trainingModel }))
       .route("/golf", golfRoutes({ database }))
 

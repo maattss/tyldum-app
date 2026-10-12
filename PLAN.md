@@ -133,24 +133,33 @@ in the repo.
 
 **Prices for stocks and funds (M-L):**
 
-- [ ] **Holdings under an asset:** `asset_holdings` (asset, instrument, units, cost
-      basis); an instrument has a name, ISIN or ticker, exchange and currency. One asset
-      per account (the fund ASK, the stock ASK, the stock account), as today.
-- [ ] **A `market` estimator:** the account's value for a month is units × closing price
-      on the month's last trading day × the currency rate that day, the same way the house
-      index fills months between recorded values. A value typed by hand still wins.
-- [ ] **Prices by cron:** a daily job after Oslo Børs closes stores closing prices in an
-      `instrument_prices` table, so pages never wait on a provider. Currency from Norges
-      Bank's open API (official, free, no key).
-- [ ] **Provider behind an interface**, one adapter per source, so a dead one can be
-      swapped: Oslo Børs and US shares from one quote API (Yahoo's unofficial chart
-      endpoint, or a keyed free tier such as Twelve Data or Finnhub); Norwegian funds' NAV
-      by ISIN (Yahoo carries many under Morningstar ids; otherwise the fund manager's own
-      data). Check each of Mats's eight instruments has a source before choosing.
-- [ ] **Editing holdings:** buy, sell or change units on the asset page; a trade is the
-      only thing typed. Show return per holding (value − cost basis) like the bank does.
-- [ ] Gotcha to plan for: a price can be missing (holiday, provider down), so a month
-      falls back to the last known price and says how old it is.
+- [x] **Sources checked** (2026-10-12): all ten instruments are on Yahoo's chart endpoint:
+      `SBNOR.OL`, `OUTLT.OL`, `TSLA`, `SPCX` (SpaceX, listed on Nasdaq), `AAPL`, `MSTR`,
+      and the funds by Morningstar id: DNB Teknologi A `0P00000MVB.IR`, KLP AksjeGlobal
+      Indeks N `0P0001OPBL.IR`, Storebrand Global Indeks N `0P0001KO90.IR`, DNB Global
+      Index A `0P0000PS3V.IR`. USD/NOK from Norges Bank.
+- [x] **Trades rather than holdings:** `asset_trades` (date, buy or sell, units, kroner
+      paid or received) on an asset of type stock, naming a shared `instruments` row
+      (provider symbol, name, currency, kind). Holdings are the sum of the trades, so the
+      units held in any month are known; average cost for the return.
+- [x] **Market value:** a month without a typed value is units × the last close on or
+      before the month's last day × Norges Bank's rate that day (`domain/market.ts`); the
+      month in progress uses the latest close. A typed value still wins. A held instrument
+      with no price leaves the month to the recorded values; the tile says the close's date.
+- [x] **Prices by cron:** `/api/cron/market-prices` on weekdays at 22:30 UTC stores closes
+      in `instrument_prices` and rates in `currency_rates`, and a new trade fetches its
+      instrument's at once. Providers behind `PriceProvider` and `RateProvider`
+      (`integrations/market.ts`), Yahoo and Norges Bank today.
+- [x] **On the asset page:** holdings with value, return (kroner and per cent) and the
+      close's date; a trade dialog (search by name, ticker or ISIN; buy or sell; date,
+      units, kroner); the trades listed under a fold, deletable unless a later sale needs
+      the purchase.
+- [ ] **Mats: opening positions** in the three accounts, as a purchase on 9 October at what
+      each cost (the bank's cost price), then only trades.
+- [ ] Check after a few days that the cron answers from Vercel (Yahoo can refuse
+      datacentre addresses); Vercel → Logs, `/api/cron/market-prices`.
+- [ ] Later, maybe: chart market values on the asset page (the value history and trend
+      show only typed values).
 
 **Budget from recurring items (M-L):**
 

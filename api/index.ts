@@ -6,6 +6,7 @@ import { handle } from "hono/vercel";
 import { createApp } from "../server/app.js";
 import { authenticateWith, authOrigins, createAuth } from "../server/auth.js";
 import { getDatabase } from "../server/db/client.js";
+import { norgesBankRates, yahooPrices } from "../server/modules/budget/integrations/market.js";
 import { fetchHousePriceIndex } from "../server/modules/budget/integrations/ssb.js";
 import { vegvesenLookup } from "../server/modules/budget/integrations/vegvesen.js";
 import { TRAINING_MODEL } from "../server/modules/training/ai/prompts.js";
@@ -20,6 +21,8 @@ const vegvesenKey = process.env.VEGVESEN_API_KEY;
 const integrations = {
   lookupVehicle: vegvesenKey ? vegvesenLookup(vegvesenKey) : null,
   fetchHousePriceIndex: () => fetchHousePriceIndex(),
+  prices: yahooPrices(),
+  rates: norgesBankRates(),
   cronSecret: process.env.CRON_SECRET ?? null,
   // A plain "provider/model" string goes through Vercel AI Gateway, which the function
   // authenticates to with its OIDC token, so there is no provider key to keep.

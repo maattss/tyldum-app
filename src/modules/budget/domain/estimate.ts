@@ -63,9 +63,12 @@ export type Valuation = {
   ore: Ore;
   /**
    * recorded: typed for this month. carried: an earlier recorded value, unchanged.
-   * estimated: an earlier recorded value moved forward by an estimator. none: nothing yet.
+   * estimated: an earlier recorded value moved forward by an estimator. market: the
+   * account's holdings at market prices (see market.ts). none: nothing yet.
    */
-  source: "recorded" | "carried" | "estimated" | "none";
+  source: "recorded" | "carried" | "estimated" | "market" | "none";
+  /** For a market value, the day of the oldest close it rests on. */
+  asOf?: string;
 };
 
 type Recorded = YearMonth & { ore: Ore };

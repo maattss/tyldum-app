@@ -5,8 +5,8 @@ type Dependencies = Parameters<typeof createApp>[0];
 
 /**
  * The real app over a test database, with every outside dependency faked: the signed-in
- * user is whatever the x-test-user header says, and nothing reaches Vegvesen, SSB, a model
- * or AI Gateway. A test overrides only what it is about.
+ * user is whatever the x-test-user header says, and nothing reaches Vegvesen, SSB, Yahoo,
+ * Norges Bank, a model or AI Gateway. A test overrides only what it is about.
  */
 export function testApp(db: Database, overrides: Partial<Dependencies> = {}) {
   return createApp({
@@ -16,6 +16,12 @@ export function testApp(db: Database, overrides: Partial<Dependencies> = {}) {
     authHandler: async () => new Response(null, { status: 404 }),
     lookupVehicle: null,
     fetchHousePriceIndex: async () => [],
+    prices: {
+      search: async () => [],
+      quote: async () => null,
+      closes: async () => [],
+    },
+    rates: async () => [],
     cronSecret: null,
     trainingModel: "unused/in-these-tests",
     aiCredits: async () => ({ balance: 14.5, used: 0.5 }),

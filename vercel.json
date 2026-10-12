@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/house-price-index",
       "schedule": "0 5 * * 1"
+    },
+    {
+      "path": "/api/cron/market-prices",
+      "schedule": "30 22 * * 1-5"
     }
   ],
   "redirects": [

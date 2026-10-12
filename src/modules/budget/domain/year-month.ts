@@ -68,6 +68,12 @@ export function currentYearMonth(now: Date = new Date()): YearMonth {
   return { year: part("year"), month: part("month") };
 }
 
+/** Today's date in the app's time zone, as YYYY-MM-DD. */
+export function todayIso(now: Date = new Date()): string {
+  // en-CA writes dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: APP_TIME_ZONE }).format(now);
+}
+
 /**
  * The `count` months ending at `end`, oldest first, for charting.
  */
