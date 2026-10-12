@@ -56,8 +56,8 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* The calm redesign (PLAN.md, UI redesign): a near-black green with brass used sparingly in
-   the dark theme; warm off-white with a dark-green main button in the light one. Brass,
+/* The calm redesign (PLAN.md, UI redesign): near-black with only a hint of green, and brass
+   used sparingly, in the dark theme; warm off-white with a dark-green main button in the light one. Brass,
    as --highlight, marks the current item and small highlights; in light it is darker so
    it reads as text on the pale background. */
 :root {
@@ -99,38 +99,38 @@
 }
 
 .dark {
-  --background: #0a0e0c;
+  --background: #080a09;
   --foreground: #e6e4dd;
-  --card: #121815;
+  --card: #101311;
   --card-foreground: #e6e4dd;
-  --popover: #121815;
+  --popover: #101311;
   --popover-foreground: #e6e4dd;
   --primary: #c9a758;
-  --primary-foreground: #0a0e0c;
-  --secondary: #1a221e;
+  --primary-foreground: #080a09;
+  --secondary: #171b19;
   --secondary-foreground: #e6e4dd;
-  --muted: #161d19;
+  --muted: #131715;
   --muted-foreground: #8b958f;
-  --accent: #1a221e;
+  --accent: #171b19;
   --accent-foreground: #e6e4dd;
   --highlight: #c9a758;
   --warning: #f59e0b;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: #1d2521;
-  --input: #2a332e;
+  --border: #1b1f1d;
+  --input: #282d2a;
   --ring: #c9a758;
   --chart-1: #c9a758;
   --chart-2: #8b958f;
   --chart-3: #5c6660;
   --chart-4: #3a443f;
   --chart-5: #e6e4dd;
-  --sidebar: #0d1210;
+  --sidebar: #0b0d0c;
   --sidebar-foreground: #e6e4dd;
   --sidebar-primary: #c9a758;
-  --sidebar-primary-foreground: #0a0e0c;
-  --sidebar-accent: #161d19;
+  --sidebar-primary-foreground: #080a09;
+  --sidebar-accent: #131715;
   --sidebar-accent-foreground: #e6e4dd;
-  --sidebar-border: #1d2521;
+  --sidebar-border: #1b1f1d;
   --sidebar-ring: #c9a758;
 }
 
@@ -154,7 +154,7 @@
 }
 
 .dark {
-  --viz-grid: #1d2521;
+  --viz-grid: #1b1f1d;
   --viz-1: #3987e5;
   --viz-2: #d95926;
   --viz-3: #199e70;
