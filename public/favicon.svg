@@ -1,18 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
     <!--
-        The tyldum.app mark: a T on a rounded tile. Inverts with the browser's theme, so the
-        tile never becomes a dark square on a dark tab strip.
+        The tyldum.app mark: a T in brass on a rounded forest tile, the calm redesign's two
+        colours and the sibling of work.tyldum.app's W. Inverts with the browser's theme, so
+        the tile never becomes a dark square on a dark tab strip.
     -->
     <style>
-        .tile { fill: #262626; }
-        .mark { fill: #ffffff; }
+        .tile { fill: #18211d; }
+        .mark { fill: #c9a758; }
 
         @media (prefers-color-scheme: dark) {
-            .tile { fill: #ffffff; }
-            .mark { fill: #262626; }
+            .tile { fill: #c9a758; }
+            .mark { fill: #0a0e0c; }
         }
     </style>
 
     <rect class="tile" width="24" height="24" rx="5.25" />
-    <path class="mark" d="M6 6.5h12v2.75h-4.5V18h-3V9.25H6z" />
+    <path
+        class="mark"
+        transform="translate(12 12) scale(0.85) translate(-12 -12)"
+        d="M5.5 5.5h13v3h-5V18.5h-3V8.5h-5z"
+    />
 </svg>

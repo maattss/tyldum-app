@@ -17,7 +17,7 @@ export function AppLayout() {
   const { pathname, search } = useLocation();
 
   if (isPending) {
-    return null;
+    return <StartingUp />;
   }
 
   // Anything without a user (null, or an error body from a misbehaving auth endpoint) is
@@ -44,5 +44,21 @@ export function AppLayout() {
       </SidebarInset>
       <MobileTabBar />
     </SidebarProvider>
+  );
+}
+
+/**
+ * While the session is checked: the mark in the middle of the screen. It waits a moment
+ * before fading in, so a quick start goes straight to the page without a flash.
+ */
+function StartingUp() {
+  return (
+    <div className="flex min-h-svh items-center justify-center">
+      <img
+        src="/favicon.svg"
+        alt=""
+        className="animate-in fade-in-0 zoom-in-95 fill-mode-backwards size-10 delay-300 duration-500"
+      />
+    </div>
   );
 }
