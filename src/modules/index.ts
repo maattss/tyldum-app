@@ -1,10 +1,11 @@
 import { budgetModule } from "./budget/module";
 import { golfModule } from "./golf/module";
+import { todoModule } from "./todo/module";
 import { trainingModule } from "./training/module";
 import type { AppModule } from "./types";
 
 /** Every module, in the order they appear in navigation. */
-export const modules: AppModule[] = [budgetModule, trainingModule, golfModule];
+export const modules: AppModule[] = [budgetModule, trainingModule, golfModule, todoModule];
 
 /** The module a pathname belongs to, if any. */
 export function moduleForPath(pathname: string): AppModule | undefined {
