@@ -41,6 +41,10 @@ Mats alone: programs, profile and content are his, not a product for others.
       `DEVELOPMENT_DATABASE_URL` pointed at a deleted endpoint. It now points at the new
       branch; migrated, with the e2e account (new password in `.env.e2e`) and both
       programs loaded.
+- [ ] **Neon, preview branches expire:** every PR's preview makes a branch, and the free
+      plan caps how many a project may have. Set an expiration on preview branches (and
+      turn on deleting a branch when its deployment or PR goes, in the Vercel integration's
+      settings), so old ones clear themselves; never on `production` or `development`.
 - [ ] **AI Gateway budget:** $15 of credits bought on 2026-10-11; set a spend limit. The
       balance shows on the account page.
 - [ ] **Norwegian copy review:** skim the budget screens, especially SSB's housing-type
