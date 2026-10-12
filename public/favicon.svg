@@ -11,8 +11,8 @@
 
         @media (prefers-color-scheme: dark) {
             .tile { fill: #c9a758; }
-            .mark { stroke: #0a0e0c; }
-            .ball { fill: #0a0e0c; }
+            .mark { stroke: #080a09; }
+            .ball { fill: #080a09; }
         }
     </style>
 
