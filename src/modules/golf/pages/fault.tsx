@@ -1,11 +1,11 @@
-import { ChevronDown, Eye, Lightbulb, Wrench } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, Lightbulb, Wrench } from "lucide-react";
 import { useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { Collapse } from "@/components/collapse";
 import { cn } from "@/lib/utils";
 import { drillById } from "../content/drills";
-import { faultById } from "../content/faults";
+import { drillsForFault, faultById } from "../content/faults";
 import { DrillRow } from "../components/drill-row";
 import type { Cause } from "../domain/types";
 import { BackLink } from "@/components/back-link";
@@ -19,6 +19,7 @@ const en = {
   why: "Why it happens",
   fix: "The fix",
   drills: "Drills",
+  allDrills: (count: number) => `All ${count} drills for this fault`,
 };
 
 const no: typeof en = {
@@ -30,6 +31,7 @@ const no: typeof en = {
   why: "Hvorfor det skjer",
   fix: "Rettelsen",
   drills: "Drills",
+  allDrills: (count: number) => `Alle ${count} drills for denne feilen`,
 };
 
 const messages = { en, no };
@@ -73,6 +75,15 @@ export function FaultPage() {
               </li>
             ))}
           </ol>
+
+          <Link
+            to={`/golf/drills?fault=${fault.id}`}
+            className="hover:text-highlight mt-4 flex min-h-11 items-center gap-1.5 text-sm font-medium"
+          >
+            <Wrench className="size-4" />
+            {t.allDrills(drillsForFault(fault.id).length)}
+            <ChevronRight className="text-muted-foreground size-4" />
+          </Link>
         </>
       )}
     </div>

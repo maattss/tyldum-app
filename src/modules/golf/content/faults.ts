@@ -639,3 +639,16 @@ export function faultsForDrill(drillId: string) {
       .map((cause) => ({ fault, cause })),
   );
 }
+
+/**
+ * Every drill for a fault, once each: the most common cause's drills first, each cause's
+ * in its own order.
+ */
+export function drillsForFault(faultId: FaultId): string[] {
+  return [...new Set(faultById(faultId)?.causes.flatMap((cause) => cause.drills) ?? [])];
+}
+
+/** The faults a drill helps with, once each, in the fault finder's order. */
+export function faultIdsForDrill(drillId: string): FaultId[] {
+  return [...new Set(faultsForDrill(drillId).map(({ fault }) => fault.id))];
+}

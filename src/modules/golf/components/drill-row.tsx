@@ -2,6 +2,7 @@ import { Clock } from "lucide-react";
 import { ListRow } from "@/components/list-row";
 import { useLocale } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { faultById, faultIdsForDrill } from "../content/faults";
 import { CATEGORY_LABELS, DIFFICULTY_LABELS, type Difficulty } from "../domain/kinds";
 import type { Drill } from "../domain/types";
 
@@ -39,17 +40,25 @@ export function DifficultyDots({
   );
 }
 
-/** A drill in a list: name, what it trains, and how hard and long it is. */
+/**
+ * A drill in a list: name, what it trains, and how hard and long it is; in the library,
+ * also the faults it helps with.
+ */
 export function DrillRow({
   drill,
   showCategory = false,
+  showFaults = false,
   className,
 }: {
   drill: Drill;
   showCategory?: boolean;
+  showFaults?: boolean;
   className?: string;
 }) {
   const { locale } = useLocale();
+  const faults = showFaults
+    ? faultIdsForDrill(drill.id).flatMap((id) => faultById(id)?.name[locale] ?? [])
+    : [];
 
   return (
     <ListRow
@@ -67,6 +76,9 @@ export function DrillRow({
             </span>
             {showCategory && <span>{CATEGORY_LABELS[drill.category][locale]}</span>}
           </span>
+          {faults.length > 0 && (
+            <span className="text-highlight mt-0.5 block text-xs">{faults.join(" · ")}</span>
+          )}
         </>
       }
     />
