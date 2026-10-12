@@ -80,6 +80,7 @@ const ERROR_TRANSLATIONS: Record<string, string> = {
   "Use whole hundredths of a percent.": "Bruk høyst to desimaler.",
   "The share must be more than 0 %.": "Andelen må være mer enn 0 %.",
   "The share can be at most 100 %.": "Andelen kan være høyst 100 %.",
+  "Enter a date.": "Skriv inn en dato.",
   // queries.ts
   "No vehicle has that registration number.": "Ingen kjøretøy har det registreringsnummeret.",
   "That is not a Norwegian registration number.": "Det er ikke et norsk registreringsnummer.",

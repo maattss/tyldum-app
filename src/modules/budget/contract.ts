@@ -66,10 +66,27 @@ export const vehicleInput = z.object({
   registration: z.string().trim().min(2, "Enter the registration number.").max(10),
 });
 
+/**
+ * A purchase or sale in a stock or fund account. `symbol` is the price provider's, as
+ * the instrument search returned it; `amountOre` is what was paid including fees, or
+ * received after them, in kroner.
+ */
+export const tradeInput = z.object({
+  symbol: z.string().trim().min(1, "Choose a share or fund.").max(32),
+  date: z.iso.date("Enter a date."),
+  side: z.enum(["buy", "sell"]),
+  units: z
+    .number({ error: "Enter the number of units." })
+    .positive("Enter more than 0 units.")
+    .max(1e12, "That is too many units."),
+  amountOre: ore,
+});
+
 export type CashFlowInput = z.infer<typeof cashFlowInput>;
 /** What a client sends; the share may be left out (the whole asset). */
 export type AssetInput = z.input<typeof assetInput>;
 export type MonthValuesInput = z.infer<typeof monthValuesInput>;
 export type EstimatorInput = z.infer<typeof estimatorInput>;
+export type TradeInput = z.infer<typeof tradeInput>;
 
 export type MonthlyFinance = MonthCashFlow;

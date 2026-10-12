@@ -347,7 +347,9 @@ function AssetValuesForm({
  * placeholder it is never submitted, so leaving the field empty still records nothing.
  */
 function assumedPlaceholder(valuation: Valuation): string | undefined {
-  return valuation.source === "carried" || valuation.source === "estimated"
+  return valuation.source === "carried" ||
+    valuation.source === "estimated" ||
+    valuation.source === "market"
     ? `≈ ${formatNumber(valuation.ore)}`
     : undefined;
 }

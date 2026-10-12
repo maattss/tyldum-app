@@ -16,6 +16,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { ASSET_TYPES } from "../../../src/modules/budget/domain/asset-type.js";
+import { INSTRUMENT_KINDS } from "../../../src/modules/budget/domain/market.js";
 
 /**
  * Money columns hold integer øre. `mode: "number"` reads them as JS numbers, exact up to
@@ -167,4 +168,69 @@ export const housePriceIndexes = pgTable(
   (table) => [
     primaryKey({ columns: [table.region, table.housingType, table.year, table.quarter] }),
   ],
+);
+
+/**
+ * A share, fund or ETF the price provider knows, shared by every account that holds it.
+ * `symbol` is the provider's own ("SBNOR.OL", "TSLA", "0P0000PS3V.IR").
+ */
+export const instruments = pgTable("instruments", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  symbol: varchar("symbol", { length: 32 }).notNull().unique(),
+  name: text("name").notNull(),
+  currency: varchar("currency", { length: 3 }).notNull(),
+  kind: text("kind", { enum: INSTRUMENT_KINDS }).notNull(),
+  ...timestamps,
+});
+
+/**
+ * A purchase or sale in a stock or fund account. Holdings are the sum of these, so the
+ * units held in any month are known (see src/modules/budget/domain/market.ts).
+ */
+export const assetTrades = pgTable(
+  "asset_trades",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    assetId: integer("asset_id")
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    instrumentId: integer("instrument_id")
+      .notNull()
+      .references(() => instruments.id),
+    date: date("date").notNull(),
+    side: text("side", { enum: ["buy", "sell"] }).notNull(),
+    units: doublePrecision("units").notNull(),
+    /** Paid including fees (buy) or received after fees (sell), in øre. */
+    amountOre: ore("amount_ore").notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index("asset_trades_asset_id").on(table.assetId),
+    check("asset_trades_side", sql`${table.side} in ('buy', 'sell')`),
+    check("asset_trades_positive", sql`${table.units} > 0 and ${table.amountOre} >= 0`),
+  ],
+);
+
+/** Daily closes (a fund's NAV), stored by the market cron so pages never wait on a provider. */
+export const instrumentPrices = pgTable(
+  "instrument_prices",
+  {
+    instrumentId: integer("instrument_id")
+      .notNull()
+      .references(() => instruments.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    close: doublePrecision("close").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.instrumentId, table.date] })],
+);
+
+/** Norges Bank's daily exchange rates: NOK per one unit of `currency`. */
+export const currencyRates = pgTable(
+  "currency_rates",
+  {
+    currency: varchar("currency", { length: 3 }).notNull(),
+    date: date("date").notNull(),
+    nok: doublePrecision("nok").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.currency, table.date] })],
 );

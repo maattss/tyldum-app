@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { AssetIcon } from "@/modules/budget/components/asset-icon";
 import { EstimateCard } from "@/modules/budget/components/estimate-card";
+import { Holdings } from "@/modules/budget/components/holdings";
 import { Sparkline } from "@/modules/budget/components/sparkline";
 import { StatTile } from "@/modules/budget/components/stat-tile";
 import { TrendChart } from "@/modules/budget/components/trend-chart";
@@ -37,6 +38,7 @@ const en = {
   countsAgainst: "Counts against net worth",
   valueNow: "Value now",
   estimatedSince: (month: string) => `estimated since ${month}`,
+  atMarket: (date: string) => `at closing prices, ${date}`,
   latestValue: "Latest value",
   vsPrevious: "vs previous recorded month",
   monthsRecorded: "Months recorded",
@@ -60,6 +62,7 @@ const no: typeof en = {
   countsAgainst: "Trekker fra formuen",
   valueNow: "Verdi nå",
   estimatedSince: (month: string) => `estimert siden ${month.toLowerCase()}`,
+  atMarket: (date: string) => `etter sluttkurs ${date}`,
   latestValue: "Siste verdi",
   vsPrevious: "mot forrige registrerte måned",
   monthsRecorded: "Måneder registrert",
@@ -156,7 +159,20 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       )}
 
       <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4">
-        {now.source === "estimated" && latest ? (
+        {now.source === "market" ? (
+          <StatTile
+            label={t.valueNow}
+            ore={now.ore}
+            caption={t.atMarket(
+              new Intl.DateTimeFormat(locale === "no" ? "nb-NO" : "en-GB", {
+                day: "numeric",
+                month: "short",
+                timeZone: "UTC",
+              }).format(Date.parse(`${now.asOf}T00:00:00Z`)),
+            )}
+            upIsGood={!isLiability}
+          />
+        ) : now.source === "estimated" && latest ? (
           <StatTile
             label={t.valueNow}
             ore={now.ore}
@@ -191,6 +207,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       </div>
 
       <EstimateCard asset={asset} portfolio={portfolio} />
+      {asset.type === "stock" && <Holdings asset={asset} portfolio={portfolio} />}
 
       <section className="mt-8 border-t pt-6">
         <h2 className="font-medium">{t.valueHistory}</h2>

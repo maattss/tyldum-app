@@ -1,8 +1,9 @@
 import type { Localized } from "../../../lib/i18n/locale.js";
 import { type AssetType, assetType } from "./asset-type.js";
 import { type Estimator, type IndexSeries, type Valuation, valuation } from "./estimate.js";
+import { EMPTY_MARKET, lastDayOf, type MarketData, marketValueAt, type Trade } from "./market.js";
 import type { Ore } from "./money.js";
-import { type YearMonth, monthKey } from "./year-month.js";
+import { type YearMonth, monthKey, todayIso } from "./year-month.js";
 
 export type RecordedValue = YearMonth & { ore: Ore };
 
@@ -16,6 +17,8 @@ export type PortfolioAsset = {
   values: readonly RecordedValue[];
   /** How to estimate between recorded values; null carries the last value forward. */
   estimator?: Estimator | null;
+  /** A stock or fund account's trades; with any, months it is not recorded are priced. */
+  trades?: readonly Trade[];
 };
 
 /** 100 % in basis points. */
@@ -98,10 +101,20 @@ export function recordedValueIn(asset: PortfolioAsset, at: YearMonth): Ore | nul
 export class Portfolio {
   readonly all: readonly PortfolioAsset[];
   readonly indexes: IndexSeries;
+  readonly market: MarketData;
+  /** Today, YYYY-MM-DD: the month in progress is priced at the latest close, not its end. */
+  readonly today: string;
 
-  constructor(all: readonly PortfolioAsset[], indexes: IndexSeries = new Map()) {
+  constructor(
+    all: readonly PortfolioAsset[],
+    indexes: IndexSeries = new Map(),
+    market: MarketData = EMPTY_MARKET,
+    today: string = todayIso(),
+  ) {
     this.all = all;
     this.indexes = indexes;
+    this.market = market;
+    this.today = today;
   }
 
   /**
@@ -109,7 +122,16 @@ export class Portfolio {
    * carried forward or estimated.
    */
   valuationOf(asset: PortfolioAsset, at: YearMonth): Valuation {
-    return valuation(asset.values, at, asset.estimator ?? null, this.indexes);
+    const base = valuation(asset.values, at, asset.estimator ?? null, this.indexes);
+
+    // A value typed for the month wins; otherwise an account with trades is priced.
+    if (base.source === "recorded" || !asset.trades?.length) {
+      return base;
+    }
+
+    const market = marketValueAt(asset.trades, at, this.market, this.today);
+
+    return market === null ? base : { ore: market.ore, source: "market", asOf: market.asOf };
   }
 
   /**
@@ -161,7 +183,13 @@ export class Portfolio {
   hasAnyValueBy(at: YearMonth): boolean {
     const target = monthKey(at);
 
-    return this.all.some((asset) => asset.values.some((value) => monthKey(value) <= target));
+    const end = lastDayOf(at);
+
+    return this.all.some(
+      (asset) =>
+        asset.values.some((value) => monthKey(value) <= target) ||
+        (asset.trades ?? []).some((trade) => trade.date <= end),
+    );
   }
 
   /**

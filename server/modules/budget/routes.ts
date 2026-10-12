@@ -4,11 +4,13 @@ import {
   cashFlowInput,
   estimatorInput,
   monthValuesInput,
+  tradeInput,
   vehicleInput,
 } from "../../../src/modules/budget/contract.js";
 import { isRealMonth, type YearMonth } from "../../../src/modules/budget/domain/year-month.js";
 import type { Database } from "../../db/database.js";
 import { type AppEnv, idFrom, json, type ValidationErrorBody } from "../../http.js";
+import type { PriceProvider, RateProvider } from "./integrations/market.js";
 import { normaliseRegistration, type VehicleLookup } from "./integrations/vegvesen.js";
 import {
   createAsset,
@@ -26,11 +28,21 @@ import {
   setEstimator,
 } from "./repositories/estimators.js";
 import { listFinances, saveFinance } from "./repositories/finances.js";
+import {
+  addTrade,
+  deleteTrade,
+  marketFor,
+  refreshMarket,
+  tradesFor,
+} from "./repositories/market.js";
 
 type Dependencies = {
   database: () => Database;
   /** Statens vegvesen's register; null when no API key is configured. */
   lookupVehicle: VehicleLookup | null;
+  /** Share and fund prices, and the currency rates to convert them. */
+  prices: PriceProvider;
+  rates: RateProvider;
 };
 
 /** A year and month from the path, or null if they do not name a real month. */
@@ -45,7 +57,7 @@ function monthFrom(params: { year: string; month: string }): YearMonth | null {
  *
  * Chained, like the app itself, so the typed client sees every route.
  */
-export function budgetRoutes({ database, lookupVehicle }: Dependencies) {
+export function budgetRoutes({ database, lookupVehicle, prices, rates }: Dependencies) {
   return (
     new Hono<AppEnv>()
       .get("/finances", async (c) => {
@@ -64,24 +76,97 @@ export function budgetRoutes({ database, lookupVehicle }: Dependencies) {
         return c.json({ finance });
       })
 
-      // Assets with their history, estimate settings and vehicle details, plus the index
-      // series those estimates need: everything the pages compute values from.
+      // Assets with their history, estimate settings, vehicle details and trades, plus
+      // the index series and market prices those need: everything the pages compute
+      // values from.
       .get("/assets", async (c) => {
         const db = database();
         const portfolio = await listPortfolio(db, c.get("userId"));
-        const { estimators, vehicles } = await detailsFor(
-          db,
-          portfolio.map((asset) => asset.id),
-        );
+        const ids = portfolio.map((asset) => asset.id);
+        const [{ estimators, vehicles }, trades] = await Promise.all([
+          detailsFor(db, ids),
+          tradesFor(db, ids),
+        ]);
+        const [indexes, market] = await Promise.all([
+          indexSeriesFor(db, estimators.values()),
+          marketFor(db, [...trades.values()].flat()),
+        ]);
 
         return c.json({
           assets: portfolio.map((asset) => ({
             ...asset,
             estimator: estimators.get(asset.id) ?? null,
             vehicle: vehicles.get(asset.id) ?? null,
+            trades: trades.get(asset.id) ?? [],
           })),
-          indexes: await indexSeriesFor(db, estimators.values()),
+          indexes,
+          market,
         });
+      })
+
+      // Shares, funds and ETFs by name, ticker or ISIN, for the trade form.
+      .get("/instruments", async (c) => {
+        const query = (c.req.query("q") ?? "").trim();
+
+        if (query.length < 2) {
+          return c.json({ instruments: [] });
+        }
+
+        try {
+          return c.json({ instruments: await prices.search(query.slice(0, 64)) });
+        } catch (error) {
+          console.error("Instrument search failed:", error);
+
+          return c.json({ error: "search_failed" }, 502);
+        }
+      })
+
+      .post("/assets/:id/trades", json(tradeInput), async (c) => {
+        const id = idFrom(c.req.param("id"));
+
+        if (id === null) {
+          return c.json({ error: "not_found" }, 404);
+        }
+
+        const db = database();
+        let saved: Awaited<ReturnType<typeof addTrade>>;
+
+        try {
+          saved = await addTrade(db, c.get("userId"), id, c.req.valid("json"), prices);
+        } catch (error) {
+          console.error("Instrument lookup failed:", error);
+
+          return c.json({ error: "lookup_failed" }, 502);
+        }
+
+        if (saved.result !== "saved") {
+          return saved.result === "not_found"
+            ? c.json({ error: "not_found" }, 404)
+            : c.json({ error: saved.result }, 422);
+        }
+
+        // Prices for a new instrument now rather than tonight, so the value shows at once.
+        // The cron catches up if this fails.
+        await refreshMarket(db, prices, rates, saved.instrument.id).catch((error: unknown) =>
+          console.error("Price refresh after a trade failed:", error),
+        );
+
+        return c.json({ trade: saved.trade }, 201);
+      })
+
+      .delete("/assets/:id/trades/:tradeId", async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const tradeId = idFrom(c.req.param("tradeId"));
+        const result =
+          id === null || tradeId === null
+            ? "not_found"
+            : await deleteTrade(database(), c.get("userId"), id, tradeId);
+
+        return result === "deleted"
+          ? c.body(null, 204)
+          : result === "oversold"
+            ? c.json({ error: "oversold" }, 422)
+            : c.json({ error: "not_found" }, 404);
       })
 
       .put("/assets/:id/estimator", json(estimatorInput), async (c) => {
