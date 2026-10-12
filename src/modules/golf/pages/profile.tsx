@@ -111,7 +111,7 @@ function ProfileForm({
           }}
           aria-invalid={error !== null}
           aria-describedby="handicap-hint"
-          className="h-10 w-32 tabular-nums"
+          className="w-32 tabular-nums"
         />
         <p
           id="handicap-hint"

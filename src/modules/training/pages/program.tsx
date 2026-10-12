@@ -335,7 +335,6 @@ function RenameDialog({ id, name }: { id: number; name: string }) {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               maxLength={120}
-              className="h-10"
             />
           </div>
           <DialogFooter>

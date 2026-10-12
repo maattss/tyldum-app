@@ -194,14 +194,29 @@ in the repo.
       the year's figures are real; a yearly summary to help with the tax return
       (rental income and deductible costs).
 
-### 4. Golf: wedge carries (S)
+### 4. Polish, third round (S), before more golf
+
+From using the app on the phone, 2026-10-12:
+
+- [x] **Amounts in fields follow the eye:** while amounts are hidden, a kroner field and its
+      faded ≈ figure show dots until the field is tapped (typing in it is a choice to see
+      that one figure). The month page has the eye too, and its totals, "Saved" and "Net
+      worth" are hidden with it.
+- [x] **Fields for a thumb:** inputs, selects and buttons are 44 px high on a phone and
+      36 px from `md` up (shadcn's default is 32 px), with 16 px text on a phone so iOS
+      does not zoom; the search fields, bag and rename fields lost their own heights.
+- [x] **The training e2e test** confirms the discard in the `AlertDialog` rather than a
+      browser dialog.
+- [ ] Anything else small found on the phone before golf.
+
+### 5. Golf: wedge carries (S)
 
 - [ ] **Wedges get three carries: ½, ¾ and full swing.** A bag entry for a wedge holds
       all three (e.g. 56°: 40, 60, 80 m; 50°: 50, 75, 100 m), editable on the profile
       page; other clubs keep one carry. The bag view shows the three, and the gap check
       uses them, so the wedges cover the short distances.
 
-### 5. Golf: swing video tools
+### 6. Golf: swing video tools
 
 - [ ] Record with the phone camera (`<input type="file" accept="video/*" capture>`) or
       upload. Videos stay on the device (IndexedDB); nothing large goes to the server.
@@ -209,7 +224,7 @@ in the repo.
 - [ ] Drawing on the video: lines, angles, a circle, a head-position box, a plane line.
 - [ ] Side by side: two swings synced by a chosen frame (e.g. address or impact).
 
-### 6. Golf: pose analysis
+### 7. Golf: pose analysis
 
 - [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
 - [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
@@ -220,30 +235,53 @@ in the repo.
 - [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
       keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
 
-### 7. Golf: AI swing coach
+### 8. Golf: AI swing coach
 
 - [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
       and recommended drills from the library, saved with the analysis.
 - [ ] The training coach can see golf data (e.g. rotation and mobility work).
 
-### 8. Golf: practice and rounds
+### 9. Golf: practice and rounds
 
 - [ ] Log a practice session from the Practice page's templates, with a timer.
 - [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
       penalties. Mulligan (`~/Developer/mulligan`) stays the scoring app for now.
 - [ ] Stats: trends over time, especially "drives missed right" for the slice.
 
-### 9. A to-do list (S-M)
+### 10. A to-do list (S-M)
 
 - [ ] A simple list of things Mats is going to do: add, tick off, delete, an optional due
       date; open ones first, done ones hidden behind a toggle. Its own small module (or a
       section on home), in the redesign's list style.
 
-### 10. Last: a React Native app
+### 11. Performance and smoothness review (M)
+
+After the golf steps and before React Native: how fast and smooth the app is on the phone,
+and what to fix in the web app first. The findings also say what a native app has to do
+better.
+
+- [ ] **Measure on the phone:** Lighthouse and Web Vitals (LCP, INP, CLS) on throttled
+      4G for home, the workout logger, the month page and the asset page; Vercel Speed
+      Insights for real numbers over a week.
+- [ ] **Bundle:** size per route; lazy-load each module and heavy libraries (charts,
+      MediaPipe, the video tools) so the first load carries only what home needs.
+- [ ] **Rendering:** React Profiler on the workout logger, month page and bag; what
+      re-renders on each keystroke or logged set; long lists.
+- [ ] **Data:** optimistic updates where a tap should feel instant (logging a set,
+      ticking off), prefetching the next page, skeletons that flash; slow API routes and
+      missing indexes from Vercel's logs; cold starts.
+- [ ] **Motion:** transitions at 60 fps on the phone, no layout shift when data arrives,
+      scrolling and sheets without jank.
+- [ ] **A poor connection:** what happens in the gym with one bar or none (a set logged
+      offline, a retry, a clear message).
+- [ ] Fix what is cheap; list the rest, with what React Native would change.
+
+### 12. Last: a React Native app
 
 The end goal: the app as a React Native app (Expo), easier to use in the gym and on the
 golf course (offline logging, the rest timer and swing video on the phone). The Hono API
-and its contract stay; the web app keeps working. Decide after the golf steps.
+and its contract stay; the web app keeps working. Decide after the golf steps and the
+performance review.
 
 ## Decisions
 
@@ -269,7 +307,8 @@ one `page-title` size. Lists with thin dividers, at most one card per screen. Br
 (`--highlight`) only for the main button, the current navigation item and small
 highlights, never large surfaces. On a phone a floating pill of icons (hidden during a
 workout) and a module's pages as quiet underline tabs. The sign-in page never names the
-modules or shows data. Amounts sit behind one shared eye on home and the budget pages.
+modules or shows data. Amounts sit behind one shared eye on home and the budget pages,
+fields included. Controls are 44 px high on a phone, 36 px from `md` up.
 
 ## Infrastructure
 

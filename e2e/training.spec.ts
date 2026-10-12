@@ -26,8 +26,8 @@ test.describe("training", () => {
     await firstCard.getByRole("button", { name: "Log set" }).first().click();
     await expect(firstCard.getByRole("button", { name: "Edit set" })).toHaveCount(1);
 
-    page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: "Discard workout" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Discard workout" }).click();
     await expect(page).toHaveURL(/\/training$/);
     await expect(page.getByRole("button", { name: "Start session" }).first()).toBeVisible();
   });
