@@ -10,10 +10,36 @@ export type PortfolioAsset = {
   id: number;
   name: string;
   type: AssetType;
+  /** The user's share in basis points (5500 is 55 %); the whole asset when absent. */
+  ownershipShareBp?: number;
+  /** What the whole asset was worth, whatever share of it the user owns. */
   values: readonly RecordedValue[];
   /** How to estimate between recorded values; null carries the last value forward. */
   estimator?: Estimator | null;
 };
+
+/** 100 % in basis points. */
+export const WHOLE_SHARE_BP = 10_000;
+
+/** The user's share of an asset in basis points. */
+export function shareBp(asset: PortfolioAsset): number {
+  return asset.ownershipShareBp ?? WHOLE_SHARE_BP;
+}
+
+/** Whether the user owns (or owes) only part of an asset. */
+export function isPartlyOwned(asset: PortfolioAsset): boolean {
+  return shareBp(asset) < WHOLE_SHARE_BP;
+}
+
+/** A share as a percentage for display and for the form: 5500 → "55", 3333 → "33,33". */
+export function sharePercent(bp: number): string {
+  return String(bp / 100).replace(".", ",");
+}
+
+/** A share of an amount, rounded to the øre. */
+export function applyShare(ore: Ore, bp: number): Ore {
+  return bp === WHOLE_SHARE_BP ? ore : Math.round((ore * bp) / WHOLE_SHARE_BP);
+}
 
 export type AllocationSlice = {
   type: AssetType;
@@ -79,11 +105,21 @@ export class Portfolio {
   }
 
   /**
-   * What one asset is worth in a month, and whether that figure was recorded, carried
-   * forward or estimated. Every total below is a sum of these.
+   * What the whole asset is worth in a month, and whether that figure was recorded,
+   * carried forward or estimated.
    */
   valuationOf(asset: PortfolioAsset, at: YearMonth): Valuation {
     return valuation(asset.values, at, asset.estimator ?? null, this.indexes);
+  }
+
+  /**
+   * The user's share of that valuation: what counts towards net worth. Every total below
+   * is a sum of these.
+   */
+  shareOf(asset: PortfolioAsset, at: YearMonth): Valuation {
+    const whole = this.valuationOf(asset, at);
+
+    return { ...whole, ore: applyShare(whole.ore, shareBp(asset)) };
   }
 
   /** Whether any figure in a group for this month is an estimate, for labelling totals. */
@@ -100,7 +136,7 @@ export class Portfolio {
   }
 
   private sumAt(assets: readonly PortfolioAsset[], at: YearMonth): Ore {
-    return assets.reduce((total, asset) => total + this.valuationOf(asset, at).ore, 0);
+    return assets.reduce((total, asset) => total + this.shareOf(asset, at).ore, 0);
   }
 
   ownedTotal(at: YearMonth): Ore {
@@ -145,7 +181,7 @@ export class Portfolio {
     const slices = new Map<AssetType, AllocationSlice>();
 
     for (const asset of this.owned()) {
-      const { ore } = this.valuationOf(asset, at);
+      const { ore } = this.shareOf(asset, at);
 
       if (ore <= 0) {
         continue;

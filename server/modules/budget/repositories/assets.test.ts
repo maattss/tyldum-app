@@ -47,6 +47,23 @@ describe("updateAsset and deleteAsset", () => {
     expect(updated).toMatchObject({ name: "Kontanter", type: "cash" });
   });
 
+  test("an asset is owned in full until a share is set, and keeps its share on a rename", async () => {
+    const user = newUser();
+    const flat = await createAsset(db, user, { name: "Leilighet", type: "property" });
+
+    expect(flat.ownershipShareBp).toBe(10_000);
+
+    await updateAsset(db, user, flat.id, {
+      name: "Leilighet",
+      type: "property",
+      ownershipShareBp: 5500,
+    });
+    await updateAsset(db, user, flat.id, { name: "Fabrikkgaten", type: "property" });
+
+    const [updated] = await listPortfolio(db, user);
+    expect(updated).toMatchObject({ name: "Fabrikkgaten", ownershipShareBp: 5500 });
+  });
+
   test("cannot touch another user's asset, and say so the same way as a missing one", async () => {
     const owner = newUser();
     const intruder = newUser();

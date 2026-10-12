@@ -69,9 +69,18 @@ export const assets = pgTable(
     userId: text("user_id").notNull(),
     name: varchar("name", { length: 255 }).notNull(),
     type: assetTypeEnum("type").notNull(),
+    /**
+     * The user's share in basis points: 5500 is 55 %. Values are recorded for the whole
+     * asset; net worth counts only this share, so the share can change without rewriting
+     * history.
+     */
+    ownershipShareBp: integer("ownership_share_bp").notNull().default(10_000),
     ...timestamps,
   },
-  (table) => [index("assets_user_id").on(table.userId)],
+  (table) => [
+    index("assets_user_id").on(table.userId),
+    check("assets_ownership_share_range", sql`${table.ownershipShareBp} between 1 and 10000`),
+  ],
 );
 
 /**

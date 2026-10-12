@@ -216,3 +216,41 @@ describe("Portfolio with estimators", () => {
     expect(portfolio.includesEstimates([account], aug)).toBe(false);
   });
 });
+
+describe("Portfolio with ownership shares", () => {
+  test("net worth counts only the user's share, of what is owned and what is owed", () => {
+    const flat = {
+      ...asset("Leilighet", "property", [[2026, 8, 4_000_000]]),
+      ownershipShareBp: 5500,
+    };
+    const loan = {
+      ...asset("Boliglån", "mortgage", [[2026, 8, 2_000_000]]),
+      ownershipShareBp: 5000,
+    };
+    const portfolio = new Portfolio([flat, loan]);
+
+    expect(portfolio.valuationOf(flat, aug).ore).toBe(kr(4_000_000));
+    expect(portfolio.shareOf(flat, aug).ore).toBe(kr(2_200_000));
+    expect(portfolio.ownedTotal(aug)).toBe(kr(2_200_000));
+    expect(portfolio.owedTotal(aug)).toBe(kr(1_000_000));
+    expect(portfolio.netWorth(aug)).toBe(kr(1_200_000));
+    expect(portfolio.allocation(aug)[0]?.ore).toBe(kr(2_200_000));
+  });
+
+  test("an estimate is made from the whole value, then shared", () => {
+    const car = {
+      ...asset("Bil", "car", [[2025, 8, 200_000]]),
+      estimator: { kind: "depreciation", annualRateBp: 1200 } as const,
+      ownershipShareBp: 5000,
+    };
+    const share = new Portfolio([car]).shareOf(car, aug);
+
+    expect(share).toEqual({ ore: kr(88_000), source: "estimated" });
+  });
+
+  test("an asset without a share is owned in full", () => {
+    const account = asset("Sparekonto", "bank_account", [[2026, 8, 50_000]]);
+
+    expect(new Portfolio([account]).shareOf(account, aug).ore).toBe(kr(50_000));
+  });
+});

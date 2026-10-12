@@ -1,0 +1,2 @@
+ALTER TABLE "assets" ADD COLUMN "ownership_share_bp" integer DEFAULT 10000 NOT NULL;--> statement-breakpoint
+ALTER TABLE "assets" ADD CONSTRAINT "assets_ownership_share_range" CHECK ("assets"."ownership_share_bp" between 1 and 10000);
