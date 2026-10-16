@@ -17,7 +17,7 @@ import {
   useSaveCashFlow,
   useSaveMonthValues,
 } from "@/modules/budget/queries";
-import { type BudgetItem, isDueIn, planFor } from "@/modules/budget/domain/budget-items";
+import { type BudgetItem, isDueIn, loanItems, planFor } from "@/modules/budget/domain/budget-items";
 import type { Valuation } from "@/modules/budget/domain/estimate";
 import { formatNumber, MINUS_SIGN, type Ore } from "@/modules/budget/domain/money";
 import { toInputValue } from "@/modules/budget/domain/money-input";
@@ -183,7 +183,8 @@ export function MonthPage() {
           <Skeleton className="h-32" />
         ) : items.isError || finances.isError ? (
           <LoadError />
-        ) : items.data.length === 0 ? (
+        ) : items.data.length === 0 &&
+          !assets.data?.portfolio.owed().some((asset) => asset.loan) ? (
           <p className="text-sm">
             {t.noItems}{" "}
             <Link to="/budget/items" className="underline underline-offset-4">
@@ -193,7 +194,8 @@ export function MonthPage() {
         ) : (
           <BudgetAgainstActual
             at={at}
-            items={items.data}
+            // Loans with terms add their term; until the assets load, the entered items.
+            items={[...items.data, ...(assets.data ? loanItems(assets.data.portfolio, at) : [])]}
             saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
           />
         )}

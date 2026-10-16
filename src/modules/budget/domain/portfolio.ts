@@ -1,6 +1,7 @@
 import type { Localized } from "../../../lib/i18n/locale.js";
 import { type AssetType, assetType } from "./asset-type.js";
 import { type Estimator, type IndexSeries, type Valuation, valuation } from "./estimate.js";
+import type { LoanTerms } from "./loan.js";
 import { EMPTY_MARKET, lastDayOf, type MarketData, marketValueAt, type Trade } from "./market.js";
 import type { Ore } from "./money.js";
 import { type YearMonth, monthKey, todayIso } from "./year-month.js";
@@ -19,6 +20,8 @@ export type PortfolioAsset = {
   estimator?: Estimator | null;
   /** A stock or fund account's trades; with any, months it is not recorded are priced. */
   trades?: readonly Trade[];
+  /** A loan's terms: its balance is paid down between recorded values, and it budgets. */
+  loan?: LoanTerms | null;
 };
 
 /** 100 % in basis points. */
@@ -122,7 +125,13 @@ export class Portfolio {
    * carried forward or estimated.
    */
   valuationOf(asset: PortfolioAsset, at: YearMonth): Valuation {
-    const base = valuation(asset.values, at, asset.estimator ?? null, this.indexes);
+    const base = valuation(
+      asset.values,
+      at,
+      asset.estimator ?? null,
+      this.indexes,
+      asset.loan ?? null,
+    );
 
     // A value typed for the month wins; otherwise an account with trades is priced.
     if (base.source === "recorded" || !asset.trades?.length) {

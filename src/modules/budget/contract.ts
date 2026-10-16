@@ -3,6 +3,7 @@ import { ASSET_TYPES } from "./domain/asset-type.js";
 import { SSB_HOUSING_TYPES, SSB_REGIONS } from "./domain/estimate.js";
 import { CADENCES, COST_CATEGORIES, ITEM_KINDS, ordinaryNetPay } from "./domain/budget-items.js";
 import type { MonthCashFlow } from "./domain/cash-flow.js";
+import { REPAYMENTS } from "./domain/loan.js";
 import { monthKey } from "./domain/year-month.js";
 
 /**
@@ -63,6 +64,21 @@ export const estimatorInput = z.discriminatedUnion("kind", [
     annualRateBp: z.number().int().min(0, "Use 0 % or more.").max(5_000, "Use at most 50 %."),
   }),
 ]);
+
+/**
+ * A loan's terms. For an annuity loan the term is the monthly payment of interest and
+ * principal; for a serial loan, the monthly principal. The fee is apart from either.
+ */
+export const loanInput = z.object({
+  annualRateBp: z
+    .number({ error: "Enter the interest rate." })
+    .int("Use at most two decimals.")
+    .min(0, "Use 0 % or more.")
+    .max(10_000, "Use at most 100 %."),
+  repayment: z.enum(REPAYMENTS, { error: "Choose annuity or serial." }),
+  termOre: ore.min(1, "Enter more than 0 kr."),
+  feeOre: ore.default(0),
+});
 
 export const vehicleInput = z.object({
   registration: z.string().trim().min(2, "Enter the registration number.").max(10),
@@ -178,6 +194,8 @@ export type AssetInput = z.input<typeof assetInput>;
 export type MonthValuesInput = z.infer<typeof monthValuesInput>;
 export type EstimatorInput = z.infer<typeof estimatorInput>;
 export type TradeInput = z.infer<typeof tradeInput>;
+/** What a client sends; the fee may be left out. */
+export type LoanInput = z.input<typeof loanInput>;
 /** What a client sends; the category, end and payslip may be left out. */
 export type BudgetItemInput = z.input<typeof budgetItemInput>;
 

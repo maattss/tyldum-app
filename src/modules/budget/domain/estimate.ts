@@ -1,4 +1,5 @@
 import type { Localized } from "../../../lib/i18n/locale.js";
+import { amortise, type LoanTerms } from "./loan.js";
 import type { Ore } from "./money.js";
 import { monthKey, type YearMonth } from "./year-month.js";
 
@@ -6,7 +7,8 @@ import { monthKey, type YearMonth } from "./year-month.js";
  * Automatic estimates of what an asset is worth between the values the user records.
  *
  * Every estimate starts from the last value the user recorded and moves it forward:
- * a home with the regional house price index, a car by a fixed yearly depreciation.
+ * a home with the regional house price index, a car by a fixed yearly depreciation, a
+ * loan by the principal each monthly term pays down.
  * Estimates are computed when shown and never stored, so a guess can never turn into a
  * recorded value; the next value the user records simply becomes the new starting point.
  */
@@ -75,12 +77,14 @@ type Recorded = YearMonth & { ore: Ore };
 
 /**
  * What an asset is worth in a month, given its recorded values and optional estimator.
+ * A loan with terms is paid down from its last recorded balance instead, one term a month.
  */
 export function valuation(
   values: readonly Recorded[],
   at: YearMonth,
   estimator: Estimator | null,
   indexes: IndexSeries,
+  loan: LoanTerms | null = null,
 ): Valuation {
   const base = latestRecordedBy(values, at);
 
@@ -90,6 +94,13 @@ export function valuation(
 
   if (monthKey(base) === monthKey(at)) {
     return { ore: base.ore, source: "recorded" };
+  }
+
+  if (loan !== null) {
+    return {
+      ore: amortise(base.ore, loan, monthKey12(at) - monthKey12(base)),
+      source: "estimated",
+    };
   }
 
   const factor = estimator === null ? null : growthFactor(estimator, base, at, indexes);

@@ -23,6 +23,7 @@ import {
   ITEM_KINDS,
   type Payslip,
 } from "../../../src/modules/budget/domain/budget-items.js";
+import { REPAYMENTS } from "../../../src/modules/budget/domain/loan.js";
 import { INSTRUMENT_KINDS } from "../../../src/modules/budget/domain/market.js";
 
 /**
@@ -139,6 +140,32 @@ export const assetEstimators = pgTable(
       sql`(${table.kind} = 'house_index' and ${table.ssbRegion} is not null and ${table.ssbHousingType} is not null and ${table.annualRateBp} is null)
         or (${table.kind} = 'depreciation' and ${table.annualRateBp} between 0 and 10000 and ${table.ssbRegion} is null and ${table.ssbHousingType} is null)`,
     ),
+  ],
+);
+
+/**
+ * A loan's terms (see src/modules/budget/domain/loan.ts), on a mortgage or other loan. Its
+ * balance is then paid down between the values the user records, and its monthly term
+ * goes into the budget as interest and fees (a cost) and principal (a saving).
+ */
+export const assetLoans = pgTable(
+  "asset_loans",
+  {
+    assetId: integer("asset_id")
+      .primaryKey()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    /** Nominal yearly interest in basis points: 495 is 4.95 %. */
+    annualRateBp: integer("annual_rate_bp").notNull(),
+    repayment: text("repayment", { enum: REPAYMENTS }).notNull(),
+    /** Annuity: the monthly payment of interest and principal. Serial: the principal. */
+    termOre: ore("term_ore").notNull(),
+    feeOre: ore("fee_ore").notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    check("asset_loans_repayment", sql`${table.repayment} in ('annuity', 'serial')`),
+    check("asset_loans_rate", sql`${table.annualRateBp} between 0 and 10000`),
+    check("asset_loans_amounts", sql`${table.termOre} > 0 and ${table.feeOre} >= 0`),
   ],
 );
 

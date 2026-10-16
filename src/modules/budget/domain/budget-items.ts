@@ -1,4 +1,6 @@
+import { termOn } from "./loan.js";
 import type { Ore } from "./money.js";
+import { applyShare, type Portfolio, shareBp } from "./portfolio.js";
 import { addMonths, monthKey, type YearMonth } from "./year-month.js";
 
 /**
@@ -59,6 +61,11 @@ export type BudgetItem = {
   cadence: Cadence;
   /** Monthly income worked out from a payslip, or null for a plain amount. */
   payslip: Payslip | null;
+  /**
+   * Set on the items worked out from a loan's terms (see loanItems) rather than entered:
+   * which loan, and which part of its term.
+   */
+  fromLoan?: { assetId: number; part: "interest" | "principal" };
   /** The first month it falls due; a quarterly item then falls due every third month. */
   start: YearMonth;
   /** The last month it counts in, or null while it runs on. */
@@ -210,14 +217,22 @@ export type ForecastMonth = {
   irregular: BudgetItem[];
 };
 
-/** The budget for `count` months from `from`, with the irregular items of each. */
-export function forecast(items: BudgetItem[], from: YearMonth, count: number): ForecastMonth[] {
+/**
+ * The budget for `count` months from `from`, with the irregular items of each. `extra`
+ * adds items that differ from month to month, such as a loan's term.
+ */
+export function forecast(
+  items: BudgetItem[],
+  from: YearMonth,
+  count: number,
+  extra: (at: YearMonth) => BudgetItem[] = () => [],
+): ForecastMonth[] {
   return Array.from({ length: count }, (_, index) => {
     const at = addMonths(from, index);
 
     return {
       at,
-      plan: planFor(items, at),
+      plan: planFor([...items, ...extra(at)], at),
       irregular: items.filter((item) => item.cadence !== "monthly" && isDueIn(item, at)),
     };
   });
@@ -236,4 +251,57 @@ export function sortItems(items: BudgetItem[]): BudgetItem[] {
       monthlyShare(b) - monthlyShare(a) ||
       a.name.localeCompare(b.name),
   );
+}
+
+/**
+ * A month's terms on the loans that have terms, as budget items: interest and fees are a
+ * cost, the principal a saving, since paying it down lowers the debt. Worked out on the
+ * balance before the month's term (the month before's, recorded or paid down), and
+ * counted at the user's share of the loan.
+ *
+ * Their ids are negative, so they never clash with an entered item's.
+ */
+export function loanItems(portfolio: Portfolio, at: YearMonth): BudgetItem[] {
+  return portfolio.owed().flatMap((asset): BudgetItem[] => {
+    if (!asset.loan) {
+      return [];
+    }
+
+    const before = portfolio.valuationOf(asset, addMonths(at, -1));
+    // A loan first recorded this month has no balance before it; its own will do.
+    const balance = before.source === "none" ? portfolio.valuationOf(asset, at) : before;
+
+    if (balance.source === "none") {
+      return [];
+    }
+
+    const term = termOn(balance.ore, asset.loan);
+    const common = {
+      name: asset.name,
+      cadence: "monthly" as const,
+      start: at,
+      end: at,
+      payslip: null,
+    };
+    const items: BudgetItem[] = [
+      {
+        ...common,
+        id: -2 * asset.id,
+        kind: "cost",
+        category: "loans",
+        amountOre: applyShare(term.interest + term.fee, shareBp(asset)),
+        fromLoan: { assetId: asset.id, part: "interest" },
+      },
+      {
+        ...common,
+        id: -2 * asset.id - 1,
+        kind: "saving",
+        category: null,
+        amountOre: applyShare(term.principal, shareBp(asset)),
+        fromLoan: { assetId: asset.id, part: "principal" },
+      },
+    ];
+
+    return items.filter((item) => item.amountOre > 0);
+  });
 }

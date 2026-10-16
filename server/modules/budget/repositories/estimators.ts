@@ -1,5 +1,6 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
-import type { EstimatorInput } from "../../../../src/modules/budget/contract.js";
+import type { z } from "zod";
+import type { EstimatorInput, loanInput } from "../../../../src/modules/budget/contract.js";
 import type { AssetType } from "../../../../src/modules/budget/domain/asset-type.js";
 import type {
   Estimator,
@@ -7,8 +8,15 @@ import type {
   SsbHousingType,
   SsbRegion,
 } from "../../../../src/modules/budget/domain/estimate.js";
+import type { LoanTerms } from "../../../../src/modules/budget/domain/loan.js";
 import type { Database } from "../../../db/database.js";
-import { assetEstimators, assets, assetVehicles, housePriceIndexes } from "../schema.js";
+import {
+  assetEstimators,
+  assetLoans,
+  assets,
+  assetVehicles,
+  housePriceIndexes,
+} from "../schema.js";
 import type { IndexRow } from "../integrations/ssb.js";
 import type { Vehicle } from "../integrations/vegvesen.js";
 
@@ -92,6 +100,45 @@ export async function clearEstimator(db: Database, userId: string, assetId: numb
   return true;
 }
 
+/** Only what is borrowed can have loan terms; a credit card's balance is not paid down so. */
+const LOAN_TYPES: readonly AssetType[] = ["mortgage", "loan"];
+
+/** Set (or change) the terms of one of the user's loans. */
+export async function setLoan(
+  db: Database,
+  userId: string,
+  assetId: number,
+  terms: z.output<typeof loanInput>,
+): Promise<SaveResult> {
+  const type = await ownedAssetType(db, userId, assetId);
+
+  if (type === null) {
+    return "not_found";
+  }
+
+  if (!LOAN_TYPES.includes(type)) {
+    return "wrong_type";
+  }
+
+  await db
+    .insert(assetLoans)
+    .values({ assetId, ...terms })
+    .onConflictDoUpdate({ target: assetLoans.assetId, set: terms });
+
+  return "saved";
+}
+
+/** Forget a loan's terms: its balance is carried forward again, and it leaves the budget. */
+export async function clearLoan(db: Database, userId: string, assetId: number) {
+  if ((await ownedAssetType(db, userId, assetId)) === null) {
+    return false;
+  }
+
+  await db.delete(assetLoans).where(eq(assetLoans.assetId, assetId));
+
+  return true;
+}
+
 /** Remember a car's registration and what the vehicle register said about it. */
 export async function saveVehicle(
   db: Database,
@@ -117,18 +164,34 @@ export async function saveVehicle(
   return "saved";
 }
 
-/** Estimators and vehicles for a set of assets, keyed by asset id. */
+/** Estimators, vehicles and loan terms for a set of assets, keyed by asset id. */
 export async function detailsFor(db: Database, assetIds: number[]) {
   if (assetIds.length === 0) {
-    return { estimators: new Map<number, Estimator>(), vehicles: new Map<number, Vehicle>() };
+    return {
+      estimators: new Map<number, Estimator>(),
+      vehicles: new Map<number, Vehicle>(),
+      loans: new Map<number, LoanTerms>(),
+    };
   }
 
-  const [estimatorRows, vehicleRows] = await Promise.all([
+  const [estimatorRows, vehicleRows, loanRows] = await Promise.all([
     db.select().from(assetEstimators).where(inArray(assetEstimators.assetId, assetIds)),
     db.select().from(assetVehicles).where(inArray(assetVehicles.assetId, assetIds)),
+    db.select().from(assetLoans).where(inArray(assetLoans.assetId, assetIds)),
   ]);
 
   return {
+    loans: new Map<number, LoanTerms>(
+      loanRows.map((row) => [
+        row.assetId,
+        {
+          annualRateBp: row.annualRateBp,
+          repayment: row.repayment,
+          termOre: row.termOre,
+          feeOre: row.feeOre,
+        },
+      ]),
+    ),
     estimators: new Map(estimatorRows.map((row) => [row.assetId, toEstimator(row)])),
     vehicles: new Map(
       vehicleRows.map((row) => [
