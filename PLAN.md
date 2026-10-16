@@ -199,16 +199,25 @@ in the repo.
 
 **The rental flat (M):**
 
-- [ ] **A rental unit** linking the property, its mortgage and its own items: rent in,
-      common costs, municipal fees, insurance share, maintenance, the loan's interest, fees
-      and principal.
-- [ ] **Monthly result:** rent − costs − interest − fees = result before tax; tax at 22 %
-      on that (a rented-out second home is taxable); cash left after tax and principal;
-      principal shown as equity built, not as a cost. Equity (estimated value − loan) and
-      return on equity per year.
-- [ ] **Months without a tenant** and one-off costs (repairs) recorded as they happen, so
-      the year's figures are real; a yearly summary to help with the tax return
-      (rental income and deductible costs).
+- [x] **A rental unit** (`/budget/rental`, "Utleie"; migration 0020, `rental_units`):
+      the property and its loan, by asset, and the fixed items marked as belonging to it
+      (`budget_items.rental_unit_id`, chosen in the item dialog).
+- [x] **Monthly result** (`domain/rental.ts`): rent − costs − the loan's interest and fees
+      = result before tax; 22 % tax on it (ordinary income; a loss saves 22 % on other
+      income, as for a second home let out in full); cash left after tax and principal;
+      principal shown as equity built. Equity (the user's share of the value less their
+      share of the loan) and return on equity: the last 12 months' result after tax over
+      the equity, price changes not counted.
+- [x] **Months without a tenant and one-off costs** (`rental_events`), recorded as they
+      happen: an empty month drops that month's rent, a one-off cost adds a cost, both in
+      the rental's result and in the household budget. A yearly summary for the tax
+      return: rent less costs for the rental form, interest apart (it is deducted with
+      the rest of one's interest), month by month.
+- [ ] **Mats:** add the rental with its property and mortgage, and mark its items. Enter
+      amounts as your own share of them (rent, costs), as the budget does elsewhere; the
+      loan's term is already counted at its share. A loan's interest only counts from its
+      first recorded balance, so record the balance at the start of the year for a full
+      year's figures.
 
 ### 4. Polish, third round (S), before more golf
 

@@ -66,6 +66,8 @@ export type BudgetItem = {
    * which loan, and which part of its term.
    */
   fromLoan?: { assetId: number; part: "interest" | "principal" };
+  /** The rental unit the item belongs to (see rental.ts), or null for the household's. */
+  rentalUnitId?: number | null;
   /** The first month it falls due; a quarterly item then falls due every third month. */
   start: YearMonth;
   /** The last month it counts in, or null while it runs on. */
@@ -218,22 +220,30 @@ export type ForecastMonth = {
 };
 
 /**
- * The budget for `count` months from `from`, with the irregular items of each. `extra`
- * adds items that differ from month to month, such as a loan's term.
+ * The budget for `count` months from `from`, with the irregular items of each. `adjust`
+ * turns the items into a given month's: adding a loan's term, or a rental's events.
  */
 export function forecast(
   items: BudgetItem[],
   from: YearMonth,
   count: number,
-  extra: (at: YearMonth) => BudgetItem[] = () => [],
+  adjust: (items: BudgetItem[], at: YearMonth) => BudgetItem[] = (same) => same,
 ): ForecastMonth[] {
   return Array.from({ length: count }, (_, index) => {
     const at = addMonths(from, index);
+    const month = adjust(items, at);
 
     return {
       at,
-      plan: planFor([...items, ...extra(at)], at),
-      irregular: items.filter((item) => item.cadence !== "monthly" && isDueIn(item, at)),
+      plan: planFor(month, at),
+      // One-off costs count as irregular too: they are why a month differs.
+      irregular: month.filter(
+        (item) =>
+          (item.cadence !== "monthly" ||
+            (item.end !== null && monthKey(item.start) === monthKey(item.end))) &&
+          !item.fromLoan &&
+          isDueIn(item, at),
+      ),
     };
   });
 }

@@ -24,6 +24,7 @@ import {
   type Payslip,
 } from "../../../src/modules/budget/domain/budget-items.js";
 import { REPAYMENTS } from "../../../src/modules/budget/domain/loan.js";
+import { RENTAL_EVENT_KINDS } from "../../../src/modules/budget/domain/rental.js";
 import { INSTRUMENT_KINDS } from "../../../src/modules/budget/domain/market.js";
 
 /**
@@ -270,6 +271,52 @@ export const currencyRates = pgTable(
 );
 
 /**
+ * A rented-out home: the property and the loan on it, by asset (either may be left out).
+ * Fixed items point at the unit they belong to (see src/modules/budget/domain/rental.ts).
+ */
+export const rentalUnits = pgTable(
+  "rental_units",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    userId: text("user_id").notNull(),
+    name: varchar("name", { length: 255 }).notNull(),
+    propertyAssetId: integer("property_asset_id").references(() => assets.id, {
+      onDelete: "set null",
+    }),
+    mortgageAssetId: integer("mortgage_asset_id").references(() => assets.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps,
+  },
+  (table) => [index("rental_units_user_id").on(table.userId)],
+);
+
+/** A month a unit stood empty, or a one-off cost (a repair), as it happened. */
+export const rentalEvents = pgTable(
+  "rental_events",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    unitId: integer("unit_id")
+      .notNull()
+      .references(() => rentalUnits.id, { onDelete: "cascade" }),
+    year: smallint("year").notNull(),
+    month: smallint("month").notNull(),
+    kind: text("kind", { enum: RENTAL_EVENT_KINDS }).notNull(),
+    amountOre: ore("amount_ore").notNull().default(0),
+    note: varchar("note", { length: 255 }).notNull().default(""),
+    ...timestamps,
+  },
+  (table) => [
+    index("rental_events_unit_id").on(table.unitId),
+    check("rental_events_month_range", sql`${table.month} between 1 and 12`),
+    check(
+      "rental_events_kind",
+      sql`(${table.kind} = 'vacancy' and ${table.amountOre} = 0) or (${table.kind} = 'cost' and ${table.amountOre} > 0)`,
+    ),
+  ],
+);
+
+/**
  * The budget's fixed items: income, costs and savings, each paid or received on a cadence
  * from its start month (see src/modules/budget/domain/budget-items.ts). The end month,
  * when set, is the last one the item counts in.
@@ -294,6 +341,10 @@ export const budgetItems = pgTable(
      * net pay, kept in step by the API.
      */
     payslip: jsonb("payslip").$type<Payslip>(),
+    /** The rental unit the item belongs to; null for the household's own. */
+    rentalUnitId: integer("rental_unit_id").references(() => rentalUnits.id, {
+      onDelete: "set null",
+    }),
     ...timestamps,
   },
   (table) => [

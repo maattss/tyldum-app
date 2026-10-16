@@ -58,6 +58,7 @@ import {
 } from "@/modules/budget/domain/budget-items";
 import type { Ore } from "@/modules/budget/domain/money";
 import type { Portfolio } from "@/modules/budget/domain/portfolio";
+import { type RentalEvent, withRentalEvents } from "@/modules/budget/domain/rental";
 import {
   currentYearMonth,
   monthKey,
@@ -77,6 +78,7 @@ import { budgetMessages, localizeError } from "@/modules/budget/messages";
 import {
   useAssets,
   useBudgetItems,
+  useRentals,
   useCreateItem,
   useDeleteItem,
   useUpdateItem,
@@ -151,6 +153,9 @@ const en = {
   ofGross: (gross: string) => `of ${gross} before tax`,
   loanParts: { interest: "Interest and fees", principal: "Principal" },
   fromLoanTerms: "this month, from the loan's terms",
+  belongsTo: "Belongs to",
+  household: "The household",
+  rentalNamed: (name: string) => `Rental: ${name}`,
   added: (name: string) => `Added ${name}`,
   addFailed: "Could not add it. Try again.",
   deleteNamed: (name: string) => `Delete ${name}`,
@@ -224,6 +229,9 @@ const no: typeof en = {
   ofGross: (gross: string) => `av ${gross} før skatt`,
   loanParts: { interest: "Renter og gebyr", principal: "Avdrag" },
   fromLoanTerms: "denne måneden, fra lånevilkårene",
+  belongsTo: "Hører til",
+  household: "Husholdningen",
+  rentalNamed: (name: string) => `Utleie: ${name}`,
   added: (name: string) => `La til ${name}`,
   addFailed: "Kunne ikke legge den til. Prøv igjen.",
   deleteNamed: (name: string) => `Slett ${name}`,
@@ -243,6 +251,8 @@ export function ItemsPage() {
   // Without them (still loading, or failed) the page shows the entered items alone.
   const assets = useAssets();
   const portfolio = assets.data?.portfolio ?? null;
+  // Empty months and one-off costs in a rental change the months they fall in.
+  const rentals = useRentals();
   const t = useMessages(messages);
 
   return (
@@ -263,13 +273,25 @@ export function ItemsPage() {
         (portfolio === null || loanItems(portfolio, currentYearMonth()).length === 0) ? (
         <p className="text-sm">{t.empty}</p>
       ) : (
-        <ItemsOverview items={items.data} portfolio={portfolio} />
+        <ItemsOverview
+          items={items.data}
+          portfolio={portfolio}
+          events={rentals.data?.events ?? []}
+        />
       )}
     </div>
   );
 }
 
-function ItemsOverview({ items, portfolio }: { items: BudgetItem[]; portfolio: Portfolio | null }) {
+function ItemsOverview({
+  items,
+  portfolio,
+  events,
+}: {
+  items: BudgetItem[];
+  portfolio: Portfolio | null;
+  events: RentalEvent[];
+}) {
   const now = currentYearMonth();
   const { kr } = useAmounts();
   const t = useMessages(messages);
@@ -304,7 +326,10 @@ function ItemsOverview({ items, portfolio }: { items: BudgetItem[]; portfolio: P
         })}
       </div>
 
-      <Forecast items={items} extra={loansIn} />
+      <Forecast
+        items={items}
+        adjust={(month, at) => withRentalEvents([...month, ...loansIn(at)], events, at)}
+      />
     </>
   );
 }
@@ -347,6 +372,7 @@ function ItemRow({ item }: { item: BudgetItem }) {
   const { kr } = useAmounts();
   const t = useMessages(messages);
   const now = currentYearMonth();
+  const unit = useRentals().data?.units.find((candidate) => candidate.id === item.rentalUnitId);
 
   // Worked out from the loan's terms each month: changed on the loan, not here.
   if (item.fromLoan) {
@@ -374,7 +400,10 @@ function ItemRow({ item }: { item: BudgetItem }) {
     <div className={cn("group flex items-center gap-3 p-4", over && "opacity-60")}>
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{item.name}</div>
-        <div className="text-muted-foreground text-sm">{scheduleLine(item, locale, t, kr)}</div>
+        <div className="text-muted-foreground text-sm">
+          {scheduleLine(item, locale, t, kr)}
+          {unit && ` · ${t.rentalNamed(unit.name)}`}
+        </div>
       </div>
       <div className="shrink-0 text-right">
         <div className="font-medium tabular-nums">{kr(item.amountOre)}</div>
@@ -394,15 +423,15 @@ function ItemRow({ item }: { item: BudgetItem }) {
 
 function Forecast({
   items,
-  extra,
+  adjust,
 }: {
   items: BudgetItem[];
-  extra: (at: YearMonth) => BudgetItem[];
+  adjust: (items: BudgetItem[], at: YearMonth) => BudgetItem[];
 }) {
   const { locale } = useLocale();
   const { kr } = useAmounts();
   const t = useMessages(messages);
-  const months = forecast(items, currentYearMonth(), FORECAST_MONTHS, extra);
+  const months = forecast(items, currentYearMonth(), FORECAST_MONTHS, adjust);
 
   return (
     <section className="mt-12">
@@ -529,6 +558,7 @@ function ItemFields({
   idPrefix: string;
 }) {
   const t = useMessages(messages);
+  const units = useRentals().data?.units ?? [];
   const id = (field: keyof ItemDraft) => `${idPrefix}-${field}`;
   const set = <Field extends keyof ItemDraft>(field: Field, value: ItemDraft[Field]) =>
     onChange({ ...draft, [field]: value });
@@ -629,6 +659,30 @@ function ItemFields({
             />
           </div>
         </>
+      )}
+
+      {units.length > 0 && (
+        <div className="space-y-2">
+          <Label htmlFor={id("rentalUnitId")}>{t.belongsTo}</Label>
+          <Select
+            value={draft.rentalUnitId === null ? "household" : String(draft.rentalUnitId)}
+            onValueChange={(value) =>
+              set("rentalUnitId", value === "household" ? null : Number(value))
+            }
+          >
+            <SelectTrigger id={id("rentalUnitId")} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="household">{t.household}</SelectItem>
+              {units.map((unit) => (
+                <SelectItem key={unit.id} value={String(unit.id)}>
+                  {t.rentalNamed(unit.name)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       )}
 
       <div className="grid grid-cols-2 gap-3">

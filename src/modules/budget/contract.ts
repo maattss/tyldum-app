@@ -4,6 +4,7 @@ import { SSB_HOUSING_TYPES, SSB_REGIONS } from "./domain/estimate.js";
 import { CADENCES, COST_CATEGORIES, ITEM_KINDS, ordinaryNetPay } from "./domain/budget-items.js";
 import type { MonthCashFlow } from "./domain/cash-flow.js";
 import { REPAYMENTS } from "./domain/loan.js";
+import { RENTAL_EVENT_KINDS } from "./domain/rental.js";
 import { monthKey } from "./domain/year-month.js";
 
 /**
@@ -80,6 +81,38 @@ export const loanInput = z.object({
   feeOre: ore.default(0),
 });
 
+const assetId = z.number().int().positive().nullable().default(null);
+
+/** A rented-out home: its name, and the property and loan it is, as assets. */
+export const rentalUnitInput = z.object({
+  name: z.string().trim().min(1, "Give it a name.").max(255, "Keep the name under 255 characters."),
+  propertyAssetId: assetId,
+  mortgageAssetId: assetId,
+});
+
+/**
+ * A month a unit stood empty, or a one-off cost. A vacancy has no amount (any sent is
+ * dropped); a cost needs one, and a note saying what it was.
+ */
+export const rentalEventInput = z
+  .object({
+    year: z.number().int().min(1900).max(2200),
+    month: z.number().int().min(1).max(12),
+    kind: z.enum(RENTAL_EVENT_KINDS),
+    amountOre: ore.default(0),
+    note: z.string().trim().max(255, "Keep the note under 255 characters.").default(""),
+  })
+  .superRefine((event, context) => {
+    if (event.kind === "cost" && event.amountOre < 1) {
+      context.addIssue({ code: "custom", path: ["amountOre"], message: "Enter more than 0 kr." });
+    }
+
+    if (event.kind === "cost" && event.note === "") {
+      context.addIssue({ code: "custom", path: ["note"], message: "Say what it was." });
+    }
+  })
+  .transform((event) => (event.kind === "vacancy" ? { ...event, amountOre: 0 } : event));
+
 export const vehicleInput = z.object({
   registration: z.string().trim().min(2, "Enter the registration number.").max(10),
 });
@@ -148,6 +181,8 @@ export const budgetItemInput = z
     start: yearMonth,
     end: yearMonth.nullable().default(null),
     payslip: payslipInput.nullable().default(null),
+    /** The rental unit the item belongs to; null (or left out) for the household's own. */
+    rentalUnitId: z.number().int().positive().nullable().default(null),
   })
   .superRefine((item, context) => {
     if (item.payslip === null && item.amountOre < 1) {
@@ -194,6 +229,8 @@ export type AssetInput = z.input<typeof assetInput>;
 export type MonthValuesInput = z.infer<typeof monthValuesInput>;
 export type EstimatorInput = z.infer<typeof estimatorInput>;
 export type TradeInput = z.infer<typeof tradeInput>;
+export type RentalUnitInput = z.input<typeof rentalUnitInput>;
+export type RentalEventInput = z.input<typeof rentalEventInput>;
 /** What a client sends; the fee may be left out. */
 export type LoanInput = z.input<typeof loanInput>;
 /** What a client sends; the category, end and payslip may be left out. */

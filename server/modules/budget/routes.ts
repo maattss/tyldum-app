@@ -5,6 +5,8 @@ import {
   cashFlowInput,
   estimatorInput,
   loanInput,
+  rentalEventInput,
+  rentalUnitInput,
   monthValuesInput,
   tradeInput,
   vehicleInput,
@@ -34,6 +36,15 @@ import {
 import { listFinances, saveFinance } from "./repositories/finances.js";
 import { createItem, deleteItem, listItems, updateItem } from "./repositories/items.js";
 import {
+  addEvent,
+  createUnit,
+  deleteEvent,
+  deleteUnit,
+  listRentals,
+  ownsUnit,
+  updateUnit,
+} from "./repositories/rentals.js";
+import {
   addTrade,
   deleteTrade,
   marketFor,
@@ -55,6 +66,11 @@ function monthFrom(params: { year: string; month: string }): YearMonth | null {
   const at = { year: Number(params.year), month: Number(params.month) };
 
   return isRealMonth(at) ? at : null;
+}
+
+/** Whether an item may belong to this unit: none, or one of the user's own. */
+async function unitFits(db: Database, userId: string, unitId: number | null): Promise<boolean> {
+  return unitId === null || (await ownsUnit(db, userId, unitId));
 }
 
 /**
@@ -87,17 +103,26 @@ export function budgetRoutes({ database, lookupVehicle, prices, rates }: Depende
       })
 
       .post("/items", json(budgetItemInput), async (c) => {
-        const item = await createItem(database(), c.get("userId"), c.req.valid("json"));
+        const input = c.req.valid("json");
+
+        if (!(await unitFits(database(), c.get("userId"), input.rentalUnitId))) {
+          return c.json({ error: "unknown_rental_unit" }, 422);
+        }
+
+        const item = await createItem(database(), c.get("userId"), input);
 
         return c.json({ item }, 201);
       })
 
       .put("/items/:id", json(budgetItemInput), async (c) => {
         const id = idFrom(c.req.param("id"));
-        const item =
-          id === null
-            ? null
-            : await updateItem(database(), c.get("userId"), id, c.req.valid("json"));
+        const input = c.req.valid("json");
+
+        if (!(await unitFits(database(), c.get("userId"), input.rentalUnitId))) {
+          return c.json({ error: "unknown_rental_unit" }, 422);
+        }
+
+        const item = id === null ? null : await updateItem(database(), c.get("userId"), id, input);
 
         return item ? c.json({ item }) : c.json({ error: "not_found" }, 404);
       })
@@ -105,6 +130,59 @@ export function budgetRoutes({ database, lookupVehicle, prices, rates }: Depende
       .delete("/items/:id", async (c) => {
         const id = idFrom(c.req.param("id"));
         const deleted = id !== null && (await deleteItem(database(), c.get("userId"), id));
+
+        return deleted ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
+      })
+
+      // Rented-out homes, and the empty months and one-off costs recorded in them.
+      .get("/rentals", async (c) => {
+        return c.json(await listRentals(database(), c.get("userId")));
+      })
+
+      .post("/rentals", json(rentalUnitInput), async (c) => {
+        const unit = await createUnit(database(), c.get("userId"), c.req.valid("json"));
+
+        return unit === "wrong_asset"
+          ? c.json({ error: "wrong_asset" }, 422)
+          : c.json({ unit }, 201);
+      })
+
+      .put("/rentals/:id", json(rentalUnitInput), async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const unit =
+          id === null
+            ? "not_found"
+            : await updateUnit(database(), c.get("userId"), id, c.req.valid("json"));
+
+        return unit === "not_found"
+          ? c.json({ error: "not_found" }, 404)
+          : unit === "wrong_asset"
+            ? c.json({ error: "wrong_asset" }, 422)
+            : c.json({ unit });
+      })
+
+      .delete("/rentals/:id", async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const deleted = id !== null && (await deleteUnit(database(), c.get("userId"), id));
+
+        return deleted ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
+      })
+
+      .post("/rentals/:id/events", json(rentalEventInput), async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const event =
+          id === null ? null : await addEvent(database(), c.get("userId"), id, c.req.valid("json"));
+
+        return event ? c.json({ event }, 201) : c.json({ error: "not_found" }, 404);
+      })
+
+      .delete("/rentals/:id/events/:eventId", async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const eventId = idFrom(c.req.param("eventId"));
+        const deleted =
+          id !== null &&
+          eventId !== null &&
+          (await deleteEvent(database(), c.get("userId"), id, eventId));
 
         return deleted ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
       })
