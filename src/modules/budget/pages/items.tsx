@@ -1,0 +1,595 @@
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { type FormEvent, useState } from "react";
+import { toast } from "sonner";
+import { Chips } from "@/components/chips";
+import { PageHeader } from "@/components/page-header";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { type Locale, useLocale, useMessages } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { useAmounts } from "@/modules/budget/amounts";
+import { AmountsToggle } from "@/modules/budget/components/amounts-toggle";
+import { MoneyInput } from "@/modules/budget/components/money-input";
+import { StatTile } from "@/modules/budget/components/stat-tile";
+import {
+  averagePlan,
+  type BudgetItem,
+  type Cadence,
+  COST_CATEGORIES,
+  type CostCategory,
+  forecast,
+  type ItemKind,
+  monthlyShare,
+  sortItems,
+} from "@/modules/budget/domain/budget-items";
+import { currentYearMonth, monthKey, monthLabel } from "@/modules/budget/domain/year-month";
+import {
+  draftOf,
+  emptyDraft,
+  type ItemDraft,
+  type ItemErrors,
+  readItem,
+} from "@/modules/budget/forms/item";
+import { budgetMessages, localizeError } from "@/modules/budget/messages";
+import {
+  useBudgetItems,
+  useCreateItem,
+  useDeleteItem,
+  useUpdateItem,
+} from "@/modules/budget/queries";
+
+/** How many months the forecast looks ahead, this one included. */
+const FORECAST_MONTHS = 12;
+
+const en = {
+  title: "Fixed items",
+  intro:
+    "What comes in, goes out and is put aside every month, quarter or year. The month page compares each month with what you actually recorded.",
+  loadFailed: "Could not load your fixed items. Try reloading.",
+  empty: "No fixed items yet. Start with your pay, then the bills that come every month.",
+  perMonth: "per month on average",
+  fixedCosts: "Fixed costs",
+  free: "Free to spend",
+  freeCaption: (saving: string) => `after ${saving} in planned saving`,
+  kinds: { income: "Income", cost: "Costs", saving: "Saving" } satisfies Record<ItemKind, string>,
+  kind: { income: "Income", cost: "Cost", saving: "Saving" } satisfies Record<ItemKind, string>,
+  categories: {
+    housing: "Housing",
+    food: "Food",
+    transport: "Transport",
+    insurance: "Insurance",
+    subscriptions: "Subscriptions",
+    loans: "Loans",
+    other: "Other",
+  } satisfies Record<CostCategory, string>,
+  cadences: {
+    monthly: "Monthly",
+    quarterly: "Every 3 months",
+    yearly: "Yearly",
+  } satisfies Record<Cadence, string>,
+  from: (month: string) => `from ${month}`,
+  until: (month: string) => `until ${month}`,
+  ended: (month: string) => `ended ${month}`,
+  aMonth: (amount: string) => `≈ ${amount} a month`,
+  nextMonths: "The next 12 months",
+  nextMonthsCaption:
+    "Free to spend each month, with the bills that do not come every month where they fall.",
+  add: "Add item",
+  addTitle: "New fixed item",
+  editNamed: (name: string) => `Edit ${name}`,
+  editTitle: "Edit fixed item",
+  formHint: "The amount is what is paid or received each time.",
+  name: "Name",
+  whatKind: "Kind",
+  category: "Category",
+  chooseCategory: "Choose a category",
+  amount: "Amount",
+  howOften: "How often",
+  start: "First month",
+  end: "Last month",
+  endHint: "Leave empty while it runs on.",
+  added: (name: string) => `Added ${name}`,
+  addFailed: "Could not add it. Try again.",
+  deleteNamed: (name: string) => `Delete ${name}`,
+  deleteTitle: (name: string) => `Delete ${name}?`,
+  deleteBody:
+    "It goes from every month's budget, past months too. To stop it from a month on, set its last month instead.",
+  deleted: (name: string) => `Deleted ${name}`,
+  deleteFailed: "Could not delete it. Try again.",
+  delete: "Delete",
+};
+
+const no: typeof en = {
+  title: "Faste poster",
+  intro:
+    "Det som kommer inn, går ut og settes av hver måned, hvert kvartal eller hvert år. Månedssiden sammenligner hver måned med det du faktisk har registrert.",
+  loadFailed: "Kunne ikke hente de faste postene. Prøv å laste inn siden på nytt.",
+  empty: "Ingen faste poster ennå. Begynn med lønnen, så regningene som kommer hver måned.",
+  perMonth: "per måned i snitt",
+  fixedCosts: "Faste kostnader",
+  free: "Fritt å bruke",
+  freeCaption: (saving: string) => `etter ${saving} i planlagt sparing`,
+  kinds: { income: "Inntekter", cost: "Kostnader", saving: "Sparing" },
+  kind: { income: "Inntekt", cost: "Kostnad", saving: "Sparing" },
+  categories: {
+    housing: "Bolig",
+    food: "Mat",
+    transport: "Transport",
+    insurance: "Forsikring",
+    subscriptions: "Abonnementer",
+    loans: "Lån",
+    other: "Annet",
+  },
+  cadences: { monthly: "Hver måned", quarterly: "Hver 3. måned", yearly: "Hvert år" },
+  from: (month: string) => `fra ${month}`,
+  until: (month: string) => `til ${month}`,
+  ended: (month: string) => `sluttet ${month}`,
+  aMonth: (amount: string) => `≈ ${amount} i måneden`,
+  nextMonths: "De neste 12 månedene",
+  nextMonthsCaption:
+    "Fritt å bruke hver måned, med regningene som ikke kommer hver måned der de faller.",
+  add: "Legg til post",
+  addTitle: "Ny fast post",
+  editNamed: (name: string) => `Rediger ${name}`,
+  editTitle: "Rediger fast post",
+  formHint: "Beløpet er det som betales eller kommer inn hver gang.",
+  name: "Navn",
+  whatKind: "Type",
+  category: "Kategori",
+  chooseCategory: "Velg en kategori",
+  amount: "Beløp",
+  howOften: "Hvor ofte",
+  start: "Første måned",
+  end: "Siste måned",
+  endHint: "La stå tom så lenge den løper.",
+  added: (name: string) => `La til ${name}`,
+  addFailed: "Kunne ikke legge den til. Prøv igjen.",
+  deleteNamed: (name: string) => `Slett ${name}`,
+  deleteTitle: (name: string) => `Slette ${name}?`,
+  deleteBody:
+    "Den forsvinner fra budsjettet for alle måneder, også de som har vært. For å stoppe den fra en måned av, sett heller siste måned.",
+  deleted: (name: string) => `Slettet ${name}`,
+  deleteFailed: "Kunne ikke slette den. Prøv igjen.",
+  delete: "Slett",
+};
+
+const messages = { en, no };
+
+export function ItemsPage() {
+  const items = useBudgetItems();
+  const t = useMessages(messages);
+
+  return (
+    <div className="max-w-3xl">
+      <PageHeader title={t.title}>
+        <div className="flex gap-2">
+          <AmountsToggle />
+          <ItemDialog />
+        </div>
+      </PageHeader>
+      <p className="text-muted-foreground -mt-2 mb-6 text-sm">{t.intro}</p>
+
+      {items.isPending ? (
+        <Skeleton className="h-64" />
+      ) : items.isError ? (
+        <p className="text-destructive text-sm">{t.loadFailed}</p>
+      ) : items.data.length === 0 ? (
+        <p className="text-sm">{t.empty}</p>
+      ) : (
+        <ItemsOverview items={items.data} />
+      )}
+    </div>
+  );
+}
+
+function ItemsOverview({ items }: { items: BudgetItem[] }) {
+  const now = currentYearMonth();
+  const { kr } = useAmounts();
+  const t = useMessages(messages);
+  const common = useMessages(budgetMessages);
+  const average = averagePlan(items, now);
+  const sorted = sortItems(items);
+
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <StatTile label={common.income} ore={average.income} caption={t.perMonth} />
+        <StatTile label={t.fixedCosts} ore={average.costs} caption={t.perMonth} />
+        <StatTile label={t.free} ore={average.free} caption={t.freeCaption(kr(average.saving))} />
+      </div>
+
+      <div className="mt-8 space-y-8">
+        {(["income", "cost", "saving"] as const).map((kind) => {
+          const group = sorted.filter((item) => item.kind === kind);
+
+          return group.length === 0 ? null : (
+            <section key={kind}>
+              <h2 className="mb-3 font-medium">{t.kinds[kind]}</h2>
+              <div className="bg-card divide-y overflow-hidden rounded-[20px]">
+                {group.map((item) => (
+                  <ItemRow key={item.id} item={item} />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      <Forecast items={items} />
+    </>
+  );
+}
+
+/** "Every 3 months · Housing · from Feb 2026", as the line under an item's name. */
+function scheduleLine(item: BudgetItem, locale: Locale, t: typeof en): string {
+  const now = currentYearMonth();
+  const parts = [t.cadences[item.cadence]];
+
+  if (item.category !== null) {
+    parts.push(t.categories[item.category]);
+  }
+
+  if (monthKey(item.start) > monthKey(now)) {
+    parts.push(t.from(monthLabel(item.start, locale)));
+  }
+
+  if (item.end !== null) {
+    parts.push(
+      monthKey(item.end) < monthKey(now)
+        ? t.ended(monthLabel(item.end, locale))
+        : t.until(monthLabel(item.end, locale)),
+    );
+  }
+
+  return parts.join(" · ");
+}
+
+function ItemRow({ item }: { item: BudgetItem }) {
+  const { locale } = useLocale();
+  const { kr } = useAmounts();
+  const t = useMessages(messages);
+  const now = currentYearMonth();
+  // Ended items stay listed, faded, so a past month's budget can still be explained.
+  const over = item.end !== null && monthKey(item.end) < monthKey(now);
+
+  return (
+    <div className={cn("group flex items-center gap-3 p-4", over && "opacity-60")}>
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{item.name}</div>
+        <div className="text-muted-foreground text-sm">{scheduleLine(item, locale, t)}</div>
+      </div>
+      <div className="shrink-0 text-right">
+        <div className="font-medium tabular-nums">{kr(item.amountOre)}</div>
+        {item.cadence !== "monthly" && (
+          <div className="text-muted-foreground text-sm tabular-nums">
+            {t.aMonth(kr(monthlyShare(item)))}
+          </div>
+        )}
+      </div>
+      <div className="flex opacity-40 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+        <ItemDialog item={item} />
+        <DeleteItemButton item={item} />
+      </div>
+    </div>
+  );
+}
+
+function Forecast({ items }: { items: BudgetItem[] }) {
+  const { locale } = useLocale();
+  const { kr } = useAmounts();
+  const t = useMessages(messages);
+  const months = forecast(items, currentYearMonth(), FORECAST_MONTHS);
+
+  return (
+    <section className="mt-12">
+      <h2 className="font-medium">{t.nextMonths}</h2>
+      <p className="text-muted-foreground mb-4 text-sm">{t.nextMonthsCaption}</p>
+      <div className="bg-card divide-y overflow-hidden rounded-[20px]">
+        {months.map(({ at, plan, irregular }) => (
+          <div key={monthKey(at)} className="px-4 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm font-medium">{monthLabel(at, locale)}</span>
+              <span className={cn("font-medium tabular-nums", plan.free < 0 && "text-destructive")}>
+                {kr(plan.free)}
+              </span>
+            </div>
+            {/* Named in full, on a line of their own: they are why this month differs. */}
+            {irregular.length > 0 && (
+              <div className="text-muted-foreground mt-0.5 text-sm">
+                {irregular.map((item) => `${item.name} ${kr(item.amountOre)}`).join(", ")}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Adds an item, or with `item` edits it; the trigger is a button or a pencil. */
+function ItemDialog({ item }: { item?: BudgetItem }) {
+  const [open, setOpen] = useState(false);
+  const fresh = () => (item ? draftOf(item) : emptyDraft(currentYearMonth()));
+  const [draft, setDraft] = useState<ItemDraft>(fresh);
+  const [errors, setErrors] = useState<ItemErrors>({});
+  const create = useCreateItem();
+  const update = useUpdateItem();
+  const t = useMessages(messages);
+  const common = useMessages(budgetMessages);
+  const pending = create.isPending || update.isPending;
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const result = readItem(draft);
+
+    if (!result.ok) {
+      setErrors(result.errors);
+      return;
+    }
+
+    setErrors({});
+    const done = {
+      onSuccess: () => {
+        toast.success(item ? common.savedToast : t.added(result.input.name));
+        setOpen(false);
+      },
+      onError: () => toast.error(item ? common.saveFailed : t.addFailed),
+    };
+
+    if (item) {
+      update.mutate({ id: item.id, input: result.input }, done);
+    } else {
+      create.mutate(result.input, done);
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // Start from the item as it is (or empty) each time, not from an abandoned edit.
+        if (next) {
+          setDraft(fresh());
+          setErrors({});
+        }
+        setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        {item ? (
+          <Button variant="ghost" size="icon" aria-label={t.editNamed(item.name)}>
+            <Pencil />
+          </Button>
+        ) : (
+          <Button size="lg" className="h-11">
+            <Plus />
+            {t.add}
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
+        <form onSubmit={submit} noValidate className="space-y-6">
+          <DialogHeader>
+            <DialogTitle>{item ? t.editTitle : t.addTitle}</DialogTitle>
+            <DialogDescription>{t.formHint}</DialogDescription>
+          </DialogHeader>
+          <ItemFields
+            draft={draft}
+            onChange={setDraft}
+            errors={errors}
+            idPrefix={item ? `item-${item.id}` : "new-item"}
+          />
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">{common.cancel}</Button>
+            </DialogClose>
+            <Button type="submit" disabled={pending}>
+              {item ? common.save : t.add}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ItemFields({
+  draft,
+  onChange,
+  errors,
+  idPrefix,
+}: {
+  draft: ItemDraft;
+  onChange: (draft: ItemDraft) => void;
+  errors: ItemErrors;
+  idPrefix: string;
+}) {
+  const t = useMessages(messages);
+  const id = (field: keyof ItemDraft) => `${idPrefix}-${field}`;
+  const set = <Field extends keyof ItemDraft>(field: Field, value: ItemDraft[Field]) =>
+    onChange({ ...draft, [field]: value });
+
+  return (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <Label htmlFor={id("name")}>{t.name}</Label>
+        <Input
+          id={id("name")}
+          value={draft.name}
+          onChange={(event) => set("name", event.target.value)}
+          aria-invalid={errors.name !== undefined}
+          autoComplete="off"
+        />
+        <FieldError message={errors.name} />
+      </div>
+
+      <div className="space-y-2">
+        <Label>{t.whatKind}</Label>
+        <Chips
+          label={t.whatKind}
+          value={draft.kind}
+          onChange={(kind) => set("kind", kind)}
+          options={(["income", "cost", "saving"] as const).map((kind) => ({
+            value: kind,
+            label: t.kind[kind],
+          }))}
+        />
+      </div>
+
+      {draft.kind === "cost" && (
+        <div className="space-y-2">
+          <Label htmlFor={id("category")}>{t.category}</Label>
+          <Select
+            value={draft.category}
+            onValueChange={(category) => set("category", category as CostCategory)}
+          >
+            <SelectTrigger
+              id={id("category")}
+              className="w-full"
+              aria-invalid={errors.category !== undefined}
+            >
+              <SelectValue placeholder={t.chooseCategory} />
+            </SelectTrigger>
+            <SelectContent>
+              {COST_CATEGORIES.map((category) => (
+                <SelectItem key={category} value={category}>
+                  {t.categories[category]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FieldError message={errors.category} />
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <Label htmlFor={id("amount")}>{t.amount}</Label>
+        <MoneyInput
+          id={id("amount")}
+          value={draft.amount}
+          onValueChange={(amount) => set("amount", amount)}
+          aria-invalid={errors.amount !== undefined}
+        />
+        <FieldError message={errors.amount} />
+      </div>
+
+      <div className="space-y-2">
+        <Label>{t.howOften}</Label>
+        <Chips
+          label={t.howOften}
+          value={draft.cadence}
+          onChange={(cadence) => set("cadence", cadence)}
+          options={(["monthly", "quarterly", "yearly"] as const).map((cadence) => ({
+            value: cadence,
+            label: t.cadences[cadence],
+          }))}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-2">
+          <Label htmlFor={id("start")}>{t.start}</Label>
+          <Input
+            id={id("start")}
+            type="month"
+            placeholder="2026-10"
+            value={draft.start}
+            onChange={(event) => set("start", event.target.value)}
+            aria-invalid={errors.start !== undefined}
+          />
+          <FieldError message={errors.start} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={id("end")}>{t.end}</Label>
+          <Input
+            id={id("end")}
+            type="month"
+            placeholder="2027-12"
+            value={draft.end}
+            onChange={(event) => set("end", event.target.value)}
+            aria-invalid={errors.end !== undefined}
+            aria-describedby={`${id("end")}-hint`}
+          />
+          <FieldError message={errors.end} />
+        </div>
+      </div>
+      <p id={`${id("end")}-hint`} className="text-muted-foreground -mt-3 text-sm">
+        {t.endHint}
+      </p>
+    </div>
+  );
+}
+
+function DeleteItemButton({ item }: { item: BudgetItem }) {
+  const remove = useDeleteItem();
+  const t = useMessages(messages);
+  const common = useMessages(budgetMessages);
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t.deleteNamed(item.name)}>
+          <Trash2 />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t.deleteTitle(item.name)}</AlertDialogTitle>
+          <AlertDialogDescription>{t.deleteBody}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() =>
+              remove.mutate(item.id, {
+                onSuccess: () => toast.success(t.deleted(item.name)),
+                onError: () => toast.error(t.deleteFailed),
+              })
+            }
+          >
+            {t.delete}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function FieldError({ message }: { message: string | undefined }) {
+  const { locale } = useLocale();
+
+  return message === undefined ? null : (
+    <p className="text-destructive text-sm">{localizeError(message, locale)}</p>
+  );
+}

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import {
   assetInput,
+  budgetItemInput,
   cashFlowInput,
   estimatorInput,
   monthValuesInput,
@@ -28,6 +29,7 @@ import {
   setEstimator,
 } from "./repositories/estimators.js";
 import { listFinances, saveFinance } from "./repositories/finances.js";
+import { createItem, deleteItem, listItems, updateItem } from "./repositories/items.js";
 import {
   addTrade,
   deleteTrade,
@@ -74,6 +76,34 @@ export function budgetRoutes({ database, lookupVehicle, prices, rates }: Depende
         const finance = await saveFinance(database(), c.get("userId"), at, c.req.valid("json"));
 
         return c.json({ finance });
+      })
+
+      // The budget's fixed items: income, costs and savings on their cadences.
+      .get("/items", async (c) => {
+        return c.json({ items: await listItems(database(), c.get("userId")) });
+      })
+
+      .post("/items", json(budgetItemInput), async (c) => {
+        const item = await createItem(database(), c.get("userId"), c.req.valid("json"));
+
+        return c.json({ item }, 201);
+      })
+
+      .put("/items/:id", json(budgetItemInput), async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const item =
+          id === null
+            ? null
+            : await updateItem(database(), c.get("userId"), id, c.req.valid("json"));
+
+        return item ? c.json({ item }) : c.json({ error: "not_found" }, 404);
+      })
+
+      .delete("/items/:id", async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const deleted = id !== null && (await deleteItem(database(), c.get("userId"), id));
+
+        return deleted ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
       })
 
       // Assets with their history, estimate settings, vehicle details and trades, plus

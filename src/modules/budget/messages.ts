@@ -6,6 +6,7 @@ import {
   shareBp,
   sharePercent,
 } from "@/modules/budget/domain/portfolio";
+import { MONTH_MESSAGE } from "@/modules/budget/forms/item";
 import { MESSAGES } from "@/modules/budget/forms/month";
 
 /** Copy that several budget pages and components share. */
@@ -81,9 +82,16 @@ const ERROR_TRANSLATIONS: Record<string, string> = {
   "The share must be more than 0 %.": "Andelen må være mer enn 0 %.",
   "The share can be at most 100 %.": "Andelen kan være høyst 100 %.",
   "Enter a date.": "Skriv inn en dato.",
+  "Choose a kind.": "Velg hva slags post det er.",
+  "Choose a category.": "Velg en kategori.",
+  "Enter more than 0 kr.": "Skriv inn mer enn 0 kr.",
+  "Choose how often.": "Velg hvor ofte.",
+  "The end cannot be before the start.": "Slutten kan ikke være før starten.",
   // queries.ts
   "No vehicle has that registration number.": "Ingen kjøretøy har det registreringsnummeret.",
   "That is not a Norwegian registration number.": "Det er ikke et norsk registreringsnummer.",
+  // forms/item.ts
+  [MONTH_MESSAGE]: "Velg en måned.",
   // forms/month.ts
   [MESSAGES.notANumber]: "Skriv inn et beløp, for eksempel 45 000.",
   [MESSAGES.blankOrNumber]: "Skriv inn et beløp, eller la feltet stå tomt.",

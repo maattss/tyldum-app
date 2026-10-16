@@ -169,11 +169,12 @@ in the repo.
 
 **Budget from recurring items (M-L):**
 
-- [ ] **Recurring items:** `budget_items` with name, kind (income, cost, saving), amount,
-      cadence (monthly, every 3 months, yearly) and the month it starts, an optional end,
-      and a category (housing, food, transport, insurance, subscriptions, loans). An item
-      every 3 months counts a third per month in the averages, and in full in the month it
-      falls due.
+- [x] **Recurring items** (`/budget/items`, "Faste poster"): `budget_items` (migration 0017) with name, kind (income, cost, saving), amount each time it falls due, cadence
+      (monthly, every 3 months, yearly) from a start month, an optional last month, and a
+      category for costs (housing, food, transport, insurance, subscriptions, loans,
+      other). The page shows the average month (a quarterly item counts a third), the
+      items by kind, and the next 12 months' "free to spend" with the irregular bills
+      named where they fall (`domain/budget-items.ts`).
 - [ ] **Income:** net pay from the payslip (gross, tax, benefits in kind and deductions
       kept so a raise or a new tax rate is one change), plus rent.
 - [ ] **Loans split into interest and principal:** a loan's term has interest, principal
@@ -181,9 +182,11 @@ in the repo.
       each loan's rate and term amount (mortgages, student loan) and estimate the split
       from the remaining balance, so the liability's monthly value can also be estimated
       instead of typed.
-- [ ] **The month view:** budgeted income − fixed costs − food = what is left for own
-      spending and saving; then actual (from `monthly_finances`) against budget. A forecast
-      for the next months, with quarterly bills in the months they fall.
+- [x] **The month view:** the month page has a Budget section: income, spending and
+      saved, budget against what was recorded in `monthly_finances`, with the month's fixed
+      costs, what is free to spend and the irregular bills due. Budgeted spending is
+      everything but the planned saving.
+- [ ] **Mats:** enter the real fixed items (pay, rent in, fixed costs, food, savings).
 - [ ] Later, maybe: import of the bank's due-payments list or transactions (CSV or open
       banking) to suggest items; not before the manual model works.
 
