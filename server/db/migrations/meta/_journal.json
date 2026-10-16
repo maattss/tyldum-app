@@ -127,6 +127,13 @@
       "when": 1792177941993,
       "tag": "0017_budget_items",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1792178854123,
+      "tag": "0018_budget_payslip",
+      "breakpoints": true
     }
   ]
 }

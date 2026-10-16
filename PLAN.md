@@ -175,8 +175,12 @@ in the repo.
       other). The page shows the average month (a quarterly item counts a third), the
       items by kind, and the next 12 months' "free to spend" with the irregular bills
       named where they fall (`domain/budget-items.ts`).
-- [ ] **Income:** net pay from the payslip (gross, tax, benefits in kind and deductions
-      kept so a raise or a new tax rate is one change), plus rent.
+- [x] **Income from the payslip** (migration 0018, `budget_items.payslip`): monthly
+      income may be entered as pay before tax, benefits in kind, tax (table amount or
+      percentage) and deductions after tax; the item's amount is the net pay, worked out
+      by the API. A table amount is halved in December, as the tax tables are built for;
+      a percentage applies to pay plus benefits in kind every month. Holiday pay (June) is
+      not modelled: enter it as a yearly income item. Rent in is a plain income item.
 - [ ] **Loans split into interest and principal:** a loan's term has interest, principal
       and fees; interest and fees are costs, principal is saving (it lowers debt). Store
       each loan's rate and term amount (mortgages, student loan) and estimate the split

@@ -19,6 +19,7 @@ const columns = {
   startMonth: budgetItems.startMonth,
   endYear: budgetItems.endYear,
   endMonth: budgetItems.endMonth,
+  payslip: budgetItems.payslip,
 };
 
 function toItem(row: Awaited<ReturnType<typeof selectItems>>[number]): BudgetItem {
@@ -29,6 +30,7 @@ function toItem(row: Awaited<ReturnType<typeof selectItems>>[number]): BudgetIte
     category: row.category,
     amountOre: row.amountOre,
     cadence: row.cadence,
+    payslip: row.payslip,
     start: { year: row.startYear, month: row.startMonth },
     end:
       row.endYear === null || row.endMonth === null
@@ -48,6 +50,7 @@ function toRow(input: ItemInput) {
     startMonth: input.start.month,
     endYear: input.end?.year ?? null,
     endMonth: input.end?.month ?? null,
+    payslip: input.payslip,
   };
 }
 

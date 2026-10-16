@@ -6,7 +6,7 @@ import {
   shareBp,
   sharePercent,
 } from "@/modules/budget/domain/portfolio";
-import { MONTH_MESSAGE } from "@/modules/budget/forms/item";
+import { MONTH_MESSAGE, RATE_MESSAGE } from "@/modules/budget/forms/item";
 import { MESSAGES } from "@/modules/budget/forms/month";
 
 /** Copy that several budget pages and components share. */
@@ -87,11 +87,19 @@ const ERROR_TRANSLATIONS: Record<string, string> = {
   "Enter more than 0 kr.": "Skriv inn mer enn 0 kr.",
   "Choose how often.": "Velg hvor ofte.",
   "The end cannot be before the start.": "Slutten kan ikke være før starten.",
+  "Enter the pay before tax.": "Skriv inn lønnen før skatt.",
+  "Enter the tax rate.": "Skriv inn skatteprosenten.",
+  "Use at most two decimals.": "Bruk høyst to desimaler.",
+  "Use at most 100 %.": "Bruk høyst 100 %.",
+  "Only monthly income comes from a payslip.": "Bare månedlig inntekt kan komme fra en lønnsslipp.",
+  "Tax and deductions leave nothing to pay out.":
+    "Skatt og trekk lar ingenting bli igjen til utbetaling.",
   // queries.ts
   "No vehicle has that registration number.": "Ingen kjøretøy har det registreringsnummeret.",
   "That is not a Norwegian registration number.": "Det er ikke et norsk registreringsnummer.",
   // forms/item.ts
   [MONTH_MESSAGE]: "Velg en måned.",
+  [RATE_MESSAGE]: "Skriv inn en prosent, for eksempel 32 eller 32,5.",
   // forms/month.ts
   [MESSAGES.notANumber]: "Skriv inn et beløp, for eksempel 45 000.",
   [MESSAGES.blankOrNumber]: "Skriv inn et beløp, eller la feltet stå tomt.",
