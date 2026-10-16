@@ -1,24 +1,42 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useSession } from "@/lib/auth-client";
+import { rememberSession } from "@/lib/session-hint";
 
 /**
  * Drop every cached response when the signed-in user changes (including signing out), so
  * nothing fetched for one session is ever shown to the next.
+ *
+ * The first answer to the session check is not a change: pages start fetching before it
+ * arrives (see useSignedInUser), and what they fetch was answered for the session cookie
+ * this check is about, so clearing it would only throw away the start-up's requests.
  */
 export function ClearCacheOnUserChange() {
-  const { data } = useSession();
+  const { data, isPending } = useSession();
   // Optional chaining all the way: anything but a real session counts as signed out.
-  const userId = data?.user?.id ?? null;
+  const user = data?.user ?? null;
+  const userId = user?.id ?? null;
   const client = useQueryClient();
-  const previous = useRef(userId);
+  // undefined until the session check has answered once.
+  const previous = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
-    if (previous.current !== userId) {
-      client.clear();
-      previous.current = userId;
+    if (isPending) {
+      return;
     }
-  }, [client, userId]);
+
+    if (previous.current !== undefined && previous.current !== userId) {
+      client.clear();
+    }
+
+    previous.current = userId;
+  }, [client, isPending, userId]);
+
+  useEffect(() => {
+    if (!isPending) {
+      rememberSession(user);
+    }
+  }, [isPending, user]);
 
   return null;
 }
