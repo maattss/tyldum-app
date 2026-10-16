@@ -14,11 +14,13 @@ import {
   useAssets,
   useBudgetItems,
   useFinances,
+  useRentals,
   useSaveCashFlow,
   useSaveMonthValues,
 } from "@/modules/budget/queries";
 import { type BudgetItem, isDueIn, loanItems, planFor } from "@/modules/budget/domain/budget-items";
 import type { Valuation } from "@/modules/budget/domain/estimate";
+import { withRentalEvents } from "@/modules/budget/domain/rental";
 import { formatNumber, MINUS_SIGN, type Ore } from "@/modules/budget/domain/money";
 import { toInputValue } from "@/modules/budget/domain/money-input";
 import {
@@ -128,6 +130,7 @@ export function MonthPage() {
   const at = useMonthFromUrl();
   const finances = useFinances();
   const items = useBudgetItems();
+  const rentals = useRentals();
   const assets = useAssets();
   const { locale } = useLocale();
   const t = useMessages(messages);
@@ -195,7 +198,12 @@ export function MonthPage() {
           <BudgetAgainstActual
             at={at}
             // Loans with terms add their term; until the assets load, the entered items.
-            items={[...items.data, ...(assets.data ? loanItems(assets.data.portfolio, at) : [])]}
+            // Rentals' empty months and one-off costs change the month too.
+            items={withRentalEvents(
+              [...items.data, ...(assets.data ? loanItems(assets.data.portfolio, at) : [])],
+              rentals.data?.events ?? [],
+              at,
+            )}
             saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
           />
         )}

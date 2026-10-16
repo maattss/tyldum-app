@@ -10,6 +10,8 @@ import type {
   CashFlowInput,
   EstimatorInput,
   LoanInput,
+  RentalEventInput,
+  RentalUnitInput,
   MonthValuesInput,
   TradeInput,
 } from "./contract";
@@ -21,6 +23,7 @@ export const queryKeys = {
   assets: ["assets"],
   finances: ["finances"],
   items: ["budget-items"],
+  rentals: ["rentals"],
   instruments: (query: string) => ["instruments", query],
 } as const;
 
@@ -304,5 +307,68 @@ export function useDeleteItem() {
     mutationFn: async (id: number) =>
       ok(api.api.budget.items[":id"].$delete({ param: { id: String(id) } })),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.items }),
+  });
+}
+
+/** Rented-out homes, and the empty months and one-off costs recorded in them. */
+export function useRentals() {
+  return useQuery({
+    queryKey: queryKeys.rentals,
+    queryFn: async () => okJson(api.api.budget.rentals.$get()),
+  });
+}
+
+/** Add a rental unit, or with an id change it. */
+export function useSaveUnit() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, input }: { id: number | null; input: RentalUnitInput }) =>
+      id === null
+        ? ok(api.api.budget.rentals.$post({ json: input }))
+        : ok(api.api.budget.rentals[":id"].$put({ param: { id: String(id) }, json: input })),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.rentals }),
+  });
+}
+
+/** Delete a rental unit and its events; its items become the household's own. */
+export function useDeleteUnit() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: number) =>
+      ok(api.api.budget.rentals[":id"].$delete({ param: { id: String(id) } })),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: queryKeys.rentals });
+      await client.invalidateQueries({ queryKey: queryKeys.items });
+    },
+  });
+}
+
+/** Record an empty month or a one-off cost. */
+export function useAddEvent(unitId: number) {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: RentalEventInput) =>
+      ok(
+        api.api.budget.rentals[":id"].events.$post({ param: { id: String(unitId) }, json: input }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.rentals }),
+  });
+}
+
+/** Delete an event recorded by mistake. */
+export function useDeleteEvent(unitId: number) {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (eventId: number) =>
+      ok(
+        api.api.budget.rentals[":id"].events[":eventId"].$delete({
+          param: { id: String(unitId), eventId: String(eventId) },
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.rentals }),
   });
 }

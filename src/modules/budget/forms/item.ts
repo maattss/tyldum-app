@@ -32,6 +32,8 @@ export type ItemDraft = {
   /** The percentage as typed ("32,5"). */
   taxRate: string;
   taxAmount: string;
+  /** The rental unit the item belongs to; null for the household's own. */
+  rentalUnitId: number | null;
 };
 
 /** Per field, plus `payslip` for what is wrong with the payslip as a whole. */
@@ -78,6 +80,7 @@ export function emptyDraft(now: YearMonth): ItemDraft {
     start: toMonthInput(now),
     end: "",
     ...PAYSLIP_FIELDS,
+    rentalUnitId: null,
   };
 }
 
@@ -89,6 +92,7 @@ export function draftOf(item: BudgetItem): ItemDraft {
     cadence: item.cadence,
     start: toMonthInput(item.start),
     end: item.end === null ? "" : toMonthInput(item.end),
+    rentalUnitId: item.rentalUnitId ?? null,
     ...(item.payslip === null
       ? PAYSLIP_FIELDS
       : {
@@ -224,6 +228,7 @@ export function readItem(draft: ItemDraft): Result<BudgetItemInput, ItemErrors> 
     start: start ?? { year: 2000, month: 1 },
     end,
     payslip: payslip.payslip,
+    rentalUnitId: draft.rentalUnitId,
   });
 
   if (!parsed.success) {

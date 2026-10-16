@@ -248,7 +248,7 @@ describe("items from a loan's terms", () => {
       saving: kr(2_500),
     });
     expect(
-      forecast([salary], at, 2, (month) => loanItems(portfolio, month)).map(
+      forecast([salary], at, 2, (items, month) => [...items, ...loanItems(portfolio, month)]).map(
         (month) => month.plan.costs,
       ),
     ).toEqual([kr(5_025), kr(5_012.5)]);

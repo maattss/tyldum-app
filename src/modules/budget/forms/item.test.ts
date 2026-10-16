@@ -23,6 +23,7 @@ describe("readItem", () => {
         start: { year: 2026, month: 10 },
         end: { year: 2027, month: 6 },
         payslip: null,
+        rentalUnitId: null,
       },
     });
   });

@@ -54,7 +54,7 @@ describe("budget items", () => {
 
     const item = await add(user, fees);
 
-    expect(item).toEqual({ id: item.id, ...fees, end: null, payslip: null });
+    expect(item).toEqual({ id: item.id, ...fees, end: null, payslip: null, rentalUnitId: null });
     expect(await list(user)).toEqual([item]);
 
     const changed = await call(user, "PUT", `/${item.id}`, {

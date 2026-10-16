@@ -1,4 +1,4 @@
-import { CalendarDays, LayoutDashboard, PiggyBank, Repeat, Wallet } from "lucide-react";
+import { Building, CalendarDays, LayoutDashboard, PiggyBank, Repeat, Wallet } from "lucide-react";
 import { lazy } from "react";
 import type { AppModule } from "../types";
 
@@ -16,6 +16,7 @@ export const budgetModule: AppModule = {
     { path: "", label: { en: "Overview", no: "Oversikt" }, icon: LayoutDashboard },
     { path: "/month", label: { en: "Month", no: "Måned" }, icon: CalendarDays },
     { path: "/items", label: { en: "Fixed items", no: "Faste poster" }, icon: Repeat },
+    { path: "/rental", label: { en: "Rental", no: "Utleie" }, icon: Building },
     { path: "/assets", label: { en: "Assets", no: "Eiendeler" }, icon: Wallet },
   ],
   // Pages load on demand, so the charting library is only downloaded once a page that
@@ -32,6 +33,10 @@ export const budgetModule: AppModule = {
     {
       path: "items",
       lazy: async () => ({ Component: (await import("./pages/items")).ItemsPage }),
+    },
+    {
+      path: "rental",
+      lazy: async () => ({ Component: (await import("./pages/rental")).RentalPage }),
     },
     {
       path: "assets",
