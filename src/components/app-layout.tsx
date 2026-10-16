@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from "react-router";
+import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { AppSidebar } from "@/components/app-sidebar";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -44,6 +44,9 @@ export function AppLayout() {
         </main>
       </SidebarInset>
       <MobileTabBar />
+      {/* A new page opens at the top, and Back returns to where you were; without this a
+          tab opened at the previous page's scroll position. */}
+      <ScrollRestoration />
     </SidebarProvider>
   );
 }

@@ -78,9 +78,16 @@ function TabLink({ tab: { to, label, icon: Icon, current } }: { tab: Tab }) {
     <NavLink
       to={to}
       aria-current={current ? "page" : undefined}
+      onClick={(event) => {
+        // As in iOS apps: tapping the tab you are on takes you to the top, not nowhere.
+        if (current && window.location.pathname === to) {
+          event.preventDefault();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }}
       className={cn(
-        "press flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full active:bg-muted/60",
-        current ? "text-highlight" : "text-muted-foreground",
+        "press flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full transition-colors active:bg-muted/60",
+        current ? "text-highlight bg-muted/60" : "text-muted-foreground",
       )}
     >
       <Icon className="size-[22px]" />
