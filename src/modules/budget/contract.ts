@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { ASSET_TYPES } from "./domain/asset-type.js";
 import { SSB_HOUSING_TYPES, SSB_REGIONS } from "./domain/estimate.js";
+import { CADENCES, COST_CATEGORIES, ITEM_KINDS } from "./domain/budget-items.js";
 import type { MonthCashFlow } from "./domain/cash-flow.js";
+import { monthKey } from "./domain/year-month.js";
 
 /**
  * The request bodies the API accepts, shared by the SPA's forms and the server.
@@ -82,11 +84,52 @@ export const tradeInput = z.object({
   amountOre: ore,
 });
 
+const yearMonth = z.object({
+  year: z.number().int().min(1900).max(2200),
+  month: z.number().int().min(1).max(12),
+});
+
+/**
+ * A fixed item in the budget. A cost needs a category; income and savings have none, and
+ * any category sent with them is dropped. The end month, when there is one, is the last
+ * month the item counts in.
+ */
+export const budgetItemInput = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Give it a name.")
+      .max(255, "Keep the name under 255 characters."),
+    kind: z.enum(ITEM_KINDS, { error: "Choose a kind." }),
+    category: z.enum(COST_CATEGORIES, { error: "Choose a category." }).nullable().default(null),
+    amountOre: ore.min(1, "Enter more than 0 kr."),
+    cadence: z.enum(CADENCES, { error: "Choose how often." }),
+    start: yearMonth,
+    end: yearMonth.nullable().default(null),
+  })
+  .superRefine((item, context) => {
+    if (item.kind === "cost" && item.category === null) {
+      context.addIssue({ code: "custom", path: ["category"], message: "Choose a category." });
+    }
+
+    if (item.end !== null && monthKey(item.end) < monthKey(item.start)) {
+      context.addIssue({
+        code: "custom",
+        path: ["end"],
+        message: "The end cannot be before the start.",
+      });
+    }
+  })
+  .transform((item) => ({ ...item, category: item.kind === "cost" ? item.category : null }));
+
 export type CashFlowInput = z.infer<typeof cashFlowInput>;
 /** What a client sends; the share may be left out (the whole asset). */
 export type AssetInput = z.input<typeof assetInput>;
 export type MonthValuesInput = z.infer<typeof monthValuesInput>;
 export type EstimatorInput = z.infer<typeof estimatorInput>;
 export type TradeInput = z.infer<typeof tradeInput>;
+/** What a client sends; the category and end may be left out. */
+export type BudgetItemInput = z.input<typeof budgetItemInput>;
 
 export type MonthlyFinance = MonthCashFlow;

@@ -6,6 +6,7 @@ import type { YearMonth } from "@/modules/budget/domain/year-month";
 import { api, ok, okJson } from "../../lib/api/client";
 import type {
   AssetInput,
+  BudgetItemInput,
   CashFlowInput,
   EstimatorInput,
   MonthValuesInput,
@@ -18,6 +19,7 @@ import type {
 export const queryKeys = {
   assets: ["assets"],
   finances: ["finances"],
+  items: ["budget-items"],
   instruments: (query: string) => ["instruments", query],
 } as const;
 
@@ -242,5 +244,45 @@ export function useDeleteTrade(assetId: number) {
         }),
       ),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}
+
+/** The budget's fixed items: income, costs and savings. */
+export function useBudgetItems() {
+  return useQuery({
+    queryKey: queryKeys.items,
+    queryFn: async () => (await okJson(api.api.budget.items.$get())).items,
+  });
+}
+
+/** Add a fixed item. */
+export function useCreateItem() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: BudgetItemInput) => ok(api.api.budget.items.$post({ json: input })),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.items }),
+  });
+}
+
+/** Change a fixed item's name, amount, cadence or months. */
+export function useUpdateItem() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, input }: { id: number; input: BudgetItemInput }) =>
+      ok(api.api.budget.items[":id"].$put({ param: { id: String(id) }, json: input })),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.items }),
+  });
+}
+
+/** Delete a fixed item. */
+export function useDeleteItem() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: number) =>
+      ok(api.api.budget.items[":id"].$delete({ param: { id: String(id) } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.items }),
   });
 }

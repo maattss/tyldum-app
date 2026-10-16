@@ -12,10 +12,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { MonthlyFinance } from "@/modules/budget/contract";
 import {
   useAssets,
+  useBudgetItems,
   useFinances,
   useSaveCashFlow,
   useSaveMonthValues,
 } from "@/modules/budget/queries";
+import { type BudgetItem, isDueIn, planFor } from "@/modules/budget/domain/budget-items";
 import type { Valuation } from "@/modules/budget/domain/estimate";
 import { formatNumber, MINUS_SIGN, type Ore } from "@/modules/budget/domain/money";
 import { toInputValue } from "@/modules/budget/domain/money-input";
@@ -50,6 +52,17 @@ const en = {
   previousMonth: "Previous month",
   nextMonth: "Next month",
   cashFlow: "Cash flow",
+  budget: "Budget",
+  budgetHint:
+    "This month's fixed items against what you recorded. Budgeted spending is the fixed costs plus what is free to spend, so all but the planned saving.",
+  noItems: "No fixed items yet.",
+  addItems: "Add them.",
+  editItems: "Fixed items →",
+  planned: "Budget",
+  actual: "Actual",
+  notRecorded: "–",
+  fixedCostsFree: (costs: string, free: string) => `Fixed costs ${costs}, free to spend ${free}.`,
+  dueThisMonth: (bills: string) => `Due this month: ${bills}.`,
   assetValues: "Asset values",
   assetValuesHint:
     "What each asset was worth this month. A faded ≈ figure is what the budget assumes if you leave a field empty: your last value, or its automatic estimate. It is not saved. Enter the whole asset's value even where you own a share; totals count your share.",
@@ -68,6 +81,18 @@ const no: typeof en = {
   previousMonth: "Forrige måned",
   nextMonth: "Neste måned",
   cashFlow: "Kontantstrøm",
+  budget: "Budsjett",
+  budgetHint:
+    "Månedens faste poster mot det du har registrert. Budsjetterte utgifter er de faste kostnadene pluss det som er fritt å bruke, altså alt utenom planlagt sparing.",
+  noItems: "Ingen faste poster ennå.",
+  addItems: "Legg dem til.",
+  editItems: "Faste poster →",
+  planned: "Budsjett",
+  actual: "Faktisk",
+  notRecorded: "–",
+  fixedCostsFree: (costs: string, free: string) =>
+    `Faste kostnader ${costs}, fritt å bruke ${free}.`,
+  dueThisMonth: (bills: string) => `Forfaller denne måneden: ${bills}.`,
   assetValues: "Verdier",
   assetValuesHint:
     "Hva hver eiendel var verdt denne måneden. Et svakt ≈-tall er det budsjettet regner med hvis du lar feltet stå tomt: siste verdi, eller det automatiske estimatet. Det blir ikke lagret. Skriv verdien av hele eiendelen også der du eier en andel; summene teller din andel.",
@@ -102,6 +127,7 @@ function monthHref(at: YearMonth): string {
 export function MonthPage() {
   const at = useMonthFromUrl();
   const finances = useFinances();
+  const items = useBudgetItems();
   const assets = useAssets();
   const { locale } = useLocale();
   const t = useMessages(messages);
@@ -137,6 +163,37 @@ export function MonthPage() {
           <CashFlowForm
             key={monthKey(at)}
             at={at}
+            saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
+          />
+        )}
+      </section>
+
+      <section className="mt-12 max-w-md">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="font-medium">{t.budget}</h2>
+          <Link
+            to="/budget/items"
+            className="text-highlight text-sm underline-offset-4 hover:underline"
+          >
+            {t.editItems}
+          </Link>
+        </div>
+        <p className="text-muted-foreground mb-4 text-sm">{t.budgetHint}</p>
+        {items.isPending || finances.isPending ? (
+          <Skeleton className="h-32" />
+        ) : items.isError || finances.isError ? (
+          <LoadError />
+        ) : items.data.length === 0 ? (
+          <p className="text-sm">
+            {t.noItems}{" "}
+            <Link to="/budget/items" className="underline underline-offset-4">
+              {t.addItems}
+            </Link>
+          </p>
+        ) : (
+          <BudgetAgainstActual
+            at={at}
+            items={items.data}
             saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
           />
         )}
@@ -222,6 +279,81 @@ function CashFlowForm({ at, saved }: { at: YearMonth; saved: MonthlyFinance | un
         </Button>
       </div>
     </form>
+  );
+}
+
+/**
+ * The month's budget beside what was recorded: income, spending and saved. Spending is
+ * budgeted as everything but the planned saving, since what is free to spend is meant to
+ * be spent; saving more than planned is the good kind of miss.
+ */
+function BudgetAgainstActual({
+  at,
+  items,
+  saved,
+}: {
+  at: YearMonth;
+  items: BudgetItem[];
+  saved: MonthlyFinance | undefined;
+}) {
+  const t = useMessages(messages);
+  const common = useMessages(budgetMessages);
+  const { kr } = useAmounts();
+  const plan = planFor(items, at);
+  const irregular = items.filter((item) => item.cadence !== "monthly" && isDueIn(item, at));
+  const rows: { label: string; planned: Ore; actual: Ore | null; worse: boolean }[] = [
+    {
+      label: common.income,
+      planned: plan.income,
+      actual: saved?.incomeOre ?? null,
+      worse: saved !== undefined && saved.incomeOre < plan.income,
+    },
+    {
+      label: common.spending,
+      planned: plan.income - plan.saving,
+      actual: saved?.spendingOre ?? null,
+      worse: saved !== undefined && saved.spendingOre > plan.income - plan.saving,
+    },
+    {
+      label: common.saved,
+      planned: plan.saving,
+      actual: saved === undefined ? null : saved.incomeOre - saved.spendingOre,
+      worse: saved !== undefined && saved.incomeOre - saved.spendingOre < plan.saving,
+    },
+  ];
+
+  return (
+    <div className="space-y-3">
+      <div className="bg-card overflow-hidden rounded-[20px] text-sm">
+        <div className="text-muted-foreground grid grid-cols-[1fr_auto_auto] gap-x-6 px-4 pt-3 pb-1 text-xs">
+          <span />
+          <span className="w-24 text-right">{t.planned}</span>
+          <span className="w-24 text-right">{t.actual}</span>
+        </div>
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-6 px-4 py-2.5"
+          >
+            <span>{row.label}</span>
+            <span className="w-24 text-right tabular-nums">{kr(row.planned)}</span>
+            <span
+              className={cn(
+                "w-24 text-right font-medium tabular-nums",
+                row.worse && "text-destructive",
+              )}
+            >
+              {row.actual === null ? t.notRecorded : kr(row.actual)}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="text-muted-foreground text-sm">
+        {t.fixedCostsFree(kr(plan.costs), kr(plan.free))}
+        {irregular.length > 0 &&
+          ` ${t.dueThisMonth(irregular.map((item) => `${item.name} ${kr(item.amountOre)}`).join(", "))}`}
+      </p>
+    </div>
   );
 }
 

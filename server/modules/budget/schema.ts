@@ -16,6 +16,11 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import { ASSET_TYPES } from "../../../src/modules/budget/domain/asset-type.js";
+import {
+  CADENCES,
+  COST_CATEGORIES,
+  ITEM_KINDS,
+} from "../../../src/modules/budget/domain/budget-items.js";
 import { INSTRUMENT_KINDS } from "../../../src/modules/budget/domain/market.js";
 
 /**
@@ -233,4 +238,47 @@ export const currencyRates = pgTable(
     nok: doublePrecision("nok").notNull(),
   },
   (table) => [primaryKey({ columns: [table.currency, table.date] })],
+);
+
+/**
+ * The budget's fixed items: income, costs and savings, each paid or received on a cadence
+ * from its start month (see src/modules/budget/domain/budget-items.ts). The end month,
+ * when set, is the last one the item counts in.
+ */
+export const budgetItems = pgTable(
+  "budget_items",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    userId: text("user_id").notNull(),
+    name: varchar("name", { length: 255 }).notNull(),
+    kind: text("kind", { enum: ITEM_KINDS }).notNull(),
+    category: text("category", { enum: COST_CATEGORIES }),
+    /** What is paid or received each time the item falls due. */
+    amountOre: ore("amount_ore").notNull(),
+    cadence: text("cadence", { enum: CADENCES }).notNull(),
+    startYear: smallint("start_year").notNull(),
+    startMonth: smallint("start_month").notNull(),
+    endYear: smallint("end_year"),
+    endMonth: smallint("end_month"),
+    ...timestamps,
+  },
+  (table) => [
+    index("budget_items_user_id").on(table.userId),
+    check("budget_items_kind", sql`${table.kind} in ('income', 'cost', 'saving')`),
+    check("budget_items_cadence", sql`${table.cadence} in ('monthly', 'quarterly', 'yearly')`),
+    // Exactly the costs have a category.
+    check(
+      "budget_items_category",
+      sql`(${table.kind} = 'cost' and ${table.category} in ('housing', 'food', 'transport', 'insurance', 'subscriptions', 'loans', 'other')) or (${table.kind} <> 'cost' and ${table.category} is null)`,
+    ),
+    check("budget_items_positive", sql`${table.amountOre} > 0`),
+    check(
+      "budget_items_months",
+      sql`${table.startMonth} between 1 and 12 and (${table.endYear} is null) = (${table.endMonth} is null) and (${table.endMonth} is null or ${table.endMonth} between 1 and 12)`,
+    ),
+    check(
+      "budget_items_end_after_start",
+      sql`${table.endYear} is null or ${table.endYear} * 100 + ${table.endMonth} >= ${table.startYear} * 100 + ${table.startMonth}`,
+    ),
+  ],
 );
