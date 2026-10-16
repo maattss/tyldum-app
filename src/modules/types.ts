@@ -8,6 +8,8 @@ export type ModuleNavItem = {
   /** Relative to the module's path; "" is the module's own front page. */
   path: string;
   label: Localized;
+  /** A shorter label for the phone's tab bar, where a long one does not fit. */
+  short?: Localized;
   icon: Icon;
 };
 
@@ -17,8 +19,8 @@ export type ModuleNavItem = {
  * A module owns its pages, components, domain logic and copy under
  * `src/modules/<id>`, and its routes, tables and repositories under
  * `server/modules/<id>`. The shell knows a module only through this definition: it
- * mounts the routes under `path`, and builds the home page, the sidebar section, the
- * phone's tab and the module's own sub-navigation from the rest.
+ * mounts the routes under `path`, and builds the home page, the sidebar section and the
+ * phone's tab bar (the modules, or inside a module its pages) from the rest.
  */
 export type AppModule = {
   id: string;

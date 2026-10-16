@@ -49,10 +49,12 @@ test.describe("signed in", () => {
     await page.goto("/budget");
     // Amounts are hidden until the eye is tapped.
     await page.getByRole("button", { name: "Show amounts" }).click();
-    const row = page.getByRole("link", { name }).locator("xpath=ancestor::div[2]");
-    await expect(row).toContainText("12 345 kr");
+    // The whole row is the link.
+    await expect(page.getByRole("link", { name })).toContainText("12 345 kr");
 
+    // Deleted from the asset's own page, which goes back to the list.
     await page.goto("/budget/assets");
+    await page.getByRole("link", { name }).click();
     await page.getByRole("button", { name: `Delete ${name}` }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
     await expect(page.getByRole("link", { name })).toHaveCount(0);
