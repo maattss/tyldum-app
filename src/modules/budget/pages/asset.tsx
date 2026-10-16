@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { AssetIcon } from "@/modules/budget/components/asset-icon";
 import { EstimateCard } from "@/modules/budget/components/estimate-card";
+import { LoanCard } from "@/modules/budget/components/loan-card";
 import { Holdings } from "@/modules/budget/components/holdings";
 import { Sparkline } from "@/modules/budget/components/sparkline";
 import { StatTile } from "@/modules/budget/components/stat-tile";
@@ -207,6 +208,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       </div>
 
       <EstimateCard asset={asset} portfolio={portfolio} />
+      <LoanCard asset={asset} portfolio={portfolio} />
       {asset.type === "stock" && <Holdings asset={asset} portfolio={portfolio} />}
 
       <section className="mt-8 border-t pt-6">

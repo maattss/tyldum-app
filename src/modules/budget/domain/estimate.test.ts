@@ -80,6 +80,30 @@ describe("valuation", () => {
   });
 });
 
+describe("valuation of a loan with terms", () => {
+  const loan = {
+    annualRateBp: 600,
+    repayment: "serial" as const,
+    termOre: kr(5_000),
+    feeOre: 0,
+  };
+  const values = [{ year: 2026, month: 3, ore: kr(2_000_000) }];
+
+  test("is paid down one term a month from the last recorded balance", () => {
+    expect(valuation(values, { year: 2026, month: 9 }, null, new Map(), loan)).toEqual({
+      ore: kr(1_970_000),
+      source: "estimated",
+    });
+  });
+
+  test("a recorded balance still wins, and nothing before it", () => {
+    expect(valuation(values, { year: 2026, month: 3 }, null, new Map(), loan).source).toBe(
+      "recorded",
+    );
+    expect(valuation(values, { year: 2026, month: 2 }, null, new Map(), loan).source).toBe("none");
+  });
+});
+
 describe("indexAt", () => {
   test("uses the quarter a month falls in", () => {
     expect(indexAt(indexes.get(oslo)!, { year: 2026, month: 4 })).toBe(181.0);

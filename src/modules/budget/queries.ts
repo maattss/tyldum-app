@@ -9,6 +9,7 @@ import type {
   BudgetItemInput,
   CashFlowInput,
   EstimatorInput,
+  LoanInput,
   MonthValuesInput,
   TradeInput,
 } from "./contract";
@@ -147,6 +148,25 @@ export function useSaveEstimator(assetId: number) {
       return estimator === null
         ? ok(api.api.budget.assets[":id"].estimator.$delete({ param }))
         : ok(api.api.budget.assets[":id"].estimator.$put({ param, json: estimator }));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}
+
+/**
+ * Set a loan's terms, or with null clear them. The assets carry the terms, and the
+ * budget items page and month page work the loan's term out from them.
+ */
+export function useSaveLoan(assetId: number) {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (terms: LoanInput | null) => {
+      const param = { id: String(assetId) };
+
+      return terms === null
+        ? ok(api.api.budget.assets[":id"].loan.$delete({ param }))
+        : ok(api.api.budget.assets[":id"].loan.$put({ param, json: terms }));
     },
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
   });

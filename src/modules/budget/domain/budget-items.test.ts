@@ -5,6 +5,7 @@ import {
   type BudgetItem,
   costsByCategory,
   forecast,
+  loanItems,
   isDueIn,
   netPay,
   type Payslip,
@@ -14,6 +15,7 @@ import {
   sortItems,
 } from "./budget-items";
 import { kr } from "./money";
+import { Portfolio } from "./portfolio";
 
 let nextId = 1;
 
@@ -194,5 +196,61 @@ describe("pay from a payslip", () => {
     expect(planFor([salary], october).income).toBe(kr(48_600));
     expect(planFor([salary], december).income).toBe(kr(58_600));
     expect(monthlyShare(salary)).toBe(Math.round((kr(48_600) * 11 + kr(58_600)) / 12));
+  });
+});
+
+describe("items from a loan's terms", () => {
+  const mortgage = {
+    id: 7,
+    name: "Boliglån",
+    type: "mortgage" as const,
+    ownershipShareBp: 5_000,
+    values: [{ year: 2026, month: 9, ore: kr(2_000_000) }],
+    loan: {
+      annualRateBp: 600,
+      repayment: "serial" as const,
+      termOre: kr(5_000),
+      feeOre: kr(50),
+    },
+  };
+  const portfolio = new Portfolio([mortgage, { ...mortgage, id: 8, loan: null }]);
+
+  test("interest and fees are a cost, principal a saving, at the user's share", () => {
+    expect(
+      loanItems(portfolio, { year: 2026, month: 10 }).map((item) => [
+        item.id,
+        item.kind,
+        item.category,
+        item.amountOre,
+        item.fromLoan,
+      ]),
+    ).toEqual([
+      [-14, "cost", "loans", kr(5_025), { assetId: 7, part: "interest" }],
+      [-15, "saving", null, kr(2_500), { assetId: 7, part: "principal" }],
+    ]);
+  });
+
+  test("later months pay interest on the balance paid down so far", () => {
+    // Two terms after September: 1 990 000 left, interest 9 950 + 50 fee, half of it.
+    expect(loanItems(portfolio, { year: 2026, month: 12 })[0]!.amountOre).toBe(kr(5_000));
+  });
+
+  test("the month it is first recorded uses that balance; nothing before", () => {
+    expect(loanItems(portfolio, { year: 2026, month: 9 })[0]!.amountOre).toBe(kr(5_025));
+    expect(loanItems(portfolio, { year: 2026, month: 8 })).toEqual([]);
+  });
+
+  test("count in the month's budget and in the forecast", () => {
+    const at = { year: 2026, month: 10 };
+
+    expect(planFor([salary, ...loanItems(portfolio, at)], at)).toMatchObject({
+      costs: kr(5_025),
+      saving: kr(2_500),
+    });
+    expect(
+      forecast([salary], at, 2, (month) => loanItems(portfolio, month)).map(
+        (month) => month.plan.costs,
+      ),
+    ).toEqual([kr(5_025), kr(5_012.5)]);
   });
 });

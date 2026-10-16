@@ -87,6 +87,8 @@ const ERROR_TRANSLATIONS: Record<string, string> = {
   "Enter more than 0 kr.": "Skriv inn mer enn 0 kr.",
   "Choose how often.": "Velg hvor ofte.",
   "The end cannot be before the start.": "Slutten kan ikke være før starten.",
+  "Enter the interest rate.": "Skriv inn renten.",
+  "Choose annuity or serial.": "Velg annuitet eller serielån.",
   "Enter the pay before tax.": "Skriv inn lønnen før skatt.",
   "Enter the tax rate.": "Skriv inn skatteprosenten.",
   "Use at most two decimals.": "Bruk høyst to desimaler.",

@@ -4,6 +4,7 @@ import {
   budgetItemInput,
   cashFlowInput,
   estimatorInput,
+  loanInput,
   monthValuesInput,
   tradeInput,
   vehicleInput,
@@ -22,11 +23,13 @@ import {
 } from "./repositories/assets.js";
 import {
   clearEstimator,
+  clearLoan,
   detailsFor,
   indexSeriesFor,
   ownedAssetType,
   saveVehicle,
   setEstimator,
+  setLoan,
 } from "./repositories/estimators.js";
 import { listFinances, saveFinance } from "./repositories/finances.js";
 import { createItem, deleteItem, listItems, updateItem } from "./repositories/items.js";
@@ -113,7 +116,7 @@ export function budgetRoutes({ database, lookupVehicle, prices, rates }: Depende
         const db = database();
         const portfolio = await listPortfolio(db, c.get("userId"));
         const ids = portfolio.map((asset) => asset.id);
-        const [{ estimators, vehicles }, trades] = await Promise.all([
+        const [{ estimators, vehicles, loans }, trades] = await Promise.all([
           detailsFor(db, ids),
           tradesFor(db, ids),
         ]);
@@ -127,6 +130,7 @@ export function budgetRoutes({ database, lookupVehicle, prices, rates }: Depende
             ...asset,
             estimator: estimators.get(asset.id) ?? null,
             vehicle: vehicles.get(asset.id) ?? null,
+            loan: loans.get(asset.id) ?? null,
             trades: trades.get(asset.id) ?? [],
           })),
           indexes,
@@ -216,6 +220,28 @@ export function budgetRoutes({ database, lookupVehicle, prices, rates }: Depende
       .delete("/assets/:id/estimator", async (c) => {
         const id = idFrom(c.req.param("id"));
         const cleared = id !== null && (await clearEstimator(database(), c.get("userId"), id));
+
+        return cleared ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
+      })
+
+      // A mortgage's or loan's terms: paid down between recorded values, and budgeted.
+      .put("/assets/:id/loan", json(loanInput), async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const result =
+          id === null
+            ? "not_found"
+            : await setLoan(database(), c.get("userId"), id, c.req.valid("json"));
+
+        return result === "saved"
+          ? c.body(null, 204)
+          : result === "wrong_type"
+            ? c.json({ error: "wrong_type" }, 422)
+            : c.json({ error: "not_found" }, 404);
+      })
+
+      .delete("/assets/:id/loan", async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const cleared = id !== null && (await clearLoan(database(), c.get("userId"), id));
 
         return cleared ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
       })

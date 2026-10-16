@@ -181,11 +181,14 @@ in the repo.
       by the API. A table amount is halved in December, as the tax tables are built for;
       a percentage applies to pay plus benefits in kind every month. Holiday pay (June) is
       not modelled: enter it as a yearly income item. Rent in is a plain income item.
-- [ ] **Loans split into interest and principal:** a loan's term has interest, principal
-      and fees; interest and fees are costs, principal is saving (it lowers debt). Store
-      each loan's rate and term amount (mortgages, student loan) and estimate the split
-      from the remaining balance, so the liability's monthly value can also be estimated
-      instead of typed.
+- [x] **Loans split into interest and principal** (migration 0019, `asset_loans`): a
+      mortgage or loan may have terms (rate, annuity or serial, the term amount, a fee).
+      Its balance is then paid down one term a month from the last recorded value, and
+      each month's term goes into the budget as interest and fees (a cost, category loans)
+      and principal (a saving), at the user's share (`domain/loan.ts`, `loanItems`). Set on
+      the loan's page; listed on Faste poster, linking back to it.
+- [ ] **Mats:** enter the terms of the two mortgages and the student loan, and delete any
+      fixed item that already covers them, or they are counted twice.
 - [x] **The month view:** the month page has a Budget section: income, spending and
       saved, budget against what was recorded in `monthly_finances`, with the month's fixed
       costs, what is free to spend and the irregular bills due. Budgeted spending is

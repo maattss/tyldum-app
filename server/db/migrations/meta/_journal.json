@@ -134,6 +134,13 @@
       "when": 1792178854123,
       "tag": "0018_budget_payslip",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1792180206504,
+      "tag": "0019_budget_loans",
+      "breakpoints": true
     }
   ]
 }

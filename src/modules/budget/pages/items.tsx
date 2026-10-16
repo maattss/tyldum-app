@@ -1,5 +1,6 @@
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { Chips } from "@/components/chips";
 import { PageHeader } from "@/components/page-header";
@@ -43,6 +44,7 @@ import { MoneyInput } from "@/modules/budget/components/money-input";
 import { StatTile } from "@/modules/budget/components/stat-tile";
 import {
   averagePlan,
+  loanItems,
   type BudgetItem,
   type Cadence,
   COST_CATEGORIES,
@@ -55,7 +57,13 @@ import {
   sortItems,
 } from "@/modules/budget/domain/budget-items";
 import type { Ore } from "@/modules/budget/domain/money";
-import { currentYearMonth, monthKey, monthLabel } from "@/modules/budget/domain/year-month";
+import type { Portfolio } from "@/modules/budget/domain/portfolio";
+import {
+  currentYearMonth,
+  monthKey,
+  monthLabel,
+  type YearMonth,
+} from "@/modules/budget/domain/year-month";
 import {
   draftOf,
   emptyDraft,
@@ -67,6 +75,7 @@ import {
 } from "@/modules/budget/forms/item";
 import { budgetMessages, localizeError } from "@/modules/budget/messages";
 import {
+  useAssets,
   useBudgetItems,
   useCreateItem,
   useDeleteItem,
@@ -140,6 +149,8 @@ const en = {
   netDecember: "In December, with half tax",
   netPending: "Fill in pay and tax to see what is paid out.",
   ofGross: (gross: string) => `of ${gross} before tax`,
+  loanParts: { interest: "Interest and fees", principal: "Principal" },
+  fromLoanTerms: "this month, from the loan's terms",
   added: (name: string) => `Added ${name}`,
   addFailed: "Could not add it. Try again.",
   deleteNamed: (name: string) => `Delete ${name}`,
@@ -211,6 +222,8 @@ const no: typeof en = {
   netDecember: "I desember, med halv skatt",
   netPending: "Fyll inn lønn og skatt for å se hva som blir utbetalt.",
   ofGross: (gross: string) => `av ${gross} før skatt`,
+  loanParts: { interest: "Renter og gebyr", principal: "Avdrag" },
+  fromLoanTerms: "denne måneden, fra lånevilkårene",
   added: (name: string) => `La til ${name}`,
   addFailed: "Kunne ikke legge den til. Prøv igjen.",
   deleteNamed: (name: string) => `Slett ${name}`,
@@ -226,6 +239,10 @@ const messages = { en, no };
 
 export function ItemsPage() {
   const items = useBudgetItems();
+  // For the loans with terms, whose monthly term the budget works out from their balance.
+  // Without them (still loading, or failed) the page shows the entered items alone.
+  const assets = useAssets();
+  const portfolio = assets.data?.portfolio ?? null;
   const t = useMessages(messages);
 
   return (
@@ -238,26 +255,29 @@ export function ItemsPage() {
       </PageHeader>
       <p className="text-muted-foreground -mt-2 mb-6 text-sm">{t.intro}</p>
 
-      {items.isPending ? (
+      {items.isPending || assets.isPending ? (
         <Skeleton className="h-64" />
       ) : items.isError ? (
         <p className="text-destructive text-sm">{t.loadFailed}</p>
-      ) : items.data.length === 0 ? (
+      ) : items.data.length === 0 &&
+        (portfolio === null || loanItems(portfolio, currentYearMonth()).length === 0) ? (
         <p className="text-sm">{t.empty}</p>
       ) : (
-        <ItemsOverview items={items.data} />
+        <ItemsOverview items={items.data} portfolio={portfolio} />
       )}
     </div>
   );
 }
 
-function ItemsOverview({ items }: { items: BudgetItem[] }) {
+function ItemsOverview({ items, portfolio }: { items: BudgetItem[]; portfolio: Portfolio | null }) {
   const now = currentYearMonth();
   const { kr } = useAmounts();
   const t = useMessages(messages);
   const common = useMessages(budgetMessages);
-  const average = averagePlan(items, now);
-  const sorted = sortItems(items);
+  const loansIn = (at: typeof now) => (portfolio === null ? [] : loanItems(portfolio, at));
+  const all = [...items, ...loansIn(now)];
+  const average = averagePlan(all, now);
+  const sorted = sortItems(all);
 
   return (
     <>
@@ -284,7 +304,7 @@ function ItemsOverview({ items }: { items: BudgetItem[] }) {
         })}
       </div>
 
-      <Forecast items={items} />
+      <Forecast items={items} extra={loansIn} />
     </>
   );
 }
@@ -327,6 +347,26 @@ function ItemRow({ item }: { item: BudgetItem }) {
   const { kr } = useAmounts();
   const t = useMessages(messages);
   const now = currentYearMonth();
+
+  // Worked out from the loan's terms each month: changed on the loan, not here.
+  if (item.fromLoan) {
+    return (
+      <Link
+        to={`/budget/assets/${item.fromLoan.assetId}#loan`}
+        className="hover:bg-muted/50 flex items-center gap-3 p-4"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-medium">{item.name}</div>
+          <div className="text-muted-foreground text-sm">
+            {t.loanParts[item.fromLoan.part]} · {t.fromLoanTerms}
+          </div>
+        </div>
+        <div className="shrink-0 font-medium tabular-nums">{kr(item.amountOre)}</div>
+        <ChevronRight className="text-muted-foreground size-4 shrink-0" />
+      </Link>
+    );
+  }
+
   // Ended items stay listed, faded, so a past month's budget can still be explained.
   const over = item.end !== null && monthKey(item.end) < monthKey(now);
 
@@ -352,11 +392,17 @@ function ItemRow({ item }: { item: BudgetItem }) {
   );
 }
 
-function Forecast({ items }: { items: BudgetItem[] }) {
+function Forecast({
+  items,
+  extra,
+}: {
+  items: BudgetItem[];
+  extra: (at: YearMonth) => BudgetItem[];
+}) {
   const { locale } = useLocale();
   const { kr } = useAmounts();
   const t = useMessages(messages);
-  const months = forecast(items, currentYearMonth(), FORECAST_MONTHS);
+  const months = forecast(items, currentYearMonth(), FORECAST_MONTHS, extra);
 
   return (
     <section className="mt-12">
