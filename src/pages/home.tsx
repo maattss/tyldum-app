@@ -3,9 +3,9 @@ import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
 import { HomeRow } from "@/components/home-row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSession } from "@/lib/auth-client";
 import { intlLocale, useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
+import { useSignedInUser } from "@/lib/session-hint";
 import { modules } from "@/modules";
 
 /**
@@ -13,12 +13,12 @@ import { modules } from "@/modules";
  * do next shows a card at the top; the rest show one figure each in a list under it.
  */
 export function HomePage() {
-  const { data: session } = useSession();
+  const { user } = useSignedInUser();
   const { locale } = useLocale();
   const t = useMessages(shellMessages);
   // Read once: the page is not left open across midnight often enough to matter.
   const [today] = useState(() => new Date());
-  const name = session?.user.name ?? "";
+  const name = user?.name ?? "";
   const firstName = name.split(" ")[0] ?? "";
   const day = new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: "long",

@@ -3,7 +3,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { ModuleSubnav } from "@/components/module-subnav";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { useSession } from "@/lib/auth-client";
+import { useSignedInUser } from "@/lib/session-hint";
 
 /**
  * The signed-in shell: sidebar (tab bar on phones), header and the current page.
@@ -11,24 +11,27 @@ import { useSession } from "@/lib/auth-client";
  * Signed-out visitors are sent to /sign-in and brought back afterwards. This is a
  * convenience, not the security boundary: the API checks the session on every request,
  * so a page rendered without one would get nothing but 401s.
+ *
+ * On start-up the page draws for the last signed-in user while the session is checked,
+ * rather than after (see useSignedInUser); only a first visit waits for the check.
  */
 export function AppLayout() {
-  const { data: session, isPending } = useSession();
+  const { user, isPending } = useSignedInUser();
   const { pathname, search } = useLocation();
 
-  if (isPending) {
+  if (!user && isPending) {
     return <StartingUp />;
   }
 
   // Anything without a user (null, or an error body from a misbehaving auth endpoint) is
   // signed out, rather than a crash further down.
-  if (!session?.user) {
+  if (!user) {
     return <Navigate to={`/sign-in?redirect=${encodeURIComponent(pathname + search)}`} replace />;
   }
 
   return (
     <SidebarProvider>
-      <AppSidebar user={session.user} />
+      <AppSidebar user={user} />
       <SidebarInset>
         {/* Phones have no header: the page starts with its own title, under the status bar. */}
         <header className="hidden h-12 items-center px-4 md:flex">
