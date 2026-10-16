@@ -21,7 +21,7 @@ createRoot(document.getElementById("root")!).render(
           <ClearCacheOnUserChange />
           <TooltipProvider>
             <RouterProvider router={router} />
-            <Toaster />
+            <Toaster position="top-center" />
           </TooltipProvider>
         </QueryClientProvider>
       </LocaleProvider>

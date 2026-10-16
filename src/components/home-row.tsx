@@ -11,12 +11,16 @@ export function HomeRow({
   label: string;
   children?: ReactNode;
 }) {
+  // The link stretches over the whole row, so the figure is part of the target too; a
+  // button in the figure (the budget's eye) stays on top and keeps its own tap.
   return (
-    <div className="flex min-h-14 items-center justify-between gap-4">
-      <Link to={to} className="hover:text-highlight flex-1 py-4 text-[15px]">
+    <div className="tap hover:text-highlight relative flex min-h-14 items-center justify-between gap-4">
+      <Link to={to} className="flex-1 py-4 text-[15px] after:absolute after:inset-0">
         {label}
       </Link>
-      {children}
+      <span className="pointer-events-none relative [&_button]:pointer-events-auto">
+        {children}
+      </span>
     </div>
   );
 }

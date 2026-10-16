@@ -293,12 +293,14 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         />
       )}
 
-      <div className="mt-6 flex flex-wrap gap-2">
+      {/* Finish on its own row, the size of the one on the finish page; the two quieter
+          ways out share the row under it at one height, rather than wrapping unevenly. */}
+      <div className="mt-6 grid grid-cols-2 gap-2">
         {workout.state === "in_progress" ? (
           <>
             <Button
               size="lg"
-              className="flex-1"
+              className="col-span-2 h-13 text-base md:h-11"
               onClick={() => {
                 // The finish page replaces the logger; a rest still running would
                 // otherwise announce itself on the way back.
@@ -309,13 +311,13 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
               <Check />
               {t.finish}
             </Button>
-            <Button size="lg" variant="outline" onClick={skip} disabled={complete.isPending}>
+            <Button variant="outline" onClick={skip} pending={complete.isPending}>
               <SkipForward />
               {t.skip}
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" disabled={discard.isPending}>
+                <Button variant="ghost" className="w-full" pending={discard.isPending}>
                   <Trash2 />
                   {t.discard}
                 </Button>
@@ -334,7 +336,12 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
             </AlertDialog>
           </>
         ) : (
-          <Button variant="outline" onClick={reopen} disabled={complete.isPending}>
+          <Button
+            variant="outline"
+            className="col-span-2 sm:col-span-1"
+            onClick={reopen}
+            pending={complete.isPending}
+          >
             <Undo2 />
             {t.reopen}
           </Button>
@@ -342,6 +349,9 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
       </div>
 
       {rest && <RestTimer key={rest.startedAt} {...rest} onDone={() => setRest(null)} />}
+      {/* Room for the timer floating at the bottom, so it never covers the last set's
+          buttons. */}
+      {rest && <div aria-hidden className="h-24" />}
     </>
   );
 }
@@ -668,7 +678,7 @@ function SetRow({
           variant="ghost"
           size="icon-sm"
           aria-label={t.deleteSet}
-          disabled={remove.isPending}
+          pending={remove.isPending}
           onClick={() =>
             remove.mutate(logged.id, { onError: () => toast.error(common.saveFailed) })
           }
@@ -951,7 +961,7 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
           size="lg"
           className="h-13 w-full text-base"
           onClick={finish}
-          disabled={complete.isPending}
+          pending={complete.isPending}
         >
           <Check />
           {t.done}
@@ -1011,7 +1021,7 @@ function AddExercise({
             <li key={exercise.id}>
               <button
                 type="button"
-                className="hover:bg-muted w-full rounded-md px-2 py-2 text-left text-sm"
+                className="hover:bg-muted active:bg-muted flex min-h-11 w-full items-center rounded-lg px-2 text-left"
                 onClick={() => {
                   onPick({ id: exercise.id, name: exercise.name, modality: exercise.modality });
                   setOpen(false);

@@ -284,7 +284,7 @@ function CashFlowForm({ at, saved }: { at: YearMonth; saved: MonthlyFinance | un
         <p className="text-sm">
           {t.savedLabel} <Amount ore={savings} />
         </p>
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" pending={save.isPending}>
           {common.save}
         </Button>
       </div>
@@ -480,7 +480,7 @@ function AssetValuesForm({
         <p className="text-sm">
           {t.netWorthLabel} <Amount ore={netWorth} />
         </p>
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" pending={save.isPending}>
           {t.saveValues}
         </Button>
       </div>

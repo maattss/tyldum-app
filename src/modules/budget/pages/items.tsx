@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils";
 import { useAmounts } from "@/modules/budget/amounts";
 import { AmountsToggle } from "@/modules/budget/components/amounts-toggle";
 import { MoneyInput } from "@/modules/budget/components/money-input";
-import { StatTile } from "@/modules/budget/components/stat-tile";
+import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
 import {
   averagePlan,
   loanItems,
@@ -303,11 +303,11 @@ function ItemsOverview({
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+      <StatGrid>
         <StatTile label={common.income} ore={average.income} caption={t.perMonth} />
         <StatTile label={t.fixedCosts} ore={average.costs} caption={t.perMonth} />
         <StatTile label={t.free} ore={average.free} caption={t.freeCaption(kr(average.saving))} />
-      </div>
+      </StatGrid>
 
       <div className="mt-8 space-y-8">
         {(["income", "cost", "saving"] as const).map((kind) => {
@@ -379,7 +379,7 @@ function ItemRow({ item }: { item: BudgetItem }) {
     return (
       <Link
         to={`/budget/assets/${item.fromLoan.assetId}#loan`}
-        className="hover:bg-muted/50 flex items-center gap-3 p-4"
+        className="tap hover:bg-muted/50 flex items-center gap-3 p-4"
       >
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">{item.name}</div>
@@ -397,7 +397,7 @@ function ItemRow({ item }: { item: BudgetItem }) {
   const over = item.end !== null && monthKey(item.end) < monthKey(now);
 
   return (
-    <div className={cn("group flex items-center gap-3 p-4", over && "opacity-60")}>
+    <div className={cn("flex items-center gap-3 p-4", over && "opacity-60")}>
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{item.name}</div>
         <div className="text-muted-foreground text-sm">
@@ -413,7 +413,8 @@ function ItemRow({ item }: { item: BudgetItem }) {
           </div>
         )}
       </div>
-      <div className="flex opacity-40 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      {/* Fully visible: a phone has no hover to bring faded buttons up. */}
+      <div className="-mr-2 flex shrink-0">
         <ItemDialog item={item} />
         <DeleteItemButton item={item} />
       </div>
@@ -520,7 +521,7 @@ function ItemDialog({ item }: { item?: BudgetItem }) {
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <form onSubmit={submit} noValidate className="space-y-6">
           <DialogHeader>
             <DialogTitle>{item ? t.editTitle : t.addTitle}</DialogTitle>

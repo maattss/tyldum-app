@@ -220,7 +220,7 @@ export function LoanCard({ asset, portfolio }: { asset: AssetWithDetails; portfo
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={save.isPending}>
+          <Button type="submit" pending={save.isPending}>
             {asset.loan ? t.update : t.save}
           </Button>
           {asset.loan && (

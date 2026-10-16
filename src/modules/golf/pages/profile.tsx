@@ -134,7 +134,7 @@ function ProfileForm({
         />
       </fieldset>
 
-      <Button type="submit" disabled={save.isPending}>
+      <Button type="submit" pending={save.isPending}>
         <Check />
         {t.save}
       </Button>

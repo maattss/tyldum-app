@@ -139,8 +139,12 @@ export function ProgramPage() {
               <li key={program.id}>
                 <button
                   type="button"
-                  onClick={() => setSelected(program.id)}
-                  className="hover:text-highlight min-h-14 w-full py-3 text-left transition-colors"
+                  onClick={() => {
+                    setSelected(program.id);
+                    // The program shows at the top, out of sight from down here.
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="tap hover:text-highlight min-h-14 w-full py-3 text-left"
                 >
                   <ProgramHeading program={program} />
                 </button>
@@ -217,7 +221,7 @@ function ProgramView({ program, onDeleted }: { program: ProgramTree; onDeleted: 
                 type="button"
                 aria-expanded={expanded}
                 onClick={() => setOpen(expanded ? null : phase.id)}
-                className="flex min-h-14 w-full items-center justify-between gap-3 py-3 text-left"
+                className="tap flex min-h-14 w-full items-center justify-between gap-3 py-3 text-left"
               >
                 <span className="min-w-0">
                   <span className="font-medium">
@@ -362,7 +366,7 @@ function ArchiveButton({ id, archived }: { id: number; archived: boolean }) {
       size="icon"
       aria-label={archived ? t.restore : t.archive}
       title={archived ? t.restore : t.archive}
-      disabled={update.isPending}
+      pending={update.isPending}
       onClick={() =>
         update.mutate(
           { id, input: { status: archived ? "active" : "archived" } },

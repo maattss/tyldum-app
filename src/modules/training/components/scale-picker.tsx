@@ -39,7 +39,7 @@ export function ScalePicker({
             aria-pressed={value === option}
             onClick={() => onChange(value === option && allowClear ? null : option)}
             className={cn(
-              "h-11 text-[15px] tabular-nums transition-colors",
+              "h-11 text-[15px] tabular-nums transition-colors active:bg-muted",
               value === option
                 ? "bg-muted text-highlight font-semibold"
                 : "text-muted-foreground hover:bg-muted/60",

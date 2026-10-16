@@ -50,7 +50,8 @@ export function ChatLog({
         </div>
       )}
       {children}
-      <div ref={end} />
+      {/* Scrolled to with room below, clear of the floating tab bar. */}
+      <div ref={end} className="scroll-mb-32" />
     </div>
   );
 }

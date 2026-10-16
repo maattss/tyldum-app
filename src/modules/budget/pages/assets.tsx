@@ -1,12 +1,12 @@
-import { Pencil, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { AssetIcon } from "@/modules/budget/components/asset-icon";
 import { AssetTypeSelect } from "@/modules/budget/components/asset-type-select";
 import { PageHeader } from "@/components/page-header";
 import { Sparkline } from "@/modules/budget/components/sparkline";
-import { StatTile } from "@/modules/budget/components/stat-tile";
+import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -162,7 +162,7 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+      <StatGrid>
         {/* Current values carry the last recorded one forward, so an asset valued months
             ago still counts. Reading only this month once understated net worth. */}
         <StatTile
@@ -180,7 +180,7 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
           ore={portfolio.netWorth(now)}
           caption={t.assetsMinusLiabilities}
         />
-      </div>
+      </StatGrid>
 
       <AddAssetForm />
 
@@ -195,62 +195,58 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
               <p className="text-muted-foreground text-sm">{empty}</p>
             ) : (
               <div className="bg-card divide-y overflow-hidden rounded-[20px]">
-                {group.map((asset) => (
-                  <div key={asset.id} className="group flex items-center gap-4 p-4">
-                    <AssetIcon type={asset.type} />
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        to={`/budget/assets/${asset.id}`}
-                        className="block truncate font-medium hover:underline"
-                      >
-                        {asset.name}
-                      </Link>
-                      <div className="text-muted-foreground text-sm">
-                        {assetTypeLine(asset, locale)}
-                      </div>
-                      {/* The estimate settings live on the asset's page; point the way there. */}
-                      {(asset.type === "car" || asset.type === "property") && !asset.estimator && (
-                        <Link
-                          to={`/budget/assets/${asset.id}#estimate`}
-                          className="text-highlight text-sm underline-offset-4 hover:underline"
-                        >
-                          {t.setUpEstimate}
-                        </Link>
-                      )}
-                    </div>
-                    <div className="hidden sm:block">
-                      <Sparkline
-                        values={recordedSince(asset.values, sparklineFrom).map(
-                          (value) => value.ore,
+                {group.map((asset) => {
+                  // The estimate settings live on the asset's page; point the way there.
+                  const needsEstimate =
+                    (asset.type === "car" || asset.type === "property") && !asset.estimator;
+
+                  return (
+                    // The whole row opens the asset, where it is also edited and deleted:
+                    // a name-sized link and two faint icons were too small to hit.
+                    <Link
+                      key={asset.id}
+                      to={`/budget/assets/${asset.id}${needsEstimate ? "#estimate" : ""}`}
+                      className="tap hover:bg-muted/50 group flex min-h-16 items-center gap-3 p-4"
+                    >
+                      <AssetIcon type={asset.type} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium">{asset.name}</div>
+                        <div className="text-muted-foreground truncate text-sm">
+                          {isPartlyOwned(asset)
+                            ? t.shareOf(
+                                sharePercent(shareBp(asset)),
+                                kr(portfolio.valuationOf(asset, now).ore),
+                              )
+                            : assetTypeLine(asset, locale)}
+                        </div>
+                        {needsEstimate && (
+                          <div className="text-highlight text-sm">{t.setUpEstimate}</div>
                         )}
-                        color={`var(--viz-${assetType(asset.type).seriesSlot})`}
-                      />
-                    </div>
-                    {/* shrink-0, or the amount is squeezed and spills over the name instead
-                        of the name truncating. */}
-                    <div className="shrink-0 text-right">
-                      <div className="font-medium tabular-nums">
-                        {kr(portfolio.shareOf(asset, now).ore)}
                       </div>
-                      <div className="text-muted-foreground text-sm">
-                        {isPartlyOwned(asset)
-                          ? t.shareOf(
-                              sharePercent(shareBp(asset)),
-                              kr(portfolio.valuationOf(asset, now).ore),
-                            )
-                          : asset.values.length === 0
-                            ? t.noValues
-                            : t.months(asset.values.length)}
-                        {portfolio.valuationOf(asset, now).source === "estimated" &&
-                          t.estimatedSuffix}
+                      <div className="hidden sm:block">
+                        <Sparkline
+                          values={recordedSince(asset.values, sparklineFrom).map(
+                            (value) => value.ore,
+                          )}
+                          color={`var(--viz-${assetType(asset.type).seriesSlot})`}
+                        />
                       </div>
-                    </div>
-                    <div className="flex opacity-40 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                      <EditAssetDialog asset={asset} />
-                      <DeleteAssetButton asset={asset} />
-                    </div>
-                  </div>
-                ))}
+                      {/* shrink-0, or the amount is squeezed and spills over the name instead
+                          of the name truncating. */}
+                      <div className="shrink-0 text-right">
+                        <div className="font-medium tabular-nums">
+                          {kr(portfolio.shareOf(asset, now).ore)}
+                        </div>
+                        <div className="text-muted-foreground text-sm">
+                          {asset.values.length === 0 ? t.noValues : t.months(asset.values.length)}
+                          {portfolio.valuationOf(asset, now).source === "estimated" &&
+                            t.estimatedSuffix}
+                        </div>
+                      </div>
+                      <ChevronRight className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -357,7 +353,7 @@ function AddAssetForm() {
       <h2 className="mb-3 font-medium">{t.addSomething}</h2>
       <div className="flex flex-wrap items-start gap-3">
         <AssetFields draft={draft} onChange={setDraft} errors={errors} idPrefix="new-asset" />
-        <Button type="submit" className="mt-[1.375rem]" disabled={create.isPending}>
+        <Button type="submit" className="mt-[1.375rem]" pending={create.isPending}>
           {t.add}
         </Button>
       </div>
@@ -369,7 +365,7 @@ function draftOf(asset: PortfolioAsset): AssetDraft {
   return { name: asset.name, type: asset.type, share: sharePercent(shareBp(asset)) };
 }
 
-function EditAssetDialog({ asset }: { asset: PortfolioAsset }) {
+export function EditAssetDialog({ asset }: { asset: PortfolioAsset }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<AssetDraft>(() => draftOf(asset));
   const [errors, setErrors] = useState<AssetErrors>({});
@@ -433,7 +429,7 @@ function EditAssetDialog({ asset }: { asset: PortfolioAsset }) {
             <DialogClose asChild>
               <Button variant="outline">{common.cancel}</Button>
             </DialogClose>
-            <Button type="submit" disabled={update.isPending}>
+            <Button type="submit" pending={update.isPending}>
               {common.save}
             </Button>
           </DialogFooter>
@@ -443,8 +439,9 @@ function EditAssetDialog({ asset }: { asset: PortfolioAsset }) {
   );
 }
 
-function DeleteAssetButton({ asset }: { asset: PortfolioAsset }) {
+export function DeleteAssetButton({ asset }: { asset: PortfolioAsset }) {
   const remove = useDeleteAsset();
+  const navigate = useNavigate();
   const t = useMessages(messages);
   const common = useMessages(budgetMessages);
 
@@ -466,7 +463,11 @@ function DeleteAssetButton({ asset }: { asset: PortfolioAsset }) {
             variant="destructive"
             onClick={() =>
               remove.mutate(asset.id, {
-                onSuccess: () => toast.success(t.deleted(asset.name)),
+                onSuccess: () => {
+                  toast.success(t.deleted(asset.name));
+                  // Deleted from its own page, which no longer exists.
+                  void navigate("/budget/assets", { replace: true });
+                },
                 onError: () => toast.error(t.deleteFailed),
               })
             }

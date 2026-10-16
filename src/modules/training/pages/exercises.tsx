@@ -257,7 +257,7 @@ function AddExerciseDialog() {
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               {common.cancel}
             </Button>
-            <Button type="submit" disabled={create.isPending}>
+            <Button type="submit" pending={create.isPending}>
               {common.save}
             </Button>
           </DialogFooter>
