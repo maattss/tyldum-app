@@ -4,7 +4,7 @@ One personal app for budget, training and golf, built as modules on Saldo's stac
 goes through a pull request: its preview gets its own database branch, CI checks it, and
 merging to `main` deploys.
 
-## Status — 2026-10-11
+## Status — 2026-10-17
 
 **Live:** https://tyldum.app (Mats signs in as `ma.tyldum@gmail.com`). The app is for
 Mats alone: programs, profile and content are his, not a product for others.
@@ -25,29 +25,39 @@ Mats alone: programs, profile and content are his, not a product for others.
 - **Motion:** pages ease in, presses give a little, sections fold open, the logged set
   and the rest timer arrive softly; none with reduced motion (`src/index.css`).
 - **Account:** language, theme, passkeys, password, other devices, AI credits left.
+- **On a phone** (#38, #39, 2026-10-16): rows and buttons answer a tap (`tap` and `press`;
+  a phone never sees hover), controls a thumb can hit, a spinner on a button while it
+  saves, toasts at the top. One tab bar at the bottom: the modules on home, and home plus
+  the module's pages inside one. New pages open at the top, and tapping the tab you are on
+  scrolls up. Asset rows open the asset, where it is edited and deleted.
 
 ## Next steps, in order
 
 ### 1. Mats (no code)
 
-- [ ] **A real gym session** with the rotation: start, log, rest timer, finish, and the
+- [x] **A real gym session** with the rotation: start, log, rest timer, finish, and the
       next session's suggested weights. Note anything awkward on the phone. Before
       19 October if possible.
-- [ ] **Neon, Development:** `DATABASE_URL` (production's password) is still in Vercel's
-      Development environment, so it still reaches `.env.local`; untick Development on
-      the integration again (Vercel → Storage → the Neon database → Projects).
+- [x] **Neon, Development** (2026-10-16): the integration's connection covers Production
+      and Preview only (Vercel → Storage → tyldum-os → Projects → Update Project
+      Connection), so production's database variables no longer reach `.env.local`; the
+      lines `vercel env pull` kept were removed by hand. The `development` branch survived
+      the change this time (migrated, the app loads).
 - [x] **Neon, development branch** (2026-10-11): changing the integration replaced the
       `development` branch with a new one (from production, 20:19), so
       `DEVELOPMENT_DATABASE_URL` pointed at a deleted endpoint. It now points at the new
       branch; migrated, with the e2e account (new password in `.env.e2e`) and both
       programs loaded.
-- [ ] **Neon, preview branches expire:** every PR's preview makes a branch, and the free
-      plan caps how many a project may have. Set an expiration on preview branches (and
-      turn on deleting a branch when its deployment or PR goes, in the Vercel integration's
-      settings), so old ones clear themselves; never on `production` or `development`.
-- [ ] **AI Gateway budget:** $15 of credits bought on 2026-10-11; set a spend limit. The
+- [ ] **Neon, preview branches:** every PR's preview makes a branch (seven on
+      2026-10-16), and the free plan caps how many a project may have. With the
+      Vercel-managed integration, Neon deletes a preview's branch when Vercel deletes its
+      last deployment, and Vercel keeps preview deployments for six months by default;
+      there is no "delete with the PR" switch. Shorten the preview retention (Vercel →
+      Settings → Deployment Retention, e.g. 7 days), and delete the merged PRs' branches
+      now (Neon → Branches, the `preview/…` ones; never `main` or `development`).
+- [x] **AI Gateway budget:** $15 of credits bought on 2026-10-11; set a spend limit. The
       balance shows on the account page.
-- [ ] **Norwegian copy review:** skim the budget screens, especially SSB's housing-type
+- [x] **Norwegian copy review:** skim the budget screens, especially SSB's housing-type
       names ("Småhus", "Blokkleilighet").
 
 ### 2. Polish, second round
@@ -76,7 +86,6 @@ are S (an hour or less), M (a few hours).
 - [x] **Tung styrke 1's squat note** now says to start at the last weight of the phase
       before, as the logger suggests (migration 0012 changes the loaded program); the
       light week has only "Lett: ca. 85 % av sist."
-- [ ] Anything the gym session turns up.
 
 **Speed and robustness** (PR `speed-robustness`):
 
@@ -232,7 +241,6 @@ From using the app on the phone, 2026-10-12:
       does not zoom; the search fields, bag and rename fields lost their own heights.
 - [x] **The training e2e test** confirms the discard in the `AlertDialog` rather than a
       browser dialog.
-- [ ] Anything else small found on the phone before golf.
 
 ### 5. Golf: wedge carries (S)
 
@@ -262,7 +270,70 @@ From using the app on the phone, 2026-10-12:
       drills (a content test checks at least four); short game, bunker and mental drills
       stay outside the fault finder, as before.
 
-### 8. Golf: swing video tools
+### 8. Polish, fourth round (S-M)
+
+From a review of every screen on a 375 px phone, 2026-10-16:
+
+- [x] **Feedback on a tap** (#38): a `tap` tint on rows and cards while the finger is
+      down, the press effect on buttons that open a dialog too (Radix gives their trigger
+      `aria-haspopup`), an active background on ghost and outline buttons, a `pending`
+      spinner on `Button`, toasts at the top, clear of the tab bar.
+- [x] **Targets and overlap** (#38): `sm`, `lg` and icon buttons 40–48 px on a phone; asset
+      rows are one link and edit/delete moved to the asset's page; amount tiles two plus
+      one on a phone (`StatGrid`); dialogs at the top on a phone, scrolling, with a 44 px
+      close button; home rows tappable across their width; drill links as pills; the
+      workout's buttons on even rows, with room for the rest timer.
+- [x] **One tab bar** (#39): the modules on home, home plus the module's pages inside one
+      (a `short` label where the name is long); the tabs at the top are gone;
+      `ScrollRestoration`; tapping the current tab scrolls to the top.
+- [ ] **Undo** on deleting a logged set (one tap now, no confirmation) and a to-do, as
+      ticking one off has.
+- [ ] **Long exercise names wrap** rather than being cut off (next, program, coach).
+- [ ] **The bag's club dialog:** Remove out of the footer, so three buttons do not stack.
+- [ ] **The coach's message box** stays at the bottom in a long conversation.
+- [ ] **One height for a page's main button** (`h-13` full width) and one card radius
+      (a `--radius-card` token for the `rounded-[20px]`, `rounded-2xl` and hand-built
+      tiles).
+
+### 9. Training: drop the weekly check-in (S)
+
+The coach chat is enough; the check-in card on Neste is one more thing to fill in.
+
+- [ ] Remove the check-in card (`components/check-in-card.tsx`, `scale-picker.tsx` if
+      nothing else uses it) from the Next page, its queries and contract types, the
+      `/check-ins` routes and `repositories/check-ins.ts`.
+- [ ] The coach's context (`server/modules/training/ai/context.ts`) stops reading
+      check-ins; the prompt test follows.
+- [ ] Drop the `check_ins` table in a migration once the code no longer reads it (its
+      rows are only weekly scores; nothing else refers to them).
+
+### 10. Desktop polish (M)
+
+The phone had its review; the desktop has not had one since the redesign.
+
+- [ ] Every page at 1280 and 1440 px, light and dark: the sidebar (current item, the
+      module's pages, collapsing), page widths (`max-w-4xl` / `max-w-5xl` differ by page),
+      how wide tables and forms run, empty space beside a narrow column.
+- [ ] Hover and focus: rows and cards show hover where a phone shows `tap`; keyboard
+      focus is visible everywhere; dialogs centred at a sensible width.
+- [ ] Layouts that only make sense on a phone (stacked tiles, full-width buttons) use
+      the room on a desktop: the budget overview, the month page, the workout logger.
+
+### 11. A countdown to the due date (S-M)
+
+Mats and his partner are expecting; the due date is 7 June 2027 for now.
+
+- [ ] **A `baby` module** with one page and a row on home: "Termin · 234 dager".
+- [ ] **The page:** days left and the date; the pregnancy week ("svangerskapsuke 7",
+      6+4); how big the baby is ("på størrelse med et blåbær", about length and
+      weight, weeks 4–40 as `{ en, no }` content with a test that every week is there);
+      the trimester and a progress bar; after the date, days over.
+- [ ] **The due date can change:** a `pregnancies` table (user, due date), set in a
+      dialog on the page; Mats enters it himself, nothing in the repo.
+- [ ] Days counted in Oslo time; gestational age is 280 days less the days left;
+      trimesters end at 13+6 and 27+6 (`domain/pregnancy.ts`, tested).
+
+### 12. Golf: swing video tools
 
 - [ ] Record with the phone camera (`<input type="file" accept="video/*" capture>`) or
       upload. Videos stay on the device (IndexedDB); nothing large goes to the server.
@@ -270,7 +341,7 @@ From using the app on the phone, 2026-10-12:
 - [ ] Drawing on the video: lines, angles, a circle, a head-position box, a plane line.
 - [ ] Side by side: two swings synced by a chosen frame (e.g. address or impact).
 
-### 9. Golf: pose analysis
+### 13. Golf: pose analysis
 
 - [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
 - [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
@@ -281,20 +352,20 @@ From using the app on the phone, 2026-10-12:
 - [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
       keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
 
-### 10. Golf: AI swing coach
+### 14. Golf: AI swing coach
 
 - [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
       and recommended drills from the library, saved with the analysis.
 - [ ] The training coach can see golf data (e.g. rotation and mobility work).
 
-### 11. Golf: practice and rounds
+### 15. Golf: practice and rounds
 
 - [ ] Log a practice session from the Practice page's templates, with a timer.
 - [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
       penalties. Mulligan (`~/Developer/mulligan`) stays the scoring app for now.
 - [ ] Stats: trends over time, especially "drives missed right" for the slice.
 
-### 12. Performance and smoothness review (M)
+### 16. Performance and smoothness review (M)
 
 After the golf steps and before React Native: how fast and smooth the app is on the phone,
 and what to fix in the web app first. The findings also say what a native app has to do
@@ -316,12 +387,12 @@ better.
       offline, a retry, a clear message).
 - [ ] Fix what is cheap; list the rest, with what React Native would change.
 
-### 13. Last: a React Native app
+### 17. Later, maybe: a React Native app
 
-The end goal: the app as a React Native app (Expo), easier to use in the gym and on the
+Not the goal, an option: the app as a React Native app (Expo), easier to use in the gym and on the
 golf course (offline logging, the rest timer and swing video on the phone). The Hono API
-and its contract stay; the web app keeps working. Decide after the golf steps and the
-performance review.
+and its contract would stay; the web app keeps working. Only if the performance review
+shows the web app cannot do what the gym and the course need.
 
 ## Decisions
 
@@ -345,8 +416,10 @@ Sketches: https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd. Dark and light them
 tokens in `src/index.css`; Barlow Condensed for headings and figures, Barlow for text;
 one `page-title` size. Lists with thin dividers, at most one card per screen. Brass
 (`--highlight`) only for the main button, the current navigation item and small
-highlights, never large surfaces. On a phone a floating pill of icons (hidden during a
-workout) and a module's pages as quiet underline tabs. The sign-in page never names the
+highlights, never large surfaces. On a phone one floating tab bar (hidden during a
+workout): the modules on home, home plus the module's pages inside one; tapping the
+current tab scrolls to the top. Rows answer a tap with `tap`, buttons with `press`;
+nothing relies on hover. The sign-in page never names the
 modules or shows data. Amounts sit behind one shared eye on home and the budget pages,
 fields included. Controls are 44 px high on a phone, 36 px from `md` up.
 
@@ -362,7 +435,8 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
   deployment gets its own Neon branch, and `PRODUCTION_DATABASE_HOST` (Preview) lets a
   preview build prove it is not on production before migrating. Local development uses
   the branch `development` (a copy of production's data from 2026-10-10) through
-  `DEVELOPMENT_DATABASE_URL`, set in Vercel's Development environment only;
+  `DEVELOPMENT_DATABASE_URL`, set in Vercel's Development environment only (the
+  integration's own variables reach Production and Preview only);
   `server/db/url.ts` prefers it and derives the direct host for migrations. The e2e
   account (`e2e@tyldum-os.test`, password in the gitignored `.env.e2e`) lives only there.
 - **AI Gateway:** paid credits (2026-10-11); the coach's model is one line in
@@ -416,6 +490,20 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
   `npm test` and `npm run check` are the quick loop.
 - **On a phone-sized screen the sign-in page hides the password form** behind a link, so
   e2e tests sign in at desktop size and resize afterwards.
+- **A phone never sees `hover:`** (Tailwind v4 applies it only where the pointer can
+  hover, and the tap flash is off), so anything that only changes on hover gives no
+  feedback on a phone and anything hidden until hover is never seen. Use `tap` or
+  `press`.
+- **Radix dialog triggers carry `aria-haspopup="dialog"`**, so a style excluding
+  `aria-haspopup` skips every button that opens a dialog. `Button` excludes only menus and
+  listboxes.
+- **`Button asChild` takes exactly one child** (Radix Slot): nothing may render beside
+  it, not even `false`.
+- **The local database falls behind:** migrations run on deploys, not on `vercel dev`, so
+  run `npm run db:migrate` after pulling new ones (0019–0020 were missing on
+  2026-10-16, and the assets list answered 500).
+- **`vercel env pull` keeps variables Vercel no longer sends** ("defined locally"), so
+  remove such lines from `.env.local` by hand.
 - **`vercel integration add` drops agent skills into the repo** (`.claude/`, `.agents/`,
   `skills-lock.json`). Delete them unless wanted (the Neon skill was kept on purpose).
 
