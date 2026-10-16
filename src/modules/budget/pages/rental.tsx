@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils";
 import { useAmounts } from "@/modules/budget/amounts";
 import { AmountsToggle } from "@/modules/budget/components/amounts-toggle";
 import { MoneyInput } from "@/modules/budget/components/money-input";
-import { StatTile } from "@/modules/budget/components/stat-tile";
+import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
 import type { BudgetItem } from "@/modules/budget/domain/budget-items";
 import { parseKroner, type Ore } from "@/modules/budget/domain/money";
 import type { Portfolio } from "@/modules/budget/domain/portfolio";
@@ -126,6 +126,8 @@ const en = {
   record: "Record",
   recorded: "Recorded",
   deleteEvent: "Delete",
+  eventDeleted: "Deleted",
+  eventDeleteFailed: "Could not delete it. Try again.",
   items: "Fixed items in this rental",
   noItems: "None yet.",
   markItems: "Mark them on Fixed items →",
@@ -188,6 +190,8 @@ const no: typeof en = {
   record: "Registrer",
   recorded: "Registrert",
   deleteEvent: "Slett",
+  eventDeleted: "Slettet",
+  eventDeleteFailed: "Kunne ikke slette den. Prøv igjen.",
   items: "Faste poster i denne utleien",
   noItems: "Ingen ennå.",
   markItems: "Merk dem under Faste poster →",
@@ -279,7 +283,7 @@ function UnitView({
       </div>
 
       <h3 className="mt-6 mb-3 font-medium">{t.thisMonth(monthLabel(now, locale))}</h3>
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+      <StatGrid>
         <StatTile label={t.result} ore={month.result} />
         <StatTile
           label={t.tax}
@@ -288,7 +292,7 @@ function UnitView({
           upIsGood={false}
         />
         <StatTile label={t.cash} ore={month.cash} />
-      </div>
+      </StatGrid>
       <Breakdown
         rows={[
           [t.rent, month.rent],
@@ -473,7 +477,13 @@ function Events({ unit, events }: { unit: RentalUnit; events: RentalEvent[] }) {
                 size="icon"
                 aria-label={t.deleteEvent}
                 disabled={remove.isPending}
-                onClick={() => remove.mutate(event.id)}
+                pending={remove.isPending && remove.variables === event.id}
+                onClick={() =>
+                  remove.mutate(event.id, {
+                    onSuccess: () => toast.success(t.eventDeleted),
+                    onError: () => toast.error(t.eventDeleteFailed),
+                  })
+                }
               >
                 <Trash2 />
               </Button>
@@ -593,7 +603,7 @@ function EventForm({ unit }: { unit: RentalUnit }) {
           </>
         )}
       </div>
-      <Button type="submit" disabled={add.isPending}>
+      <Button type="submit" pending={add.isPending}>
         {t.record}
       </Button>
     </form>
@@ -718,7 +728,7 @@ function UnitDialog({ unit }: { unit?: RentalUnit }) {
             <DialogClose asChild>
               <Button variant="outline">{common.cancel}</Button>
             </DialogClose>
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" pending={save.isPending}>
               {unit ? common.save : t.add}
             </Button>
           </DialogFooter>

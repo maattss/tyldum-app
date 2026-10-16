@@ -39,7 +39,7 @@ export function ListRow({
   const classes = cn("flex min-h-14 items-center gap-3 py-3", className);
 
   return to ? (
-    <Link to={to} className={cn(classes, "group hover:text-highlight transition-colors")}>
+    <Link to={to} className={cn(classes, "group tap hover:text-highlight")}>
       {content}
     </Link>
   ) : (

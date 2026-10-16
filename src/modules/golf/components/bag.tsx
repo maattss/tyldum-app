@@ -167,7 +167,7 @@ export function Bag() {
                 type="button"
                 aria-label={t.edit(club.name)}
                 onClick={() => setEditing({ club })}
-                className="group flex w-full items-baseline gap-3 py-2.5 text-left"
+                className="tap group flex w-full items-baseline gap-3 py-2.5 text-left"
               >
                 <span className="min-w-0 flex-1">
                   {note && <span className="text-highlight block text-[11px]">↑ {note}</span>}
@@ -176,7 +176,8 @@ export function Bag() {
                   </span>
                   <span className="text-muted-foreground block text-[13px]">{club.model}</span>
                 </span>
-                <Pencil className="text-muted-foreground size-3.5 self-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                {/* Faint but there on a phone, which has no hover to reveal it: the row is editable. */}
+                <Pencil className="text-muted-foreground size-3.5 self-center opacity-40 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:opacity-0" />
                 <span className="text-right">
                   <span className="font-heading block text-lg tabular-nums">
                     {club.carry === null ? "–" : `${club.carry} m`}

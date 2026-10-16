@@ -270,7 +270,7 @@ function Passkeys() {
           <h2 className="font-medium">{t.passkeys}</h2>
           <p className="text-muted-foreground text-sm">{t.passkeysHint}</p>
         </div>
-        <Button size="sm" onClick={() => add.mutate()} disabled={add.isPending}>
+        <Button size="sm" onClick={() => add.mutate()} pending={add.isPending}>
           <KeyRound />
           {t.addPasskey}
         </Button>
@@ -431,7 +431,7 @@ function OtherSessions() {
         variant="outline"
         className="mt-4"
         onClick={() => signOutOthers.mutate()}
-        disabled={signOutOthers.isPending}
+        pending={signOutOthers.isPending}
       >
         {t.signOutOthers}
       </Button>

@@ -166,7 +166,7 @@ function CheckInForm({ existing, onSaved }: { existing: Existing | null; onSaved
           className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 w-full rounded-lg border bg-transparent px-2.5 py-2 text-base outline-none focus-visible:ring-3 md:text-sm"
         />
       </label>
-      <Button onClick={submit} disabled={save.isPending}>
+      <Button onClick={submit} pending={save.isPending}>
         <Check />
         {t.save}
       </Button>

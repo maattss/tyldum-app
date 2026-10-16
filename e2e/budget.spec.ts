@@ -3,15 +3,23 @@ import { hasAccount, signInAt } from "./sign-in.js";
 
 const NBSP = String.fromCharCode(0x00a0);
 
+/** Delete an asset from its own page, where edit and delete live; it lands back on the list. */
+async function deleteAsset(page: Page, name: string | RegExp) {
+  await page.getByRole("link", { name }).first().click();
+  // The test assets' names end in "(test <time>)"; a trade's delete button does not.
+  await page.getByRole("button", { name: /^Delete .*\(test \d+\)$/ }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page).toHaveURL(/\/budget\/assets$/);
+}
+
 /** Delete what an earlier, failed run left behind, so text is found once. */
 async function removeLeftovers(page: Page) {
   // The add form appears with the list, so the count below is of a loaded list.
   await expect(page.getByRole("button", { name: "Add", exact: true })).toBeVisible();
-  const leftover = page.getByRole("button", { name: /^Delete .*\(test \d+\)$/ });
+  const leftover = page.getByRole("link", { name: /\(test \d+\)/ });
 
   for (let left = await leftover.count(); left > 0; left--) {
-    await leftover.first().click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await deleteAsset(page, /\(test \d+\)/);
     await expect(leftover).toHaveCount(left - 1);
   }
 }
@@ -47,8 +55,7 @@ test.describe("budget", () => {
     await expect(page.getByText(/Your share, 50 %, is 500.000.kr/)).toBeVisible();
 
     await page.goto("/budget/assets");
-    await page.getByRole("button", { name: `Delete ${name}` }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await deleteAsset(page, name);
     await expect(page.getByRole("link", { name })).toBeHidden();
   });
 });
@@ -84,8 +91,7 @@ test.describe("budget market prices", () => {
     await expect(page.getByText(/Buy 10$/)).toBeVisible();
 
     await page.goto("/budget/assets");
-    await page.getByRole("button", { name: `Delete ${name}` }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await deleteAsset(page, name);
     await expect(page.getByRole("link", { name })).toBeHidden();
   });
 });

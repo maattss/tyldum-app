@@ -21,6 +21,25 @@ type StatTileProps = {
 /**
  * One headline amount. Some data's job is a single number, not a chart.
  */
+/**
+ * Tiles side by side: three across from sm up, and on a phone two with a third under them
+ * across the full width. A third of a phone is too narrow for "6 800 000 kr", whose
+ * non-breaking spaces cannot wrap, so the amounts ran into each other.
+ */
+export function StatGrid({ className, children }: { className?: string; children: ReactNode }) {
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4",
+        "max-sm:[&>:nth-child(3):last-child]:col-span-2",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function StatTile({
   label,
   ore,
@@ -37,7 +56,7 @@ export function StatTile({
 
   return (
     // The hero figure stands on the page; the smaller ones sit in quiet tiles beside it.
-    <div className={cn(hero ? "py-2" : "bg-card rounded-2xl px-3.5 py-3")}>
+    <div className={cn("min-w-0", hero ? "py-2" : "bg-card rounded-[20px] px-3.5 py-3")}>
       <div className={cn("text-muted-foreground", hero ? "text-sm" : "text-[13px]")}>{label}</div>
       {/* Proportional digits: equal-width ones make a large standalone number look loose. */}
       <div

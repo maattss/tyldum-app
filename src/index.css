@@ -211,6 +211,19 @@
   }
 }
 
+/* A row or card that is tapped, not hovered: phones never see hover (Tailwind only applies it
+   where the pointer can hover, and the browser's own tap flash is switched off), so this
+   tints the background for as long as the finger is down. */
+@utility tap {
+  transition-property: color, background-color, transform;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+
+  &:active {
+    background-color: color-mix(in oklch, var(--muted) 80%, transparent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * The way back from a page reached from a list: to `to`, or with `history`, to wherever
@@ -11,15 +12,17 @@ export function BackLink({
   to,
   label,
   history = false,
+  className,
 }: {
   to: string;
   label: string;
   history?: boolean;
+  className?: string;
 }) {
   const navigate = useNavigate();
 
   return (
-    <Button asChild variant="ghost" size="sm" className="-ml-2 mb-2">
+    <Button asChild variant="ghost" size="sm" className={cn("-ml-3 mb-2", className)}>
       <Link
         to={to}
         onClick={(event) => {

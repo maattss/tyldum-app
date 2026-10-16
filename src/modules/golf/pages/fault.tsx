@@ -110,7 +110,7 @@ function CauseCard({
         type="button"
         aria-expanded={expanded}
         onClick={onToggle}
-        className="flex w-full items-center gap-3 p-4 text-left"
+        className="tap flex w-full items-center gap-3 rounded-[20px] p-4 text-left"
       >
         <span className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
           {number}

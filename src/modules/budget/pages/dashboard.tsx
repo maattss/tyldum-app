@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { AllocationBar } from "@/modules/budget/components/allocation-bar";
 import { AssetIcon } from "@/modules/budget/components/asset-icon";
 import { CashFlowChart } from "@/modules/budget/components/cash-flow-chart";
-import { StatTile } from "@/modules/budget/components/stat-tile";
+import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
 import { TrendChart } from "@/modules/budget/components/trend-chart";
 import { ValuationAmount } from "@/modules/budget/components/valuation-amount";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -120,7 +120,7 @@ export function DashboardPage() {
       <PageHeader title={t.title} subtitle={monthLabel(now, locale)}>
         <div className="flex items-center gap-2">
           <AmountsToggle />
-          <Button asChild size="sm" variant="outline">
+          <Button asChild variant="outline">
             <Link to="/budget/month">
               <PencilLine />
               {t.enterThisMonth}
@@ -175,7 +175,7 @@ function Overview({
           }
           hero
         />
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-4 lg:col-span-2">
+        <StatGrid className="lg:col-span-2">
           <StatTile
             label={common.income}
             ore={cashFlow.current?.incomeOre ?? 0}
@@ -195,7 +195,7 @@ function Overview({
             delta={cashFlow.savingsChange}
             deltaLabel={t.vsLastMonth}
           />
-        </div>
+        </StatGrid>
       </div>
 
       {cashFlow.current === undefined && (
@@ -337,21 +337,22 @@ function HoldingsPanel({
       ) : (
         <div className="divide-y">
           {group.map((asset) => (
-            <div key={asset.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+            <Link
+              key={asset.id}
+              to={`/budget/assets/${asset.id}`}
+              className="tap hover:text-highlight flex min-h-14 items-center gap-3 py-3 first:pt-0 last:pb-0"
+            >
               <AssetIcon type={asset.type} size="sm" />
               <div className="min-w-0 flex-1">
-                <Link
-                  to={`/budget/assets/${asset.id}`}
-                  className="block truncate text-sm font-medium hover:underline"
-                >
-                  {asset.name}
-                </Link>
-                <div className="text-muted-foreground text-sm">{assetTypeLine(asset, locale)}</div>
+                <div className="truncate text-sm font-medium">{asset.name}</div>
+                <div className="text-muted-foreground truncate text-sm">
+                  {assetTypeLine(asset, locale)}
+                </div>
               </div>
-              <div className="text-sm">
+              <div className="shrink-0 text-sm">
                 <ValuationAmount valuation={portfolio.shareOf(asset, now)} />
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}
@@ -390,7 +391,7 @@ function RecentMonths({ finances }: { finances: MonthlyFinance[] }) {
                 <TableCell className="font-medium">
                   <Link
                     to={`/budget/month?year=${month.year}&month=${month.month}`}
-                    className="hover:underline"
+                    className="-my-2 block py-2 hover:underline"
                   >
                     {monthLabel(month, locale)}
                   </Link>

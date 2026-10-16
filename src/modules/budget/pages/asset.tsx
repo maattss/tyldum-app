@@ -5,7 +5,7 @@ import { EstimateCard } from "@/modules/budget/components/estimate-card";
 import { LoanCard } from "@/modules/budget/components/loan-card";
 import { Holdings } from "@/modules/budget/components/holdings";
 import { Sparkline } from "@/modules/budget/components/sparkline";
-import { StatTile } from "@/modules/budget/components/stat-tile";
+import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
 import { TrendChart } from "@/modules/budget/components/trend-chart";
 import { BackLink } from "@/components/back-link";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,6 +31,7 @@ import { assetTypeLine, budgetMessages, tickMonthFormat } from "@/modules/budget
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { NotFoundPage } from "@/pages/not-found";
+import { DeleteAssetButton, EditAssetDialog } from "./assets";
 import { useAmounts } from "../amounts";
 import { AmountsToggle } from "../components/amounts-toggle";
 
@@ -131,7 +132,14 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
 
   return (
     <div className="max-w-4xl">
-      <BackLink to="/budget/assets" label={common.assets} history />
+      {/* Edit and delete live here, beside the way back, rather than on the list's rows. */}
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <BackLink to="/budget/assets" label={common.assets} history className="mb-0" />
+        <div className="flex">
+          <EditAssetDialog asset={asset} />
+          <DeleteAssetButton asset={asset} />
+        </div>
+      </div>
 
       <div className="flex items-start gap-4">
         <AssetIcon type={asset.type} size="lg" />
@@ -159,7 +167,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
         </p>
       )}
 
-      <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4">
+      <StatGrid className="mt-6">
         {now.source === "market" ? (
           <StatTile
             label={t.valueNow}
@@ -190,22 +198,22 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
             upIsGood={!isLiability}
           />
         )}
-        <div className="bg-card rounded-[20px] p-4">
-          <div className="text-muted-foreground text-sm">{t.monthsRecorded}</div>
-          <div className="mt-1 text-2xl font-semibold">{values.length}</div>
+        <div className="bg-card min-w-0 rounded-[20px] px-3.5 py-3">
+          <div className="text-muted-foreground text-[13px]">{t.monthsRecorded}</div>
+          <div className="font-heading mt-0.5 text-xl font-semibold">{values.length}</div>
           {latest && (
-            <div className="text-muted-foreground mt-1.5 text-sm">
+            <div className="text-muted-foreground mt-1.5 text-xs">
               {t.latest(monthLabel(latest, locale))}
             </div>
           )}
         </div>
-        <div className="bg-card rounded-[20px] p-4">
-          <div className="text-muted-foreground text-sm">{t.trend}</div>
+        <div className="bg-card min-w-0 overflow-hidden rounded-[20px] px-3.5 py-3">
+          <div className="text-muted-foreground text-[13px]">{t.trend}</div>
           <div className="mt-2">
             <Sparkline values={values.map((value) => value.ore)} color={color} />
           </div>
         </div>
-      </div>
+      </StatGrid>
 
       <EstimateCard asset={asset} portfolio={portfolio} />
       <LoanCard asset={asset} portfolio={portfolio} />
@@ -256,7 +264,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
                     <TableCell className="font-medium">
                       <Link
                         to={`/budget/month?year=${row.year}&month=${row.month}`}
-                        className="hover:underline"
+                        className="-my-2 block py-2 hover:underline"
                       >
                         {monthLabel(row, locale)}
                       </Link>

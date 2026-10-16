@@ -325,7 +325,7 @@ function DepreciationSettings({ asset }: { asset: AssetWithDetails }) {
           </span>
         </div>
       </div>
-      <Button type="submit" disabled={save.isPending}>
+      <Button type="submit" pending={save.isPending}>
         {current ? t.update : t.turnOn}
       </Button>
       {current && <TurnOff assetId={asset.id} />}
@@ -372,7 +372,8 @@ function VehicleLookup({ asset }: { asset: AssetWithDetails }) {
         <Button
           type="submit"
           variant="outline"
-          disabled={registration.trim() === "" || lookup.isPending}
+          disabled={registration.trim() === ""}
+          pending={lookup.isPending}
         >
           {t.lookUp}
         </Button>
@@ -409,7 +410,7 @@ function TurnOff({ assetId }: { assetId: number }) {
     <Button
       type="button"
       variant="ghost"
-      disabled={save.isPending}
+      pending={save.isPending}
       onClick={() =>
         save.mutate(null, {
           onSuccess: () => toast.success(t.estimatesOff),

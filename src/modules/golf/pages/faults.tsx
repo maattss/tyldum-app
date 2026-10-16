@@ -52,7 +52,10 @@ export function FaultsPage() {
       {profile.data && main === null && (
         <p className="text-muted-foreground mb-6 text-sm">
           {t.setProfile}{" "}
-          <Link to="/golf/profile" className="text-highlight underline-offset-4 hover:underline">
+          <Link
+            to="/golf/profile"
+            className="text-highlight inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+          >
             {t.profile}
           </Link>
         </p>
@@ -61,7 +64,7 @@ export function FaultsPage() {
       {mainFault && (
         <Link
           to={`/golf/faults/${mainFault.id}`}
-          className="bg-card hover:bg-muted/60 mb-7 flex flex-col gap-1 rounded-[20px] p-5 transition-colors"
+          className="press bg-card hover:bg-muted/60 active:bg-muted/60 mb-7 flex flex-col gap-1 rounded-[20px] p-5"
         >
           <span className="text-muted-foreground text-[13px]">
             {t.yourFault}

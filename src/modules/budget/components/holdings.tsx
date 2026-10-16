@@ -305,6 +305,7 @@ function TradeList({
                   size="icon"
                   aria-label={t.deleteTrade(name, date)}
                   disabled={remove.isPending}
+                  pending={remove.isPending && remove.variables === trade.id}
                   onClick={() =>
                     remove.mutate(trade.id, {
                       onSuccess: () => toast.success(t.deleted),
@@ -539,7 +540,7 @@ function TradeDialog({ asset }: { asset: PortfolioAsset }) {
             <DialogClose asChild>
               <Button variant="outline">{common.cancel}</Button>
             </DialogClose>
-            <Button type="submit" disabled={add.isPending}>
+            <Button type="submit" pending={add.isPending}>
               {t.save}
             </Button>
           </DialogFooter>

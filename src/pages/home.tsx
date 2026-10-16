@@ -40,7 +40,7 @@ export function HomePage() {
         <Link
           to="/account"
           aria-label={t.account}
-          className="hover:ring-highlight ring-offset-background shrink-0 rounded-full ring-offset-2 hover:ring-2 md:hidden"
+          className="press hover:ring-highlight ring-offset-background shrink-0 rounded-full ring-offset-2 hover:ring-2 md:hidden"
         >
           <Avatar className="size-11" />
         </Link>
