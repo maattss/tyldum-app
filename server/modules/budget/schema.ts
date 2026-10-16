@@ -6,6 +6,7 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -20,6 +21,7 @@ import {
   CADENCES,
   COST_CATEGORIES,
   ITEM_KINDS,
+  type Payslip,
 } from "../../../src/modules/budget/domain/budget-items.js";
 import { INSTRUMENT_KINDS } from "../../../src/modules/budget/domain/market.js";
 
@@ -260,6 +262,11 @@ export const budgetItems = pgTable(
     startMonth: smallint("start_month").notNull(),
     endYear: smallint("end_year"),
     endMonth: smallint("end_month"),
+    /**
+     * Monthly income as the payslip shows it; `amount_ore` then holds an ordinary month's
+     * net pay, kept in step by the API.
+     */
+    payslip: jsonb("payslip").$type<Payslip>(),
     ...timestamps,
   },
   (table) => [
@@ -275,6 +282,10 @@ export const budgetItems = pgTable(
     check(
       "budget_items_months",
       sql`${table.startMonth} between 1 and 12 and (${table.endYear} is null) = (${table.endMonth} is null) and (${table.endMonth} is null or ${table.endMonth} between 1 and 12)`,
+    ),
+    check(
+      "budget_items_payslip",
+      sql`${table.payslip} is null or (${table.kind} = 'income' and ${table.cadence} = 'monthly')`,
     ),
     check(
       "budget_items_end_after_start",

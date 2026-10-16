@@ -54,7 +54,7 @@ describe("budget items", () => {
 
     const item = await add(user, fees);
 
-    expect(item).toEqual({ id: item.id, ...fees, end: null });
+    expect(item).toEqual({ id: item.id, ...fees, end: null, payslip: null });
     expect(await list(user)).toEqual([item]);
 
     const changed = await call(user, "PUT", `/${item.id}`, {
@@ -84,6 +84,46 @@ describe("budget items", () => {
     });
 
     expect(salary.category).toBeNull();
+  });
+
+  test("monthly pay from a payslip stores an ordinary month's net pay", async () => {
+    const user = newUser();
+    const payslip = {
+      grossOre: 7_000_000,
+      benefitsInKindOre: 50_000,
+      deductionsOre: 140_000,
+      tax: { kind: "table" as const, ore: 2_000_000 },
+    };
+    const salary = await add(user, {
+      name: "Lønn",
+      kind: "income",
+      amountOre: 1,
+      cadence: "monthly",
+      start: { year: 2026, month: 1 },
+      payslip,
+    });
+
+    expect(salary).toMatchObject({ amountOre: 4_860_000, payslip });
+    expect((await list(user))[0]).toMatchObject({ amountOre: 4_860_000, payslip });
+  });
+
+  test("only monthly income has a payslip, and it must leave something", async () => {
+    const user = newUser();
+    const payslip = { grossOre: 100_000, tax: { kind: "percent", rateBp: 3_000 } };
+    const salary = {
+      name: "Lønn",
+      kind: "income",
+      amountOre: 0,
+      cadence: "monthly",
+      start: { year: 2026, month: 1 },
+    };
+    const status = async (input: unknown) => (await call(user, "POST", "", input)).status;
+
+    expect(await status({ ...salary, payslip })).toBe(201);
+    expect(await status({ ...salary, kind: "saving", payslip })).toBe(422);
+    expect(await status({ ...salary, cadence: "yearly", payslip })).toBe(422);
+    expect(await status({ ...salary, payslip: { ...payslip, deductionsOre: 100_000 } })).toBe(422);
+    expect(await status(salary)).toBe(422);
   });
 
   test("another user's items are out of reach", async () => {

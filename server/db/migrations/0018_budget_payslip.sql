@@ -1,0 +1,2 @@
+ALTER TABLE "budget_items" ADD COLUMN "payslip" jsonb;--> statement-breakpoint
+ALTER TABLE "budget_items" ADD CONSTRAINT "budget_items_payslip" CHECK ("budget_items"."payslip" is null or ("budget_items"."kind" = 'income' and "budget_items"."cadence" = 'monthly'));

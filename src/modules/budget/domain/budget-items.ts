@@ -26,15 +26,39 @@ export const COST_CATEGORIES = [
 ] as const;
 export type CostCategory = (typeof COST_CATEGORIES)[number];
 
+/**
+ * How tax is withheld from pay. A percentage ("prosenttrekk") applies to pay plus
+ * benefits in kind every month. A table amount ("tabelltrekk") is the same each month
+ * except December, when only half is withheld, as the tax tables are built for.
+ */
+export type PayslipTax = { kind: "percent"; rateBp: number } | { kind: "table"; ore: Ore };
+
+/**
+ * Pay as the payslip shows it, so a raise or a new tax rate is one change. Benefits in
+ * kind (a phone, insurance) are taxed but not paid out; deductions (pension, union fees)
+ * come off after tax.
+ */
+export type Payslip = {
+  grossOre: Ore;
+  benefitsInKindOre: Ore;
+  deductionsOre: Ore;
+  tax: PayslipTax;
+};
+
 export type BudgetItem = {
   id: number;
   name: string;
   kind: ItemKind;
   /** Set for a cost, null for income and savings. */
   category: CostCategory | null;
-  /** What is paid or received each time it falls due. */
+  /**
+   * What is paid or received each time it falls due. From a payslip, the net pay of an
+   * ordinary month (see amountIn for December).
+   */
   amountOre: Ore;
   cadence: Cadence;
+  /** Monthly income worked out from a payslip, or null for a plain amount. */
+  payslip: Payslip | null;
   /** The first month it falls due; a quarterly item then falls due every third month. */
   start: YearMonth;
   /** The last month it counts in, or null while it runs on. */
@@ -68,13 +92,49 @@ export function isDueIn(item: BudgetItem, at: YearMonth): boolean {
   );
 }
 
-/** The whole amount in a month it falls due, nothing in the months between. */
-export function amountDueIn(item: BudgetItem, at: YearMonth): Ore {
-  return isDueIn(item, at) ? item.amountOre : 0;
+/** Tax withheld in the given month. */
+export function taxIn(payslip: Payslip, at: YearMonth): Ore {
+  const { tax } = payslip;
+
+  if (tax.kind === "percent") {
+    return Math.round(((payslip.grossOre + payslip.benefitsInKindOre) * tax.rateBp) / 10_000);
+  }
+
+  return at.month === 12 ? Math.round(tax.ore / 2) : tax.ore;
 }
 
-/** Its share of a month, spread evenly: a quarterly 3 000 kr counts 1 000 kr a month. */
+/** What is paid out in the given month: pay, less tax and deductions. */
+export function netPay(payslip: Payslip, at: YearMonth): Ore {
+  return payslip.grossOre - taxIn(payslip, at) - payslip.deductionsOre;
+}
+
+/** Net pay in a month without anything special about it, as stored in `amountOre`. */
+export function ordinaryNetPay(payslip: Payslip): Ore {
+  return netPay(payslip, { year: 2000, month: 1 });
+}
+
+/** What the item comes to when it falls due in the given month. */
+export function amountIn(item: BudgetItem, at: YearMonth): Ore {
+  return item.payslip === null ? item.amountOre : netPay(item.payslip, at);
+}
+
+/** The whole amount in a month it falls due, nothing in the months between. */
+export function amountDueIn(item: BudgetItem, at: YearMonth): Ore {
+  return isDueIn(item, at) ? amountIn(item, at) : 0;
+}
+
+/**
+ * Its share of a month, spread evenly: a quarterly 3 000 kr counts 1 000 kr a month, and
+ * pay with half tax in December counts a twelfth of the year's net.
+ */
 export function monthlyShare(item: BudgetItem): Ore {
+  if (item.payslip !== null) {
+    const ordinary = ordinaryNetPay(item.payslip);
+    const december = netPay(item.payslip, { year: 2000, month: 12 });
+
+    return Math.round((ordinary * 11 + december) / 12);
+  }
+
   return Math.round(item.amountOre / cadenceMonths(item.cadence));
 }
 

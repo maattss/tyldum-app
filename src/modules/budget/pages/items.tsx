@@ -50,15 +50,20 @@ import {
   forecast,
   type ItemKind,
   monthlyShare,
+  netPay,
+  ordinaryNetPay,
   sortItems,
 } from "@/modules/budget/domain/budget-items";
+import type { Ore } from "@/modules/budget/domain/money";
 import { currentYearMonth, monthKey, monthLabel } from "@/modules/budget/domain/year-month";
 import {
   draftOf,
   emptyDraft,
   type ItemDraft,
   type ItemErrors,
+  payslipPreview,
   readItem,
+  usesPayslip,
 } from "@/modules/budget/forms/item";
 import { budgetMessages, localizeError } from "@/modules/budget/messages";
 import {
@@ -118,6 +123,23 @@ const en = {
   start: "First month",
   end: "Last month",
   endHint: "Leave empty while it runs on.",
+  source: "Amount",
+  sources: { amount: "Net amount", payslip: "From payslip" },
+  gross: "Pay before tax, a month",
+  benefits: "Benefits in kind (taxed, not paid out)",
+  tax: "Tax",
+  taxKinds: { table: "Table", percent: "Percentage" },
+  taxHints: {
+    table: "The tax on an ordinary month's payslip. Half is withheld in December.",
+    percent: "Of pay plus benefits in kind, the same every month.",
+  },
+  taxAmount: "Tax withheld, an ordinary month",
+  taxRate: "Tax rate",
+  deductions: "Deductions after tax (pension, union)",
+  net: "Paid out a month",
+  netDecember: "In December, with half tax",
+  netPending: "Fill in pay and tax to see what is paid out.",
+  ofGross: (gross: string) => `of ${gross} before tax`,
   added: (name: string) => `Added ${name}`,
   addFailed: "Could not add it. Try again.",
   deleteNamed: (name: string) => `Delete ${name}`,
@@ -172,6 +194,23 @@ const no: typeof en = {
   start: "Første måned",
   end: "Siste måned",
   endHint: "La stå tom så lenge den løper.",
+  source: "Beløp",
+  sources: { amount: "Netto beløp", payslip: "Fra lønnsslipp" },
+  gross: "Lønn før skatt, per måned",
+  benefits: "Naturalytelser (skattes, betales ikke ut)",
+  tax: "Skatt",
+  taxKinds: { table: "Tabelltrekk", percent: "Prosenttrekk" },
+  taxHints: {
+    table: "Skattetrekket på lønnsslippen en vanlig måned. I desember trekkes halv skatt.",
+    percent: "Av lønn pluss naturalytelser, likt hver måned.",
+  },
+  taxAmount: "Skattetrekk, en vanlig måned",
+  taxRate: "Skatteprosent",
+  deductions: "Trekk etter skatt (pensjon, fagforening)",
+  net: "Utbetalt per måned",
+  netDecember: "I desember, med halv skatt",
+  netPending: "Fyll inn lønn og skatt for å se hva som blir utbetalt.",
+  ofGross: (gross: string) => `av ${gross} før skatt`,
   added: (name: string) => `La til ${name}`,
   addFailed: "Kunne ikke legge den til. Prøv igjen.",
   deleteNamed: (name: string) => `Slett ${name}`,
@@ -251,9 +290,18 @@ function ItemsOverview({ items }: { items: BudgetItem[] }) {
 }
 
 /** "Every 3 months · Housing · from Feb 2026", as the line under an item's name. */
-function scheduleLine(item: BudgetItem, locale: Locale, t: typeof en): string {
+function scheduleLine(
+  item: BudgetItem,
+  locale: Locale,
+  t: typeof en,
+  kr: (ore: Ore) => string,
+): string {
   const now = currentYearMonth();
   const parts = [t.cadences[item.cadence]];
+
+  if (item.payslip !== null) {
+    parts.push(t.ofGross(kr(item.payslip.grossOre)));
+  }
 
   if (item.category !== null) {
     parts.push(t.categories[item.category]);
@@ -286,7 +334,7 @@ function ItemRow({ item }: { item: BudgetItem }) {
     <div className={cn("group flex items-center gap-3 p-4", over && "opacity-60")}>
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{item.name}</div>
-        <div className="text-muted-foreground text-sm">{scheduleLine(item, locale, t)}</div>
+        <div className="text-muted-foreground text-sm">{scheduleLine(item, locale, t, kr)}</div>
       </div>
       <div className="shrink-0 text-right">
         <div className="font-medium tabular-nums">{kr(item.amountOre)}</div>
@@ -492,29 +540,50 @@ function ItemFields({
         </div>
       )}
 
-      <div className="space-y-2">
-        <Label htmlFor={id("amount")}>{t.amount}</Label>
-        <MoneyInput
-          id={id("amount")}
-          value={draft.amount}
-          onValueChange={(amount) => set("amount", amount)}
-          aria-invalid={errors.amount !== undefined}
-        />
-        <FieldError message={errors.amount} />
-      </div>
+      {draft.kind === "income" && (
+        <div className="space-y-2">
+          <Label>{t.source}</Label>
+          <Chips
+            label={t.source}
+            value={draft.source}
+            onChange={(source) => set("source", source)}
+            options={(["amount", "payslip"] as const).map((source) => ({
+              value: source,
+              label: t.sources[source],
+            }))}
+          />
+        </div>
+      )}
 
-      <div className="space-y-2">
-        <Label>{t.howOften}</Label>
-        <Chips
-          label={t.howOften}
-          value={draft.cadence}
-          onChange={(cadence) => set("cadence", cadence)}
-          options={(["monthly", "quarterly", "yearly"] as const).map((cadence) => ({
-            value: cadence,
-            label: t.cadences[cadence],
-          }))}
-        />
-      </div>
+      {usesPayslip(draft) ? (
+        <PayslipFields draft={draft} onChange={onChange} errors={errors} idPrefix={idPrefix} />
+      ) : (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor={id("amount")}>{t.amount}</Label>
+            <MoneyInput
+              id={id("amount")}
+              value={draft.amount}
+              onValueChange={(amount) => set("amount", amount)}
+              aria-invalid={errors.amount !== undefined}
+            />
+            <FieldError message={errors.amount} />
+          </div>
+
+          <div className="space-y-2">
+            <Label>{t.howOften}</Label>
+            <Chips
+              label={t.howOften}
+              value={draft.cadence}
+              onChange={(cadence) => set("cadence", cadence)}
+              options={(["monthly", "quarterly", "yearly"] as const).map((cadence) => ({
+                value: cadence,
+                label: t.cadences[cadence],
+              }))}
+            />
+          </div>
+        </>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
@@ -546,6 +615,109 @@ function ItemFields({
       <p id={`${id("end")}-hint`} className="text-muted-foreground -mt-3 text-sm">
         {t.endHint}
       </p>
+    </div>
+  );
+}
+
+/** Pay as the payslip shows it, with the net pay worked out as it is typed. */
+function PayslipFields({
+  draft,
+  onChange,
+  errors,
+  idPrefix,
+}: {
+  draft: ItemDraft;
+  onChange: (draft: ItemDraft) => void;
+  errors: ItemErrors;
+  idPrefix: string;
+}) {
+  const t = useMessages(messages);
+  const { kr } = useAmounts();
+  const { locale } = useLocale();
+  const id = (field: keyof ItemDraft) => `${idPrefix}-${field}`;
+  const set = <Field extends keyof ItemDraft>(field: Field, value: ItemDraft[Field]) =>
+    onChange({ ...draft, [field]: value });
+  const preview = payslipPreview(draft);
+  const money = (field: "gross" | "benefits" | "deductions" | "taxAmount", label: string) => (
+    <div className="space-y-2">
+      <Label htmlFor={id(field)}>{label}</Label>
+      <MoneyInput
+        id={id(field)}
+        value={draft[field]}
+        onValueChange={(value) => set(field, value)}
+        aria-invalid={errors[field] !== undefined}
+      />
+      <FieldError message={errors[field]} />
+    </div>
+  );
+
+  return (
+    <div className="space-y-5">
+      {money("gross", t.gross)}
+      {money("benefits", t.benefits)}
+
+      <div className="space-y-2">
+        <Label>{t.tax}</Label>
+        <Chips
+          label={t.tax}
+          value={draft.taxKind}
+          onChange={(taxKind) => set("taxKind", taxKind)}
+          options={(["table", "percent"] as const).map((kind) => ({
+            value: kind,
+            label: t.taxKinds[kind],
+          }))}
+        />
+        <p className="text-muted-foreground text-sm">{t.taxHints[draft.taxKind]}</p>
+      </div>
+
+      {draft.taxKind === "table" ? (
+        money("taxAmount", t.taxAmount)
+      ) : (
+        <div className="space-y-2">
+          <Label htmlFor={id("taxRate")}>{t.taxRate}</Label>
+          <div className="relative w-32">
+            <Input
+              id={id("taxRate")}
+              inputMode="decimal"
+              className="pr-8 text-right tabular-nums"
+              value={draft.taxRate}
+              onChange={(event) => set("taxRate", event.target.value)}
+              aria-invalid={errors.taxRate !== undefined}
+              autoComplete="off"
+            />
+            <span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm">
+              %
+            </span>
+          </div>
+          <FieldError message={errors.taxRate} />
+        </div>
+      )}
+
+      {money("deductions", t.deductions)}
+
+      <div className="bg-muted/50 rounded-xl px-4 py-3 text-sm" aria-live="polite">
+        {preview === null ? (
+          <span className="text-muted-foreground">{t.netPending}</span>
+        ) : (
+          <>
+            <div className="flex items-baseline justify-between gap-3">
+              <span>{t.net}</span>
+              <span className="font-medium tabular-nums">{kr(ordinaryNetPay(preview))}</span>
+            </div>
+            {preview.tax.kind === "table" && (
+              <div className="text-muted-foreground mt-0.5 flex items-baseline justify-between gap-3">
+                <span>{t.netDecember}</span>
+                <span className="tabular-nums">
+                  {kr(netPay(preview, { year: 2000, month: 12 }))}
+                </span>
+              </div>
+            )}
+          </>
+        )}
+        {errors.payslip && (
+          <p className="text-destructive mt-1">{localizeError(errors.payslip, locale)}</p>
+        )}
+      </div>
     </div>
   );
 }

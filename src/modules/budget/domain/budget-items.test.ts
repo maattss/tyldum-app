@@ -6,6 +6,9 @@ import {
   costsByCategory,
   forecast,
   isDueIn,
+  netPay,
+  type Payslip,
+  taxIn,
   monthlyShare,
   planFor,
   sortItems,
@@ -24,6 +27,7 @@ function item(overrides: Partial<BudgetItem>): BudgetItem {
     cadence: "monthly",
     start: { year: 2026, month: 1 },
     end: null,
+    payslip: null,
     ...overrides,
   };
 }
@@ -151,4 +155,44 @@ test("sorts income, then costs by category, then savings", () => {
     "Bilforsikring",
     "Fondssparing",
   ]);
+});
+
+describe("pay from a payslip", () => {
+  const table: Payslip = {
+    grossOre: kr(70_000),
+    benefitsInKindOre: kr(500),
+    deductionsOre: kr(1_400),
+    tax: { kind: "table", ore: kr(20_000) },
+  };
+  const percent: Payslip = { ...table, tax: { kind: "percent", rateBp: 3_000 } };
+  const october = { year: 2026, month: 10 };
+  const december = { year: 2026, month: 12 };
+
+  test("a percentage applies to pay plus benefits in kind, every month", () => {
+    expect(taxIn(percent, october)).toBe(kr(21_150));
+    expect(taxIn(percent, december)).toBe(kr(21_150));
+  });
+
+  test("a table amount is halved in December", () => {
+    expect(taxIn(table, october)).toBe(kr(20_000));
+    expect(taxIn(table, december)).toBe(kr(10_000));
+  });
+
+  test("net pay is pay less tax and deductions; benefits in kind are not paid out", () => {
+    expect(netPay(table, october)).toBe(kr(48_600));
+    expect(netPay(table, december)).toBe(kr(58_600));
+  });
+
+  test("the budget counts December's net pay in December, and spreads it in the average", () => {
+    const salary = item({
+      kind: "income",
+      category: null,
+      amountOre: kr(48_600),
+      payslip: table,
+    });
+
+    expect(planFor([salary], october).income).toBe(kr(48_600));
+    expect(planFor([salary], december).income).toBe(kr(58_600));
+    expect(monthlyShare(salary)).toBe(Math.round((kr(48_600) * 11 + kr(58_600)) / 12));
+  });
 });
