@@ -15,7 +15,12 @@ export const budgetModule: AppModule = {
   nav: [
     { path: "", label: { en: "Overview", no: "Oversikt" }, icon: LayoutDashboard },
     { path: "/month", label: { en: "Month", no: "Måned" }, icon: CalendarDays },
-    { path: "/items", label: { en: "Fixed items", no: "Faste poster" }, icon: Repeat },
+    {
+      path: "/items",
+      label: { en: "Fixed items", no: "Faste poster" },
+      short: { en: "Items", no: "Poster" },
+      icon: Repeat,
+    },
     { path: "/rental", label: { en: "Rental", no: "Utleie" }, icon: Building },
     { path: "/assets", label: { en: "Assets", no: "Eiendeler" }, icon: Wallet },
   ],

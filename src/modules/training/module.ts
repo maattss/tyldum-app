@@ -25,7 +25,7 @@ export const trainingModule: AppModule = {
     },
     {
       path: "workouts/:id",
-      // The logger has its own way back; the tab bar and sub-navigation step aside.
+      // The logger has its own way back; the tab bar steps aside.
       handle: { focused: true },
       lazy: async () => ({ Component: (await import("./pages/workout")).WorkoutPage }),
     },
