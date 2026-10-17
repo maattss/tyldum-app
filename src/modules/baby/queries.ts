@@ -1,0 +1,23 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, okJson } from "../../lib/api/client";
+
+const queryKey = ["baby"] as const;
+
+/** The due date, or null until one is set. */
+export function useDueDate() {
+  return useQuery({
+    queryKey,
+    queryFn: async () => (await okJson(api.api.baby.$get())).dueDate,
+  });
+}
+
+export function useSaveDueDate() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (dueDate: string) =>
+      (await okJson(api.api.baby.$put({ json: { dueDate } }))).dueDate,
+    // The answer is the saved date, so it replaces the cache without another request.
+    onSuccess: (dueDate) => client.setQueryData(queryKey, dueDate),
+  });
+}

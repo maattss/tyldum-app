@@ -22,6 +22,8 @@ Mats alone: programs, profile and content are his, not a product for others.
   changed on the profile page; saved in `golf_profiles.bag`; wedges with ½, ¾ and full
   swing and a ladder of short distances), profile (handicap 15, main fault slice).
 - **Huskeliste:** a to-do list without due dates (`/todo`).
+- **Baby:** the countdown to the due date, with the pregnancy week, how big the baby is
+  and how far along (`/baby`).
 - **Motion:** pages ease in, presses give a little, sections fold open, the logged set
   and the rest timer arrive softly; none with reduced motion (`src/index.css`).
 - **Account:** language, theme, passkeys, password, other devices, AI credits left.
@@ -326,15 +328,19 @@ The phone had its review; the desktop has not had one since the redesign.
 
 Mats and his partner are expecting; the due date is 7 June 2027 for now.
 
-- [ ] **A `baby` module** with one page and a row on home: "Termin · 234 dager".
-- [ ] **The page:** days left and the date; the pregnancy week ("svangerskapsuke 7",
-      6+4); how big the baby is ("på størrelse med et blåbær", about length and
-      weight, weeks 4–40 as `{ en, no }` content with a test that every week is there);
-      the trimester and a progress bar; after the date, days over.
-- [ ] **The due date can change:** a `pregnancies` table (user, due date), set in a
-      dialog on the page; Mats enters it himself, nothing in the repo.
-- [ ] Days counted in Oslo time; gestational age is 280 days less the days left;
-      trimesters end at 13+6 and 27+6 (`domain/pregnancy.ts`, tested).
+- [x] **A `baby` module** (2026-10-17) with one page and a row on home ("Termin · 233
+      dager"), the last tab in the phone's tab bar.
+- [x] **The page:** days left and the date; the pregnancy week ("Svangerskapsuke 7 ·
+      6+5 · 1. trimester"); how big the baby is ("På størrelse med et blåbær", about
+      length and weight; weeks 4–40 in `content/sizes.ts`, tested to be complete and only
+      growing); a progress bar with the trimesters marked; on and after the date, "Termin
+      i dag" and days over.
+- [x] **The due date can change:** `pregnancies` (migration 0022, one row per user), set in
+      a dialog on the page (`GET`/`PUT /api/baby`).
+- [x] Gestational age is 280 days less the days left, on the phone's own calendar day
+      (training's `domain/dates.ts`); trimesters end at 13+6 and 27+6
+      (`domain/pregnancy.ts`, tested at the boundaries).
+- [ ] **Mats:** enter the due date (7 June 2027) on `/baby` in production.
 
 ### 12. Golf: swing video tools
 
