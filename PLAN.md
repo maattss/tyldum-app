@@ -16,7 +16,8 @@ Mats alone: programs, profile and content are his, not a product for others.
   cron); fixed items ("Faste poster": income from the payslip, costs, savings, monthly,
   quarterly or yearly); loans split into interest and principal from their terms; the
   month page with budget against actual; the rental flat with its result, tax, equity and
-  return. Amounts hidden behind one eye.
+  return. Amounts hidden behind one eye. Mats's loans, fixed items and rental are entered
+  (2026-10-17); prices arrive by the weekday cron.
 - **Training:** Mats's rotation (program → phases → sessions A, B, optional C/K), next
   session with suggested weights across phases and deloads, the workout logger with a
   rest timer and undo, log, program, exercise library, and a coach on
@@ -28,34 +29,15 @@ Mats alone: programs, profile and content are his, not a product for others.
   four practice sessions, the bag with carry, gaps and wedge ½/¾ swings, profile
   (handicap 15, main fault slice).
 - **Huskeliste:** a to-do list without due dates, with undo (`/todo`).
-- **Baby:** the countdown to the due date, with the pregnancy week, how big the baby is
-  and how far along (`/baby`).
+- **Baby:** the countdown to the due date (7 June 2027), with the pregnancy week, how big
+  the baby is and how far along (`/baby`).
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left.
 
 ## Next steps, in order
 
-### 1. Mats (no code)
-
-- [ ] **Neon:** create an API key (Neon → Account settings → API keys) and add it as the
-      repository secret `NEON_API_KEY` (GitHub → Settings → Secrets and variables →
-      Actions), so `.github/workflows/neon-branch-cleanup.yml` deletes a PR's
-      `preview/<branch>` when it closes. Until then, delete merged PRs' branches by hand
-      (Neon → Branches; never `main` or `development`): the free plan allows ten, and a
-      full cap makes previews fail with "Resource provisioning failed".
-- [ ] **Baby:** enter the due date (7 June 2027) on `/baby`.
-- [ ] **Budget:** the terms of the two mortgages and the student loan (on each loan's
-      page; then delete any fixed item that covers the same, or it counts twice); the real
-      fixed items (pay, rent in, fixed costs, food, savings); the rental with its property
-      and mortgage and its items marked, amounts at your own share, and the loan's balance
-      at the start of the year for a full year's figures.
-- [ ] **Golf:** the real ½ and ¾ carries for the 50° and 56° (and the PW, if wanted) in
-      the bag on the profile page.
-- [ ] **Check the market cron** answers from Vercel (Yahoo can refuse datacentre
-      addresses): Vercel → Logs, `/api/cron/market-prices`, new closes after 12 October.
-
-### 2. Desktop polish (M)
+### 1. Desktop polish (M)
 
 The phone had its review; the desktop has not had one since the redesign.
 
@@ -67,7 +49,7 @@ The phone had its review; the desktop has not had one since the redesign.
 - [ ] Layouts that only make sense on a phone (stacked tiles, full-width buttons) use
       the room on a desktop: the budget overview, the month page, the workout logger.
 
-### 3. Golf: swing video tools
+### 2. Golf: swing video tools
 
 - [ ] Record with the phone camera (`<input type="file" accept="video/*" capture>`) or
       upload. Videos stay on the device (IndexedDB); nothing large goes to the server.
@@ -75,7 +57,7 @@ The phone had its review; the desktop has not had one since the redesign.
 - [ ] Drawing on the video: lines, angles, a circle, a head-position box, a plane line.
 - [ ] Side by side: two swings synced by a chosen frame (e.g. address or impact).
 
-### 4. Golf: pose analysis
+### 3. Golf: pose analysis
 
 - [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
 - [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
@@ -86,20 +68,20 @@ The phone had its review; the desktop has not had one since the redesign.
 - [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
       keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
 
-### 5. Golf: AI swing coach
+### 4. Golf: AI swing coach
 
 - [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
       and recommended drills from the library, saved with the analysis.
 - [ ] The training coach can see golf data (e.g. rotation and mobility work).
 
-### 6. Golf: practice and rounds
+### 5. Golf: practice and rounds
 
 - [ ] Log a practice session from the Practice page's templates, with a timer.
 - [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
       penalties. Mulligan (`~/Developer/mulligan`) stays the scoring app for now.
 - [ ] Stats: trends over time, especially "drives missed right" for the slice.
 
-### 7. Performance and smoothness review (M)
+### 6. Performance and smoothness review (M)
 
 How fast and smooth the app is on the phone, and what to fix first.
 
@@ -118,6 +100,10 @@ How fast and smooth the app is on the phone, and what to fix first.
 
 ### Later, maybe
 
+- Oslo-listed shares (SBNOR, OUTLT) had the close from the day before after the cron on
+  2026-10-16 (US shares and the rate had that day's). Funds are a day behind by nature
+  (NAV comes out the next morning); for shares, check whether Yahoo dates Oslo's daily bar
+  a day late or the 22:30 UTC run comes before it is final.
 - Chart market values on the asset page (the value history and trend show only typed
   values).
 - Import the bank's due-payments list or transactions (CSV or open banking) to suggest
@@ -163,8 +149,11 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
   except `/api/cron/*`. `work.tyldum.app` is kept for a future work app, as a separate
   project with its own database and sign-in.
 - **Neon** `tyldum-os`, free plan, `fra1`, through the Vercel Marketplace. Each preview
-  deployment gets its own Neon branch, and `PRODUCTION_DATABASE_HOST` (Preview) lets a
-  preview build prove it is not on production before migrating. Local development uses
+  deployment gets its own Neon branch (`preview/<git branch>`; the free plan allows ten),
+  and `PRODUCTION_DATABASE_HOST` (Preview) lets a preview build prove it is not on
+  production before migrating. A PR's branch is deleted when the PR closes
+  (`.github/workflows/neon-branch-cleanup.yml`, with the org API key in the repository
+  secret `NEON_API_KEY`), and preview deployments are kept for one day as a fallback. Local development uses
   the branch `development` (a copy of production's data from 2026-10-10) through
   `DEVELOPMENT_DATABASE_URL`, set in Vercel's Development environment only (the
   integration's own variables reach Production and Preview only);
