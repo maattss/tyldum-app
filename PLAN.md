@@ -117,7 +117,7 @@ How fast and smooth the app is on the phone, and what to fix first.
 | --------- | ------------------------------------------------------------------------------------------------------- |
 | Base      | A clone of saldo-web with its history (Saldo is retired)                                                |
 | Stack     | Saldo's: Vite+ SPA, React Router, TanStack Query, shadcn/ui, Hono in one Vercel Function, Drizzle       |
-| Database  | Neon (`tyldum-os`, free, `fra1`)                                                                        |
+| Database  | Neon (`tyldum-db`, free, `fra1`)                                                                        |
 | Auth      | Better Auth, password and passkeys, no sign-up                                                          |
 | Modules   | `src/modules/<id>` and `server/modules/<id>`; the shell is built from `src/modules/index.ts`            |
 | API       | Each module under `/api/<id>`; the budget cron at `/api/cron/house-price-index`                         |
@@ -148,7 +148,8 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
   2027-10-10), `www.tyldum.space` and `tyldum-app.vercel.app` redirect there permanently,
   except `/api/cron/*`. `work.tyldum.app` is kept for a future work app, as a separate
   project with its own database and sign-in.
-- **Neon** `tyldum-os`, free plan, `fra1`, through the Vercel Marketplace. Each preview
+- **Neon** `tyldum-db` (called `tyldum-os` until 2026-10-17; the ID, `snowy-dream-30721980`,
+  is unchanged), free plan, `fra1`, through the Vercel Marketplace. Each preview
   deployment gets its own Neon branch (`preview/<git branch>`; the free plan allows ten),
   and `PRODUCTION_DATABASE_HOST` (Preview) lets a preview build prove it is not on
   production before migrating. A PR's branch is deleted when the PR closes
@@ -241,7 +242,7 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
 `--replace` only works while no workout is logged on it):
 
 Production's database address can no longer be pulled from Vercel (its variables are
-sensitive), so copy the connection string from Neon (console.neon.tech → tyldum-os →
+sensitive), so copy the connection string from Neon (console.neon.tech → tyldum-db →
 Connect, branch `main`) and paste it when `read` waits; it is neither echoed nor saved:
 
 ```bash
