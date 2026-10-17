@@ -259,8 +259,11 @@ function ProgramView({ program, onDeleted }: { program: ProgramTree; onDeleted: 
                       </p>
                       <ul className="text-muted-foreground mt-1 text-sm">
                         {session.exercises.map((exercise) => (
-                          <li key={exercise.id} className="flex justify-between gap-3">
-                            <span className="truncate">
+                          <li
+                            key={exercise.id}
+                            className="flex items-baseline justify-between gap-3"
+                          >
+                            <span className="min-w-0 flex-1">
                               {exercise.superset && (
                                 <span className="text-highlight mr-1 text-xs font-semibold">
                                   {exercise.superset}

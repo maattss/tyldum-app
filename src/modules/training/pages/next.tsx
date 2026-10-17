@@ -63,7 +63,7 @@ export function NextSessionPage() {
       ) : summary.isError ? (
         <p className="text-destructive text-sm">{common.loadFailed}</p>
       ) : summary.data.program === null || summary.data.phase === null ? (
-        <div className="bg-card flex flex-col items-start gap-3 rounded-[20px] p-6">
+        <div className="bg-card flex flex-col items-start gap-3 rounded-card p-6">
           <Dumbbell className="text-highlight size-8" />
           <p className="text-muted-foreground text-sm">{common.noProgram}</p>
         </div>
@@ -106,12 +106,12 @@ function Today({ summary }: { summary: TodaySummary }) {
       )}
 
       {summary.inProgress ? (
-        <section className="bg-card mb-4 rounded-[20px] p-5">
+        <section className="bg-card mb-4 rounded-card p-5">
           <p className="text-highlight text-[13px]">{t.inProgress}</p>
           <h2 className="font-heading mb-4 text-[2rem] leading-tight font-bold">
             {summary.inProgress.label}: {summary.inProgress.name}
           </h2>
-          <Button asChild size="lg">
+          <Button asChild size="cta">
             <Link to={`/training/workouts/${summary.inProgress.id}`}>
               <Play />
               {t.carryOn}
@@ -203,8 +203,9 @@ function SessionCard({
       {session.notes && <p className="text-muted-foreground mt-1 text-sm">{session.notes}</p>}
       <ul className="mt-3 mb-6 divide-y">
         {session.exercises.map((exercise) => (
-          <li key={exercise.id} className="flex items-center justify-between gap-4 py-3.5">
-            <span className="min-w-0 truncate text-base">
+          <li key={exercise.id} className="flex items-baseline justify-between gap-4 py-3.5">
+            {/* Wraps rather than truncating: long names were cut to a few letters. */}
+            <span className="min-w-0 flex-1 text-base">
               {exercise.superset ? (
                 <span className="text-highlight mr-1.5 text-xs font-semibold">
                   {exercise.superset}
@@ -224,7 +225,7 @@ function SessionCard({
           </li>
         ))}
       </ul>
-      <Button size="lg" className="h-13 w-full text-base" disabled={starting} onClick={onStart}>
+      <Button size="cta" pending={starting} onClick={onStart}>
         <Play />
         {t.start}
       </Button>

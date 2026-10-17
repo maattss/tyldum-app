@@ -50,8 +50,8 @@ export function ChatLog({
         </div>
       )}
       {children}
-      {/* Scrolled to with room below, clear of the floating tab bar. */}
-      <div ref={end} className="scroll-mb-32" />
+      {/* Scrolled to with room below, clear of the pinned message box and the tab bar. */}
+      <div ref={end} className="scroll-mb-44 md:scroll-mb-24" />
     </div>
   );
 }
@@ -93,7 +93,9 @@ export function ChatComposer({
   return (
     <form
       onSubmit={(event) => void submit(event)}
-      className="bg-background flex items-end gap-2 rounded-2xl border p-2"
+      // Pinned above the phone's tab bar (bottom offset + its 4rem + a gap), so it can be
+      // reached without scrolling to the end of a long conversation.
+      className="bg-background sticky bottom-[calc(max(env(safe-area-inset-bottom),1.25rem)+4.5rem)] z-30 flex items-end gap-2 rounded-2xl border p-2 shadow-lg shadow-black/10 md:bottom-4"
     >
       <textarea
         value={text}

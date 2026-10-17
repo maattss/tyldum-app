@@ -139,7 +139,7 @@ export function EstimateCard({
   )[0];
 
   return (
-    <section id="estimate" className="bg-card mt-6 scroll-mt-6 space-y-5 rounded-[20px] p-5">
+    <section id="estimate" className="bg-card mt-6 scroll-mt-6 space-y-5 rounded-card p-5">
       <div className="flex items-start gap-3">
         {asset.type === "property" ? (
           <TrendingUp className="text-muted-foreground mt-0.5 size-5" />

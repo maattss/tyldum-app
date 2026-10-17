@@ -26,8 +26,8 @@ function inOrder(todos: Todo[]): Todo[] {
  * A change shown at once and sent behind it, since a tick should feel instant; on failure
  * the list goes back to what it was, and either way it is fetched again.
  */
-function useOptimistic<Input>(
-  request: (input: Input) => Promise<unknown>,
+function useOptimistic<Input, Result = unknown>(
+  request: (input: Input) => Promise<Result>,
   apply: (todos: Todo[], input: Input) => Todo[],
 ) {
   const client = useQueryClient();
@@ -55,7 +55,8 @@ function useOptimistic<Input>(
 
 export function useAddTodo() {
   return useOptimistic(
-    (text: string) => ok(api.api.todo.$post({ json: { text } })),
+    // The new to-do, so a caller can act on it (Undo after a delete ticks it off again).
+    async (text: string) => (await okJson(api.api.todo.$post({ json: { text } }))).todo,
     // A stand-in until the list is fetched again; a negative id cannot clash with a real one.
     (todos, text) => [
       { id: -Date.now(), text, doneAt: null, createdAt: new Date().toISOString() },

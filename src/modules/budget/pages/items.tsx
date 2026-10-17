@@ -316,7 +316,7 @@ function ItemsOverview({
           return group.length === 0 ? null : (
             <section key={kind}>
               <h2 className="mb-3 font-medium">{t.kinds[kind]}</h2>
-              <div className="bg-card divide-y overflow-hidden rounded-[20px]">
+              <div className="bg-card divide-y overflow-hidden rounded-card">
                 {group.map((item) => (
                   <ItemRow key={item.id} item={item} />
                 ))}
@@ -438,7 +438,7 @@ function Forecast({
     <section className="mt-12">
       <h2 className="font-medium">{t.nextMonths}</h2>
       <p className="text-muted-foreground mb-4 text-sm">{t.nextMonthsCaption}</p>
-      <div className="bg-card divide-y overflow-hidden rounded-[20px]">
+      <div className="bg-card divide-y overflow-hidden rounded-card">
         {months.map(({ at, plan, irregular }) => (
           <div key={monthKey(at)} className="px-4 py-3">
             <div className="flex items-baseline justify-between gap-3">

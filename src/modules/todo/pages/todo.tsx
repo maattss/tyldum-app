@@ -26,6 +26,7 @@ const en = {
   done: "Done",
   showDone: (count: number) => `Done (${count})`,
   ticked: "Ticked off.",
+  deleted: "Deleted.",
   undo: "Undo",
   failed: "Could not save that. Try again.",
   loadFailed: "Could not load the list. Try reloading.",
@@ -46,6 +47,7 @@ const no: typeof en = {
   done: "Ferdig",
   showDone: (count: number) => `Ferdige (${count})`,
   ticked: "Krysset av.",
+  deleted: "Slettet.",
   undo: "Angre",
   failed: "Kunne ikke lagre det. Prøv igjen.",
   loadFailed: "Kunne ikke hente listen. Prøv å laste inn siden på nytt.",
@@ -61,6 +63,8 @@ export function TodoPage() {
   const t = useMessages(messages);
   const todos = useTodos();
   const update = useUpdateTodo();
+  const add = useAddTodo();
+  const remove = useDeleteTodo();
   const [showDone, setShowDone] = useState(false);
 
   // Here rather than in the row: a ticked row moves to the other list, and a callback tied
@@ -73,6 +77,26 @@ export function TodoPage() {
         action: { label: t.undo, onClick: () => setDone(todo, false) },
       });
     }
+  }
+
+  // Undo writes it again, ticked off if it was: deleting is one tap, so it should be as
+  // easy to take back.
+  function deleteTodo(todo: Todo) {
+    remove.mutate(todo.id, { onError: () => toast.error(t.failed) });
+    toast(t.deleted, {
+      action: {
+        label: t.undo,
+        onClick: () =>
+          add.mutate(todo.text, {
+            onSuccess: (created) => {
+              if (todo.doneAt !== null) {
+                update.mutate({ id: created.id, done: true });
+              }
+            },
+            onError: () => toast.error(t.failed),
+          }),
+      },
+    });
   }
 
   const open = todos.data?.filter((todo) => todo.doneAt === null) ?? [];
@@ -104,7 +128,12 @@ export function TodoPage() {
           {open.length > 0 && (
             <ul className="mt-3 divide-y">
               {open.map((todo) => (
-                <TodoRow key={todo.id} todo={todo} onDone={(done) => setDone(todo, done)} />
+                <TodoRow
+                  key={todo.id}
+                  todo={todo}
+                  onDone={(done) => setDone(todo, done)}
+                  onDelete={() => deleteTodo(todo)}
+                />
               ))}
             </ul>
           )}
@@ -125,7 +154,12 @@ export function TodoPage() {
               <Collapse open={showDone}>
                 <ul className="divide-y">
                   {done.map((todo) => (
-                    <TodoRow key={todo.id} todo={todo} onDone={(done) => setDone(todo, done)} />
+                    <TodoRow
+                      key={todo.id}
+                      todo={todo}
+                      onDone={(done) => setDone(todo, done)}
+                      onDelete={() => deleteTodo(todo)}
+                    />
                   ))}
                 </ul>
               </Collapse>
@@ -179,10 +213,17 @@ function AddForm() {
   );
 }
 
-function TodoRow({ todo, onDone }: { todo: Todo; onDone: (done: boolean) => void }) {
+function TodoRow({
+  todo,
+  onDone,
+  onDelete,
+}: {
+  todo: Todo;
+  onDone: (done: boolean) => void;
+  onDelete: () => void;
+}) {
   const t = useMessages(messages);
   const update = useUpdateTodo();
-  const remove = useDeleteTodo();
   const [editing, setEditing] = useState(false);
   const isDone = todo.doneAt !== null;
   // A just-added one has a stand-in id until the list is fetched again.
@@ -212,7 +253,7 @@ function TodoRow({ todo, onDone }: { todo: Todo; onDone: (done: boolean) => void
       {editing ? (
         <EditField
           todo={todo}
-          onDelete={() => remove.mutate(todo.id, { onError: () => toast.error(t.failed) })}
+          onDelete={onDelete}
           onDone={(text) => {
             setEditing(false);
 
@@ -242,7 +283,7 @@ function TodoRow({ todo, onDone }: { todo: Todo; onDone: (done: boolean) => void
           size="icon"
           className="text-muted-foreground shrink-0"
           aria-label={t.remove(todo.text)}
-          onClick={() => remove.mutate(todo.id, { onError: () => toast.error(t.failed) })}
+          onClick={onDelete}
         >
           <Trash2 />
         </Button>

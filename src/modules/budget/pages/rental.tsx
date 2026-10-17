@@ -308,7 +308,7 @@ function UnitView({
 
       <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-4">
         <StatTile label={t.equity} ore={equity.equity} caption={t.equityCaption} />
-        <div className="bg-card rounded-2xl px-3.5 py-3">
+        <div className="bg-card rounded-card px-3.5 py-3">
           <div className="text-muted-foreground text-[13px]">{t.returnOnEquity}</div>
           <div className="font-heading mt-0.5 text-xl font-semibold">
             {equity.returnBp === null ? "–" : percent(equity.returnBp)}
@@ -328,7 +328,7 @@ function UnitView({
         {own.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t.noItems}</p>
         ) : (
-          <div className="bg-card divide-y overflow-hidden rounded-[20px]">
+          <div className="bg-card divide-y overflow-hidden rounded-card">
             {own.map((item) => (
               <div key={item.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
                 <span className="truncate text-sm">{item.name}</span>
@@ -359,7 +359,7 @@ function Breakdown({
   const { kr } = useAmounts();
 
   return (
-    <div className="bg-card mt-3 rounded-[20px] px-4 py-3 text-sm">
+    <div className="bg-card mt-3 rounded-card px-4 py-3 text-sm">
       {note && <p className="text-warning mb-2">{note}</p>}
       {rows.map(([label, ore, total]) => (
         <div
@@ -426,7 +426,7 @@ function YearSummary({
       />
 
       <h4 className="text-muted-foreground mt-6 mb-2 text-sm">{t.months}</h4>
-      <div className="bg-card divide-y overflow-hidden rounded-[20px] text-sm">
+      <div className="bg-card divide-y overflow-hidden rounded-card text-sm">
         {summary.months.map((month) => (
           <div key={monthKey(month.at)} className="flex items-baseline gap-3 px-4 py-2.5">
             <span className={cn("flex-1", month.vacant && "text-warning")}>
@@ -460,7 +460,7 @@ function Events({ unit, events }: { unit: RentalUnit; events: RentalEvent[] }) {
       {newestFirst.length === 0 ? (
         <p className="text-muted-foreground mt-4 text-sm">{t.noEvents}</p>
       ) : (
-        <div className="bg-card mt-4 divide-y overflow-hidden rounded-[20px]">
+        <div className="bg-card mt-4 divide-y overflow-hidden rounded-card">
           {newestFirst.map((event) => (
             <div key={event.id} className="flex items-center gap-3 px-4 py-3 text-sm">
               <div className="min-w-0 flex-1">
@@ -555,7 +555,7 @@ function EventForm({ unit }: { unit: RentalUnit }) {
     );
 
   return (
-    <form onSubmit={submit} noValidate className="bg-card space-y-4 rounded-[20px] p-4">
+    <form onSubmit={submit} noValidate className="bg-card space-y-4 rounded-card p-4">
       <Chips
         label={t.events}
         value={kind}
