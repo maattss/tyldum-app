@@ -37,19 +37,7 @@ Mats alone: programs, profile and content are his, not a product for others.
 
 ## Next steps, in order
 
-### 1. Desktop polish (M)
-
-The phone had its review; the desktop has not had one since the redesign.
-
-- [ ] Every page at 1280 and 1440 px, light and dark: the sidebar (current item, the
-      module's pages, collapsing), page widths (`max-w-4xl` / `max-w-5xl` differ by page),
-      how wide tables and forms run, empty space beside a narrow column.
-- [ ] Hover and focus: rows and cards show hover where a phone shows `tap`; keyboard
-      focus is visible everywhere; dialogs centred at a sensible width.
-- [ ] Layouts that only make sense on a phone (stacked tiles, full-width buttons) use
-      the room on a desktop: the budget overview, the month page, the workout logger.
-
-### 2. Golf: swing video tools
+### 1. Golf: swing video tools
 
 - [ ] Record with the phone camera (`<input type="file" accept="video/*" capture>`) or
       upload. Videos stay on the device (IndexedDB); nothing large goes to the server.
@@ -57,7 +45,7 @@ The phone had its review; the desktop has not had one since the redesign.
 - [ ] Drawing on the video: lines, angles, a circle, a head-position box, a plane line.
 - [ ] Side by side: two swings synced by a chosen frame (e.g. address or impact).
 
-### 3. Golf: pose analysis
+### 2. Golf: pose analysis
 
 - [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
 - [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
@@ -68,18 +56,30 @@ The phone had its review; the desktop has not had one since the redesign.
 - [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
       keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
 
-### 4. Golf: AI swing coach
+### 3. Golf: AI swing coach
 
 - [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
       and recommended drills from the library, saved with the analysis.
 - [ ] The training coach can see golf data (e.g. rotation and mobility work).
 
-### 5. Golf: practice and rounds
+### 4. Golf: practice and rounds
 
 - [ ] Log a practice session from the Practice page's templates, with a timer.
 - [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
       penalties. Mulligan (`~/Developer/mulligan`) stays the scoring app for now.
 - [ ] Stats: trends over time, especially "drives missed right" for the slice.
+
+### 5. Desktop polish (M)
+
+The phone had its review; the desktop has not had one since the redesign.
+
+- [ ] Every page at 1280 and 1440 px, light and dark: the sidebar (current item, the
+      module's pages, collapsing), page widths (`max-w-4xl` / `max-w-5xl` differ by page),
+      how wide tables and forms run, empty space beside a narrow column.
+- [ ] Hover and focus: rows and cards show hover where a phone shows `tap`; keyboard
+      focus is visible everywhere; dialogs centred at a sensible width.
+- [ ] Layouts that only make sense on a phone (stacked tiles, full-width buttons) use
+      the room on a desktop: the budget overview, the month page, the workout logger.
 
 ### 6. Performance and smoothness review (M)
 
