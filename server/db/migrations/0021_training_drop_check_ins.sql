@@ -1,0 +1,1 @@
+DROP TABLE "training_check_ins" CASCADE;

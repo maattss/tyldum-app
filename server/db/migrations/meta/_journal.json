@@ -148,6 +148,13 @@
       "when": 1792181002790,
       "tag": "0020_budget_rentals",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1792222534892,
+      "tag": "0021_training_drop_check_ins",
+      "breakpoints": true
     }
   ]
 }

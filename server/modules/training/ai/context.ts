@@ -1,4 +1,3 @@
-import type { CheckIn } from "../repositories/check-ins.js";
 import type { ProgramTree, SessionTree } from "../repositories/programs.js";
 
 type RecentWorkout = {
@@ -19,7 +18,6 @@ export function describeProgram(
   tree: ProgramTree,
   next: SessionTree | undefined,
   recent: RecentWorkout[],
-  latestCheckIn: CheckIn | null,
 ) {
   const phase = tree.phases.find((candidate) => candidate.id === tree.currentPhaseId);
   const programSummary = [
@@ -36,17 +34,6 @@ export function describeProgram(
     .join("\n");
   const sessions = phase?.sessions.map(describeSession).join("\n") ?? "No sessions.";
   const history: string[] = [];
-
-  if (latestCheckIn) {
-    history.push(
-      `Check-in for the week of ${latestCheckIn.weekStart}: fatigue ${latestCheckIn.fatigueLevel}/10` +
-        (latestCheckIn.sleepQuality ? `, sleep ${latestCheckIn.sleepQuality}/10` : "") +
-        (latestCheckIn.availableDays !== null
-          ? `, ${latestCheckIn.availableDays} sessions possible next week`
-          : "") +
-        (latestCheckIn.notes ? ` — "${latestCheckIn.notes}"` : ""),
-    );
-  }
 
   for (const workout of recent) {
     const byExercise = new Map<string, string[]>();
