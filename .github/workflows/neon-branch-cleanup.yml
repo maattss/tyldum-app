@@ -1,0 +1,39 @@
+# Deletes a pull request's Neon database branch as soon as the PR is merged or closed.
+#
+# The Vercel-managed Neon integration makes a branch for every preview (`preview/<git
+# branch>`) but deletes it only when Vercel deletes the preview's last deployment, so
+# merged PRs kept their branches and filled the free plan's cap of ten, after which new
+# previews failed with "Resource provisioning failed".
+#
+# Needs the secret NEON_API_KEY (Neon → Account settings → API keys). Without it the job
+# does nothing, so it never fails a PR. Never touches `main` or `development`: only names
+# that start with `preview/`.
+name: Neon branch cleanup
+
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  delete-preview-branch:
+    runs-on: ubuntu-latest
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: snowy-dream-30721980
+      BRANCH: preview/${{ github.head_ref }}
+    steps:
+      - name: Delete the preview's branch
+        if: env.NEON_API_KEY != ''
+        run: |
+          api=https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches
+          auth="Authorization: Bearer $NEON_API_KEY"
+          id=$(curl -fsS -H "$auth" "$api" |
+            jq -r --arg name "$BRANCH" '.branches[] | select(.name == $name) | .id')
+
+          if [ -z "$id" ]; then
+            echo "No branch named $BRANCH (its preview may never have deployed)."
+            exit 0
+          fi
+
+          curl -fsS -X DELETE -H "$auth" "$api/$id" > /dev/null
+          echo "Deleted $BRANCH ($id)."
