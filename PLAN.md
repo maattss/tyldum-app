@@ -48,14 +48,17 @@ Mats alone: programs, profile and content are his, not a product for others.
       `DEVELOPMENT_DATABASE_URL` pointed at a deleted endpoint. It now points at the new
       branch; migrated, with the e2e account (new password in `.env.e2e`) and both
       programs loaded.
-- [ ] **Neon, preview branches:** every PR's preview makes a branch (seven on
-      2026-10-16), and the free plan caps how many a project may have. With the
-      Vercel-managed integration, Neon deletes a preview's branch when Vercel deletes its
-      last deployment, and Vercel keeps preview deployments for six months by default;
-      there is no "delete with the PR" switch. Preview deployments are now kept for a week
-      (Vercel → Settings → Build and Deployment → Deployment Retention, 2026-10-17), so
-      their branches go within a week. **Mats:** delete the merged PRs' branches now
-      (Neon → Branches, the `preview/…` ones; never `main` or `development`).
+- [ ] **Neon, preview branches:** every PR's preview makes a branch, and the free plan
+      allows ten. The Vercel-managed integration deletes one only when Vercel deletes the
+      preview's last deployment; merging deletes nothing, so on 2026-10-17 the cap was
+      reached and previews failed ("Resource provisioning failed"). Now:
+      preview deployments are kept for 1 day (Vercel → Settings → Build and Deployment →
+      Deployment Retention), and `.github/workflows/neon-branch-cleanup.yml` deletes
+      `preview/<branch>` through Neon's API when a PR is merged or closed.
+      **Mats:** create a Neon API key (Neon → Account settings → API keys) and add it as
+      the repository secret `NEON_API_KEY` (GitHub → Settings → Secrets and variables →
+      Actions); until then the workflow does nothing. And delete the merged PRs' branches
+      by hand once (Neon → Branches, the `preview/…` ones; never `main` or `development`).
 - [x] **AI Gateway budget:** $15 of credits bought on 2026-10-11; set a spend limit. The
       balance shows on the account page.
 - [x] **Norwegian copy review:** skim the budget screens, especially SSB's housing-type
