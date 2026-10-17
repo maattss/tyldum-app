@@ -300,13 +300,12 @@ From a review of every screen on a 375 px phone, 2026-10-16:
 
 The coach chat is enough; the check-in card on Neste is one more thing to fill in.
 
-- [ ] Remove the check-in card (`components/check-in-card.tsx`, `scale-picker.tsx` if
-      nothing else uses it) from the Next page, its queries and contract types, the
-      `/check-ins` routes and `repositories/check-ins.ts`.
-- [ ] The coach's context (`server/modules/training/ai/context.ts`) stops reading
-      check-ins; the prompt test follows.
-- [ ] Drop the `check_ins` table in a migration once the code no longer reads it (its
-      rows are only weekly scores; nothing else refers to them).
+- [x] **Removed** (2026-10-17): the check-in card on Neste, its queries and contract
+      types, the `/check-ins` routes and `repositories/check-ins.ts`. `ScalePicker` stays
+      (the finish page's effort scale uses it).
+- [x] **The coach** no longer reads check-ins; its prompt says it learns how the week
+      feels by asking in the chat.
+- [x] **Migration 0021 drops `training_check_ins`** (its rows were only weekly scores).
 
 ### 10. Desktop polish (M)
 

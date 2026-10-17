@@ -5,7 +5,6 @@ import { Hono } from "hono";
 import { z } from "zod";
 import {
   applyProposalInput,
-  checkInInput,
   coachMessageInput,
   exerciseInput,
   finishWorkoutInput,
@@ -21,7 +20,6 @@ import { type AppEnv, idFrom, json } from "../../http.js";
 import { askCoach } from "./ai/coach.js";
 import { describeProgram } from "./ai/context.js";
 import { appendMessages, clearMessages, recentMessages } from "./repositories/chat.js";
-import { checkInForWeek, recentCheckIns, saveCheckIn } from "./repositories/check-ins.js";
 import { createExercise, listExercises } from "./repositories/exercises.js";
 import {
   currentProgram,
@@ -315,29 +313,6 @@ export function trainingRoutes({ database, model }: Dependencies) {
         return c.json({ exercise }, 201);
       })
 
-      // This calendar week's check-in, if any.
-      .get("/check-ins", day, async (c) => {
-        const on = c.req.valid("query").on ?? today();
-        const weekStart = startOfIsoWeek(on);
-
-        return c.json({
-          weekStart,
-          checkIn: await checkInForWeek(database(), c.get("userId"), weekStart),
-        });
-      })
-
-      .post("/check-ins", day, json(checkInInput), async (c) => {
-        const on = c.req.valid("query").on ?? today();
-        const checkIn = await saveCheckIn(
-          database(),
-          c.get("userId"),
-          startOfIsoWeek(on),
-          c.req.valid("json"),
-        );
-
-        return c.json({ checkIn });
-      })
-
       .get("/coach", async (c) => {
         return c.json({ messages: await recentMessages(database(), c.get("userId")) });
       })
@@ -355,10 +330,9 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "no_program" }, 409);
         }
 
-        const [history, recent, [latestCheckIn], library] = await Promise.all([
+        const [history, recent, library] = await Promise.all([
           recentMessages(db, userId, COACH_HISTORY),
           recentWorkoutsWithSets(db, userId),
-          recentCheckIns(db, userId, 1),
           listExercises(db, userId),
         ]);
         const answer = await withModel(() =>
@@ -366,7 +340,7 @@ export function trainingRoutes({ database, model }: Dependencies) {
             model,
             message,
             {
-              ...describeProgram(current.tree, current.next, recent, latestCheckIn ?? null),
+              ...describeProgram(current.tree, current.next, recent),
               library: library.map((exercise) => exercise.name),
               conversation: history.map(({ role, content }) => ({ role, content })),
             },

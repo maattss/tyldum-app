@@ -4,7 +4,6 @@ import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
-import { CheckInCard } from "../components/check-in-card";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { describeTargets, formatShortDate } from "../format";
 import { trainingMessages } from "../messages";
@@ -163,10 +162,6 @@ function Today({ summary }: { summary: TodaySummary }) {
           </ul>
         </section>
       )}
-
-      <div className="mt-6">
-        <CheckInCard />
-      </div>
 
       <div className="mt-6">
         <Button asChild variant="outline" size="sm">

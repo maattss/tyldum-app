@@ -4,7 +4,6 @@ import type { z } from "zod";
 import { api, ApiError, ok, okJson } from "../../lib/api/client";
 import type {
   applyProposalInput,
-  CheckInInput,
   exerciseInput,
   ExerciseInput,
   FinishWorkoutInput,
@@ -25,7 +24,6 @@ export const queryKeys = {
   workouts: ["training", "workouts"],
   workout: (id: number) => ["training", "workouts", id],
   exercises: ["training", "exercises"],
-  checkIns: ["training", "check-ins"],
   coach: ["training", "coach"],
 } as const;
 
@@ -209,23 +207,6 @@ export function useCreateExercise() {
       return "created" as const;
     },
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.exercises }),
-  });
-}
-
-export function useCheckIn() {
-  return useQuery({
-    queryKey: queryKeys.checkIns,
-    queryFn: async () => okJson(training["check-ins"].$get({ query: on() })),
-  });
-}
-
-export function useSaveCheckIn() {
-  const client = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (input: CheckInInput) =>
-      ok(training["check-ins"].$post({ query: on(), json: input })),
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.checkIns }),
   });
 }
 

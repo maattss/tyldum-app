@@ -107,7 +107,6 @@ describe("authentication", () => {
       ["POST", "/workouts"],
       ["GET", "/workouts/1"],
       ["GET", "/exercises"],
-      ["GET", "/check-ins"],
       ["POST", "/coach"],
     ] as const) {
       const response = await call(null, method, path, method === "GET" ? undefined : {});
@@ -444,21 +443,6 @@ describe("logging", () => {
 
     expect((await call(user, "DELETE", `/workouts/${a.id}`)).status).toBe(204);
     expect((await today(user, "2026-10-12")).inProgress).toBeNull();
-  });
-});
-
-describe("check-ins", () => {
-  test("are one per calendar week: checking in again that week updates it", async () => {
-    const user = newUser();
-
-    await call(user, "POST", "/check-ins?on=2026-10-07", { fatigueLevel: 6, sleepQuality: 7 });
-    await call(user, "POST", "/check-ins?on=2026-10-10", { fatigueLevel: 4, availableDays: 3 });
-
-    expect(await read(call(user, "GET", "/check-ins?on=2026-10-11"))).toMatchObject({
-      weekStart: "2026-10-05",
-      checkIn: { fatigueLevel: 4, sleepQuality: null, availableDays: 3 },
-    });
-    expect((await read(call(user, "GET", "/check-ins?on=2026-10-12"))).checkIn).toBeNull();
   });
 });
 

@@ -226,36 +226,6 @@ export const loggedSets = pgTable(
   ],
 );
 
-/** How a week felt, once per calendar week: what the coach reads to adjust what comes next. */
-export const checkIns = pgTable(
-  "training_check_ins",
-  {
-    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull(),
-    /** The Monday of the week. */
-    weekStart: date("week_start", { mode: "string" }).notNull(),
-    fatigueLevel: smallint("fatigue_level").notNull(),
-    sleepQuality: smallint("sleep_quality"),
-    /** Sessions the user expects to fit in next week. */
-    availableDays: smallint("available_days"),
-    notes: text("notes"),
-    createdAt,
-    updatedAt,
-  },
-  (table) => [
-    unique("training_check_ins_user_week").on(table.userId, table.weekStart),
-    check("training_check_ins_fatigue", sql`${table.fatigueLevel} between 1 and 10`),
-    check(
-      "training_check_ins_sleep",
-      sql`${table.sleepQuality} is null or ${table.sleepQuality} between 1 and 10`,
-    ),
-    check(
-      "training_check_ins_available_days",
-      sql`${table.availableDays} is null or ${table.availableDays} between 0 and 7`,
-    ),
-  ],
-);
-
 /** The conversation with the coach, about whichever program was current at the time. */
 export const chatMessages = pgTable(
   "training_chat_messages",

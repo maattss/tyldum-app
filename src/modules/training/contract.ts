@@ -61,14 +61,6 @@ export const exerciseInput = z.object({
   equipment: z.array(z.string().trim().min(1)).max(20).default([]),
 });
 
-/** How this calendar week is going. */
-export const checkInInput = z.object({
-  fatigueLevel: z.number().int().min(1).max(10),
-  sleepQuality: z.number().int().min(1).max(10).nullable().optional(),
-  availableDays: z.number().int().min(0).max(7).nullable().optional(),
-  notes: z.string().trim().max(1000).nullable().optional(),
-});
-
 export const coachMessageInput = z.object({
   message: z.string().trim().min(1).max(2000),
   locale,
@@ -84,4 +76,3 @@ export type LogSetInput = z.infer<typeof logSetInput>;
 export type UpdateSetInput = z.infer<typeof updateSetInput>;
 export type FinishWorkoutInput = z.infer<typeof finishWorkoutInput>;
 export type ExerciseInput = z.infer<typeof exerciseInput>;
-export type CheckInInput = z.infer<typeof checkInInput>;
