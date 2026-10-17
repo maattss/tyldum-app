@@ -164,6 +164,12 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
 - **CI:** `.github/workflows/ci.yml` runs check, test and build on Node 24 for every push
   to `main` and every pull request. Vercel deploys regardless, so merge only when it is
   green.
+- **Secrets are sensitive** (2026-10-17): Neon's password was rotated and the
+  integration's variables are Secret in Production and Preview, in tyldum-app and
+  work-tyldum-app alike, so the dashboard and `vercel env pull` no longer show them. Only
+  Development's `BETTER_AUTH_SECRET` and `VEGVESEN_API_KEY` stay Config (Vercel allows no
+  sensitive variables there). Rotating again: Vercel → Storage → the database → Settings
+  → Rotate Secrets, then redeploy production at once, or it keeps the old password.
 - **Env:** `BETTER_AUTH_SECRET` (all environments, generated, never printed),
   `BETTER_AUTH_URL=https://tyldum.app` and `CRON_SECRET` (Production).
   `VEGVESEN_API_KEY` in all environments.
@@ -222,6 +228,8 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
 - **The local database falls behind:** migrations run on deploys, not on `vercel dev`, so
   run `npm run db:migrate` after pulling new ones (0019–0020 were missing on
   2026-10-16, and the assets list answered 500).
+- **Sensitive variables cannot be pulled**, not even for Production; anything run locally
+  against production's database takes its address from the Neon console (see Reference).
 - **`vercel env pull` keeps variables Vercel no longer sends** ("defined locally"), so
   remove such lines from `.env.local` by hand.
 - **`vercel integration add` drops agent skills into the repo** (`.claude/`, `.agents/`,
@@ -232,10 +240,14 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
 **Loading or replacing a program in production** (dry run without `--apply`;
 `--replace` only works while no workout is logged on it):
 
+Production's database address can no longer be pulled from Vercel (its variables are
+sensitive), so copy the connection string from Neon (console.neon.tech → tyldum-os →
+Connect, branch `main`) and paste it when `read` waits; it is neither echoed nor saved:
+
 ```bash
-vercel env pull "$TMPDIR/prod.env" --environment=production --yes
-npx dotenv -e "$TMPDIR/prod.env" -- npx tsx scripts/load-training-program.ts --email ma.tyldum@gmail.com --program winter-2026 --apply --replace
-rm "$TMPDIR/prod.env"
+read -rs DATABASE_URL && export DATABASE_URL
+npx tsx scripts/load-training-program.ts --email ma.tyldum@gmail.com --program winter-2026 --apply --replace
+unset DATABASE_URL
 ```
 
 **Resuming:**
