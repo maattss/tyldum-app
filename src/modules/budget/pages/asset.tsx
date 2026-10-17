@@ -198,7 +198,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
             upIsGood={!isLiability}
           />
         )}
-        <div className="bg-card min-w-0 rounded-[20px] px-3.5 py-3">
+        <div className="bg-card min-w-0 rounded-card px-3.5 py-3">
           <div className="text-muted-foreground text-[13px]">{t.monthsRecorded}</div>
           <div className="font-heading mt-0.5 text-xl font-semibold">{values.length}</div>
           {latest && (
@@ -207,7 +207,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
             </div>
           )}
         </div>
-        <div className="bg-card min-w-0 overflow-hidden rounded-[20px] px-3.5 py-3">
+        <div className="bg-card min-w-0 overflow-hidden rounded-card px-3.5 py-3">
           <div className="text-muted-foreground text-[13px]">{t.trend}</div>
           <div className="mt-2">
             <Sparkline values={values.map((value) => value.ore)} color={color} />

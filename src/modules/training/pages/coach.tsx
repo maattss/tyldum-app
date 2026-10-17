@@ -169,7 +169,7 @@ function Conversation({ saved }: { saved: { role: "user" | "assistant"; content:
       </PageHeader>
 
       {turns.length === 0 && (
-        <p className="text-muted-foreground bg-card rounded-[20px] p-4 text-sm">{t.empty}</p>
+        <p className="text-muted-foreground bg-card rounded-card p-4 text-sm">{t.empty}</p>
       )}
 
       <ChatLog turns={turns} thinking={send.isPending} thinkingLabel={t.thinking}>
@@ -208,7 +208,7 @@ function ProposalCard({
   const t = useMessages(messages);
 
   return (
-    <section className="bg-card space-y-3 rounded-[20px] p-4">
+    <section className="bg-card space-y-3 rounded-card p-4">
       <div>
         <h2 className="font-semibold">
           {t.proposalTitle(proposal.sessionLabel, proposal.sessionName)}
@@ -217,8 +217,8 @@ function ProposalCard({
       </div>
       <ul className="text-muted-foreground text-sm">
         {proposal.exercises.map((exercise, index) => (
-          <li key={index} className="flex justify-between gap-3">
-            <span className="text-foreground truncate">
+          <li key={index} className="flex items-baseline justify-between gap-3">
+            <span className="text-foreground min-w-0 flex-1">
               {exerciseName(exercise.exerciseName, locale)}
             </span>
             <span className="shrink-0 tabular-nums">

@@ -50,7 +50,7 @@ export function HomePage() {
         const Component = module.home!.Component;
 
         return (
-          <Suspense key={module.id} fallback={<Skeleton className="h-44 rounded-[20px]" />}>
+          <Suspense key={module.id} fallback={<Skeleton className="h-44 rounded-card" />}>
             <Component />
           </Suspense>
         );

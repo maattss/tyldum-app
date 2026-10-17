@@ -74,6 +74,8 @@ const en = {
   logged: "Logged",
   edit: "Edit set",
   deleteSet: "Delete set",
+  setDeleted: "Set deleted.",
+  undo: "Undo",
   addSet: "Add set",
   setOf: (set: number, of: number) => `Set ${set} of ${of}`,
   fewer: (what: string) => `Less ${what}`,
@@ -124,6 +126,8 @@ const no: typeof en = {
   logged: "Logget",
   edit: "Endre sett",
   deleteSet: "Slett sett",
+  setDeleted: "Settet er slettet.",
+  undo: "Angre",
   addSet: "Legg til sett",
   setOf: (set: number, of: number) => `Sett ${set} av ${of}`,
   fewer: (what: string) => `Mindre ${what}`,
@@ -299,8 +303,8 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         {workout.state === "in_progress" ? (
           <>
             <Button
-              size="lg"
-              className="col-span-2 h-13 text-base md:h-11"
+              size="cta"
+              className="col-span-2"
               onClick={() => {
                 // The finish page replaces the logger; a rest still running would
                 // otherwise announce itself on the way back.
@@ -425,7 +429,7 @@ function ExerciseCard({
     : undefined;
 
   return (
-    <section className="bg-card rounded-[20px]">
+    <section className="bg-card rounded-card">
       <header className="border-b px-4 py-3.5">
         <h2 className="font-heading text-2xl leading-tight font-bold">
           {target?.superset && (
@@ -680,7 +684,30 @@ function SetRow({
           aria-label={t.deleteSet}
           pending={remove.isPending}
           onClick={() =>
-            remove.mutate(logged.id, { onError: () => toast.error(common.saveFailed) })
+            remove.mutate(logged.id, {
+              // One tap deletes, so the toast offers it back: logged again as it was.
+              onSuccess: () =>
+                toast(t.setDeleted, {
+                  action: {
+                    label: t.undo,
+                    onClick: () =>
+                      log.mutate(
+                        {
+                          exerciseId: entry.exercise.id,
+                          setNumber,
+                          reps: logged.reps,
+                          weightKg: logged.weightKg,
+                          rpe: logged.rpe,
+                          durationSeconds: logged.durationSeconds,
+                          distanceMeters: logged.distanceMeters,
+                          notes: logged.notes,
+                        },
+                        { onError: () => toast.error(common.saveFailed) },
+                      ),
+                  },
+                }),
+              onError: () => toast.error(common.saveFailed),
+            })
           }
         >
           <Trash2 />
@@ -868,7 +895,7 @@ function RestTimer({
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),1.25rem)] z-40 px-5 duration-300 ease-out md:bottom-6">
-      <div className="bg-card mx-auto max-w-md overflow-hidden rounded-[20px] border shadow-lg shadow-black/10">
+      <div className="bg-card mx-auto max-w-md overflow-hidden rounded-card border shadow-lg shadow-black/10">
         <div className="flex items-center gap-3 py-2 pr-2 pl-4">
           <Timer className="text-muted-foreground size-4" />
           <span className="text-muted-foreground text-sm">{t.rest}</span>
@@ -957,12 +984,7 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
       </label>
 
       <div className="space-y-2">
-        <Button
-          size="lg"
-          className="h-13 w-full text-base"
-          onClick={finish}
-          pending={complete.isPending}
-        >
+        <Button size="cta" onClick={finish} pending={complete.isPending}>
           <Check />
           {t.done}
         </Button>

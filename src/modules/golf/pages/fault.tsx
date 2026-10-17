@@ -105,12 +105,12 @@ function CauseCard({
   const t = useMessages(messages);
 
   return (
-    <section className="bg-card rounded-[20px]">
+    <section className="bg-card rounded-card">
       <button
         type="button"
         aria-expanded={expanded}
         onClick={onToggle}
-        className="tap flex w-full items-center gap-3 rounded-[20px] p-4 text-left"
+        className="tap flex w-full items-center gap-3 rounded-card p-4 text-left"
       >
         <span className="bg-muted flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
           {number}

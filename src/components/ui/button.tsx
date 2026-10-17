@@ -31,6 +31,9 @@ const buttonVariants = cva(
           "size-6 rounded-full in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-11 rounded-full md:size-7 in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-11 md:size-9",
+        // A page's one main action (start, finish, sign in): full width and tall on a
+        // phone, so the same thumb target everywhere.
+        cta: "h-13 w-full gap-2 px-5 text-base md:h-11",
       },
     },
     defaultVariants: {

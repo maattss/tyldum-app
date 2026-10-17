@@ -188,7 +188,7 @@ export function SignInPage() {
       <section className="flex flex-col justify-center gap-4 px-7 pb-[max(env(safe-area-inset-bottom),2rem)] md:bg-card md:px-12">
         <h2 className="font-heading hidden text-3xl font-bold md:block">{t.title}</h2>
 
-        <Button size="lg" className="h-13 w-full text-base" onClick={signInWithPasskey}>
+        <Button size="cta" onClick={signInWithPasskey}>
           <KeyRound />
           {t.withPasskey}
         </Button>

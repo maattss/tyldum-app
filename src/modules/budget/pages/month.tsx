@@ -334,7 +334,7 @@ function BudgetAgainstActual({
 
   return (
     <div className="space-y-3">
-      <div className="bg-card overflow-hidden rounded-[20px] text-sm">
+      <div className="bg-card overflow-hidden rounded-card text-sm">
         <div className="text-muted-foreground grid grid-cols-[1fr_auto_auto] gap-x-6 px-4 pt-3 pb-1 text-xs">
           <span />
           <span className="w-24 text-right">{t.planned}</span>
@@ -428,7 +428,7 @@ function AssetValuesForm({
       {sections.map(({ heading, group, sign }) => (
         <div key={heading}>
           <h3 className="mb-2 text-sm font-medium">{heading}</h3>
-          <div className="bg-card divide-y overflow-hidden rounded-[20px]">
+          <div className="bg-card divide-y overflow-hidden rounded-card">
             {group.map((asset) => (
               // Stacked on a phone, side by side from sm up, so the field gets the whole
               // width when there is none to spare.

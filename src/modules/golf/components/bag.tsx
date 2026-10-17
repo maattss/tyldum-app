@@ -381,23 +381,26 @@ function ClubForm({
           {errors.partials ?? t.partialsHint}
         </p>
       </fieldset>
+      {/* Above the footer rather than in it: on a phone the footer's buttons stack, and
+          three made a tall pile with the destructive one in the middle of it. Removing has
+          Undo, so a quiet button is enough. */}
+      {onRemove && (
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onRemove}
+          disabled={pending}
+          className="text-destructive hover:text-destructive -ml-3"
+        >
+          <Trash2 />
+          {t.remove}
+        </Button>
+      )}
       <DialogFooter>
-        {onRemove && (
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={onRemove}
-            disabled={pending}
-            className="sm:mr-auto"
-          >
-            <Trash2 />
-            {t.remove}
-          </Button>
-        )}
         <Button type="button" variant="outline" onClick={onCancel}>
           {t.cancel}
         </Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" pending={pending}>
           {t.save}
         </Button>
       </DialogFooter>

@@ -52,9 +52,10 @@ Mats alone: programs, profile and content are his, not a product for others.
       2026-10-16), and the free plan caps how many a project may have. With the
       Vercel-managed integration, Neon deletes a preview's branch when Vercel deletes its
       last deployment, and Vercel keeps preview deployments for six months by default;
-      there is no "delete with the PR" switch. Shorten the preview retention (Vercel →
-      Settings → Deployment Retention, e.g. 7 days), and delete the merged PRs' branches
-      now (Neon → Branches, the `preview/…` ones; never `main` or `development`).
+      there is no "delete with the PR" switch. Preview deployments are now kept for a week
+      (Vercel → Settings → Build and Deployment → Deployment Retention, 2026-10-17), so
+      their branches go within a week. **Mats:** delete the merged PRs' branches now
+      (Neon → Branches, the `preview/…` ones; never `main` or `development`).
 - [x] **AI Gateway budget:** $15 of credits bought on 2026-10-11; set a spend limit. The
       balance shows on the account page.
 - [x] **Norwegian copy review:** skim the budget screens, especially SSB's housing-type
@@ -286,13 +287,13 @@ From a review of every screen on a 375 px phone, 2026-10-16:
 - [x] **One tab bar** (#39): the modules on home, home plus the module's pages inside one
       (a `short` label where the name is long); the tabs at the top are gone;
       `ScrollRestoration`; tapping the current tab scrolls to the top.
-- [ ] **Undo** on deleting a logged set (one tap now, no confirmation) and a to-do, as
+- [x] **Undo** on deleting a logged set (one tap now, no confirmation) and a to-do, as
       ticking one off has.
-- [ ] **Long exercise names wrap** rather than being cut off (next, program, coach).
-- [ ] **The bag's club dialog:** Remove out of the footer, so three buttons do not stack.
-- [ ] **The coach's message box** stays at the bottom in a long conversation.
-- [ ] **One height for a page's main button** (`h-13` full width) and one card radius
-      (a `--radius-card` token for the `rounded-[20px]`, `rounded-2xl` and hand-built
+- [x] **Long exercise names wrap** rather than being cut off (next, program, coach).
+- [x] **The bag's club dialog:** Remove out of the footer, so three buttons do not stack.
+- [x] **The coach's message box** stays at the bottom in a long conversation.
+- [x] **One height for a page's main button** (`Button size="cta"`, `h-13` full width)
+      and one card radius (`rounded-card`, a `--radius-card` token for the `rounded-[20px]`, `rounded-2xl` and hand-built
       tiles).
 
 ### 9. Training: drop the weekly check-in (S)

@@ -56,7 +56,7 @@ export function StatTile({
 
   return (
     // The hero figure stands on the page; the smaller ones sit in quiet tiles beside it.
-    <div className={cn("min-w-0", hero ? "py-2" : "bg-card rounded-[20px] px-3.5 py-3")}>
+    <div className={cn("min-w-0", hero ? "py-2" : "bg-card rounded-card px-3.5 py-3")}>
       <div className={cn("text-muted-foreground", hero ? "text-sm" : "text-[13px]")}>{label}</div>
       {/* Proportional digits: equal-width ones make a large standalone number look loose. */}
       <div

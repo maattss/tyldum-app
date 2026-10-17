@@ -64,7 +64,7 @@ export function FaultsPage() {
       {mainFault && (
         <Link
           to={`/golf/faults/${mainFault.id}`}
-          className="press bg-card hover:bg-muted/60 active:bg-muted/60 mb-7 flex flex-col gap-1 rounded-[20px] p-5"
+          className="press bg-card hover:bg-muted/60 active:bg-muted/60 mb-7 flex flex-col gap-1 rounded-card p-5"
         >
           <span className="text-muted-foreground text-[13px]">
             {t.yourFault}
