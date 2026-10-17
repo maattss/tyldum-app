@@ -5,6 +5,7 @@ import type { AppEnv } from "./http.js";
 import type { PriceProvider, RateProvider } from "./modules/budget/integrations/market.js";
 import type { IndexRow } from "./modules/budget/integrations/ssb.js";
 import type { VehicleLookup } from "./modules/budget/integrations/vegvesen.js";
+import { babyRoutes } from "./modules/baby/routes.js";
 import { saveHousePriceIndex } from "./modules/budget/repositories/estimators.js";
 import { refreshMarket } from "./modules/budget/repositories/market.js";
 import { budgetRoutes } from "./modules/budget/routes.js";
@@ -119,6 +120,7 @@ export function createApp({
       .route("/training", trainingRoutes({ database, model: trainingModel }))
       .route("/golf", golfRoutes({ database }))
       .route("/todo", todoRoutes({ database }))
+      .route("/baby", babyRoutes({ database }))
 
       // The AI Gateway balance, for the account page. A failed lookup is a 502, not a
       // crash: the page says it could not be fetched.
