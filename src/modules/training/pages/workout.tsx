@@ -218,6 +218,13 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         sets: [],
       })),
   ];
+  // Where you are: the first exercise with a planned set still to log. Its "Log set" is the
+  // one main button on the page (brass in dark), and the others step back; once every
+  // planned set is logged, finishing is the main button instead.
+  const current =
+    workout.state === "in_progress"
+      ? entries.find((entry) => entry.sets.length < (entry.target?.targetSets ?? 1))?.key
+      : undefined;
   const complete = useFinishWorkout(workout.id);
   const discard = useDeleteWorkout();
   const navigate = useNavigate();
@@ -281,6 +288,7 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
               workoutId={workout.id}
               entry={entry}
               open={workout.state === "in_progress"}
+              current={entry.key === current}
               onLogged={() =>
                 setRest({
                   seconds: entry.target?.restSeconds ?? DEFAULT_REST_SECONDS,
@@ -307,6 +315,7 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
             <>
               <Button
                 size="cta"
+                variant={current === undefined ? "default" : "outline"}
                 className="col-span-2"
                 onClick={() => {
                   // The finish page replaces the logger; a rest still running would
@@ -407,11 +416,14 @@ function ExerciseCard({
   workoutId,
   entry,
   open,
+  current,
   onLogged,
 }: {
   workoutId: number;
   entry: WorkoutExercise;
   open: boolean;
+  /** The exercise you are on: its "Log set" is the page's main button. */
+  current: boolean;
   onLogged: () => void;
 }) {
   const { locale } = useLocale();
@@ -476,6 +488,7 @@ function ExerciseCard({
             setNumber={setNumber}
             of={rows}
             active={setNumber === active}
+            main={current}
             kind={kind}
             logged={entry.sets.find((set) => set.setNumber === setNumber)}
             previous={entry.sets.find((set) => set.setNumber === setNumber - 1)}
@@ -621,6 +634,7 @@ function SetRow({
   setNumber,
   of,
   active,
+  main,
   kind,
   logged,
   previous,
@@ -631,6 +645,7 @@ function SetRow({
   setNumber: number;
   of: number;
   active: boolean;
+  main: boolean;
   kind: SetKind;
   logged: LoggedSet | undefined;
   previous: LoggedSet | undefined;
@@ -853,6 +868,7 @@ function SetRow({
         {field("rpe", "RPE", "decimal", kind === "strength" ? "max-w-20" : undefined)}
         <Button
           size="lg"
+          variant={main || editing ? "default" : "secondary"}
           className="h-11 flex-1"
           disabled={log.isPending || update.isPending}
           onClick={submit}
