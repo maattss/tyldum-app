@@ -1,14 +1,26 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { bagInput, profileInput } from "../../../src/modules/golf/contract.js";
+import { bagInput, profileInput, swingInput } from "../../../src/modules/golf/contract.js";
 import { sortBag } from "../../../src/modules/golf/domain/bag.js";
 import type { Database } from "../../db/database.js";
-import { type AppEnv, json } from "../../http.js";
-import { golfProfiles } from "./schema.js";
+import { type AppEnv, idFrom, json } from "../../http.js";
+import { golfProfiles, golfSwings } from "./schema.js";
 
 type Dependencies = { database: () => Database };
 
 const columns = { handicap: golfProfiles.handicap, mainFault: golfProfiles.mainFault };
+
+const swingColumns = {
+  id: golfSwings.id,
+  recordedOn: golfSwings.recordedOn,
+  club: golfSwings.club,
+  cameraAngle: golfSwings.cameraAngle,
+  phases: golfSwings.phases,
+  measurements: golfSwings.measurements,
+  keyframes: golfSwings.keyframes,
+  notes: golfSwings.notes,
+  videoKey: golfSwings.videoKey,
+};
 
 /**
  * The golf module's routes, mounted at /api/golf behind the session check. Only the
@@ -58,6 +70,39 @@ export function golfRoutes({ database }: Dependencies) {
           .returning({ bag: golfProfiles.bag });
 
         return c.json({ clubs: row!.bag! });
+      })
+
+      // Newest first; a few dozen at most, keyframes included.
+      .get("/swings", async (c) => {
+        const swings = await database()
+          .select(swingColumns)
+          .from(golfSwings)
+          .where(eq(golfSwings.userId, c.get("userId")))
+          .orderBy(desc(golfSwings.recordedOn), desc(golfSwings.id));
+
+        return c.json({ swings });
+      })
+
+      .post("/swings", json(swingInput), async (c) => {
+        const [swing] = await database()
+          .insert(golfSwings)
+          .values({ userId: c.get("userId"), ...c.req.valid("json") })
+          .returning(swingColumns);
+
+        return c.json({ swing: swing! }, 201);
+      })
+
+      .delete("/swings/:id", async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const deleted =
+          id === null
+            ? []
+            : await database()
+                .delete(golfSwings)
+                .where(and(eq(golfSwings.id, id), eq(golfSwings.userId, c.get("userId"))))
+                .returning({ id: golfSwings.id });
+
+        return deleted.length === 0 ? c.json({ error: "not_found" }, 404) : c.body(null, 204);
       })
   );
 }

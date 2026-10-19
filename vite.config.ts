@@ -12,8 +12,9 @@ export default defineConfig({
     include: ["src/**/*.test.ts", "server/**/*.test.ts", "scripts/**/*.test.ts"],
   },
   fmt: {
-    // Installed by `neon skills`; formatting them would break skills-lock.json's hashes.
-    ignorePatterns: [".claude/skills/**"],
+    // The skills: installed by `neon skills`; formatting them would break skills-lock.json's
+    // hashes. The fixtures: recorded landmarks, kept on one line.
+    ignorePatterns: [".claude/skills/**", "src/modules/golf/domain/fixtures/**"],
   },
   lint: {
     plugins: ["react", "typescript", "oxc"],
