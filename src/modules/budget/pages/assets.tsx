@@ -133,7 +133,7 @@ export function AssetsPage() {
   const t = useMessages(messages);
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-5xl">
       <PageHeader title={t.title}>
         <AmountsToggle />
       </PageHeader>

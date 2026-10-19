@@ -91,7 +91,7 @@ export function AssetPage() {
   const t = useMessages(messages);
 
   if (assets.isPending) {
-    return <Skeleton className="h-96 max-w-4xl" />;
+    return <Skeleton className="h-96 max-w-5xl" />;
   }
 
   if (assets.isError) {
@@ -131,7 +131,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
   }, [hash]);
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-5xl">
       {/* Edit and delete live here, beside the way back, rather than on the list's rows. */}
       <div className="mb-2 flex items-center justify-between gap-2">
         <BackLink to="/budget/assets" label={common.assets} history className="mb-0" />

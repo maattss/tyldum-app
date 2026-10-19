@@ -174,7 +174,7 @@ export function WorkoutPage() {
   const common = useMessages(trainingMessages);
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-5xl">
       <BackLink to="/training" label={t.back} history />
 
       {workout.isPending ? (
@@ -218,6 +218,13 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         sets: [],
       })),
   ];
+  // Where you are: the first exercise with a planned set still to log. Its "Log set" is the
+  // one main button on the page (brass in dark), and the others step back; once every
+  // planned set is logged, finishing is the main button instead.
+  const current =
+    workout.state === "in_progress"
+      ? entries.find((entry) => entry.sets.length < (entry.target?.targetSets ?? 1))?.key
+      : undefined;
   const complete = useFinishWorkout(workout.id);
   const discard = useDeleteWorkout();
   const navigate = useNavigate();
@@ -272,13 +279,16 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         {workout.notes && <p className="text-muted-foreground mt-1 text-sm">{workout.notes}</p>}
       </div>
 
-      <ol className="space-y-4">
+      {/* Two columns from lg up: a desktop sees half the scrolling, and each card is still
+          as wide as a phone's. */}
+      <ol className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         {entries.map((entry) => (
           <li key={entry.key}>
             <ExerciseCard
               workoutId={workout.id}
               entry={entry}
               open={workout.state === "in_progress"}
+              current={entry.key === current}
               onLogged={() =>
                 setRest({
                   seconds: entry.target?.restSeconds ?? DEFAULT_REST_SECONDS,
@@ -290,66 +300,69 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         ))}
       </ol>
 
-      {workout.state === "in_progress" && (
-        <AddExercise
-          exclude={entries.map((entry) => entry.exercise.id)}
-          onPick={(exercise) => setPicked([...picked, exercise])}
-        />
-      )}
-
-      {/* Finish on its own row, the size of the one on the finish page; the two quieter
-          ways out share the row under it at one height, rather than wrapping unevenly. */}
-      <div className="mt-6 grid grid-cols-2 gap-2">
-        {workout.state === "in_progress" ? (
-          <>
-            <Button
-              size="cta"
-              className="col-span-2"
-              onClick={() => {
-                // The finish page replaces the logger; a rest still running would
-                // otherwise announce itself on the way back.
-                setRest(null);
-                setFinishing(true);
-              }}
-            >
-              <Check />
-              {t.finish}
-            </Button>
-            <Button variant="outline" onClick={skip} pending={complete.isPending}>
-              <SkipForward />
-              {t.skip}
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="ghost" className="w-full" pending={discard.isPending}>
-                  <Trash2 />
-                  {t.discard}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t.discardConfirm}</AlertDialogTitle>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
-                  <AlertDialogAction variant="destructive" onClick={remove}>
-                    {t.discard}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </>
-        ) : (
-          <Button
-            variant="outline"
-            className="col-span-2 sm:col-span-1"
-            onClick={reopen}
-            pending={complete.isPending}
-          >
-            <Undo2 />
-            {t.reopen}
-          </Button>
+      <div className="mx-auto max-w-2xl">
+        {workout.state === "in_progress" && (
+          <AddExercise
+            exclude={entries.map((entry) => entry.exercise.id)}
+            onPick={(exercise) => setPicked([...picked, exercise])}
+          />
         )}
+
+        {/* Finish on its own row, the size of the one on the finish page; the two quieter
+          ways out share the row under it at one height, rather than wrapping unevenly. */}
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          {workout.state === "in_progress" ? (
+            <>
+              <Button
+                size="cta"
+                variant={current === undefined ? "default" : "outline"}
+                className="col-span-2"
+                onClick={() => {
+                  // The finish page replaces the logger; a rest still running would
+                  // otherwise announce itself on the way back.
+                  setRest(null);
+                  setFinishing(true);
+                }}
+              >
+                <Check />
+                {t.finish}
+              </Button>
+              <Button variant="outline" onClick={skip} pending={complete.isPending}>
+                <SkipForward />
+                {t.skip}
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="ghost" className="w-full" pending={discard.isPending}>
+                    <Trash2 />
+                    {t.discard}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>{t.discardConfirm}</AlertDialogTitle>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
+                    <AlertDialogAction variant="destructive" onClick={remove}>
+                      {t.discard}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
+          ) : (
+            <Button
+              variant="outline"
+              className="col-span-2 sm:col-span-1"
+              onClick={reopen}
+              pending={complete.isPending}
+            >
+              <Undo2 />
+              {t.reopen}
+            </Button>
+          )}
+        </div>
       </div>
 
       {rest && <RestTimer key={rest.startedAt} {...rest} onDone={() => setRest(null)} />}
@@ -403,11 +416,14 @@ function ExerciseCard({
   workoutId,
   entry,
   open,
+  current,
   onLogged,
 }: {
   workoutId: number;
   entry: WorkoutExercise;
   open: boolean;
+  /** The exercise you are on: its "Log set" is the page's main button. */
+  current: boolean;
   onLogged: () => void;
 }) {
   const { locale } = useLocale();
@@ -472,6 +488,7 @@ function ExerciseCard({
             setNumber={setNumber}
             of={rows}
             active={setNumber === active}
+            main={current}
             kind={kind}
             logged={entry.sets.find((set) => set.setNumber === setNumber)}
             previous={entry.sets.find((set) => set.setNumber === setNumber - 1)}
@@ -617,6 +634,7 @@ function SetRow({
   setNumber,
   of,
   active,
+  main,
   kind,
   logged,
   previous,
@@ -627,6 +645,7 @@ function SetRow({
   setNumber: number;
   of: number;
   active: boolean;
+  main: boolean;
   kind: SetKind;
   logged: LoggedSet | undefined;
   previous: LoggedSet | undefined;
@@ -849,6 +868,7 @@ function SetRow({
         {field("rpe", "RPE", "decimal", kind === "strength" ? "max-w-20" : undefined)}
         <Button
           size="lg"
+          variant={main || editing ? "default" : "secondary"}
           className="h-11 flex-1"
           disabled={log.isPending || update.isPending}
           onClick={submit}

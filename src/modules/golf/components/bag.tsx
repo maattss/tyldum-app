@@ -167,7 +167,7 @@ export function Bag() {
                 type="button"
                 aria-label={t.edit(club.name)}
                 onClick={() => setEditing({ club })}
-                className="tap group flex w-full items-baseline gap-3 py-2.5 text-left"
+                className="tap hover:text-highlight group flex w-full items-baseline gap-3 py-2.5 text-left"
               >
                 <span className="min-w-0 flex-1">
                   {note && <span className="text-highlight block text-[11px]">↑ {note}</span>}

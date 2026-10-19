@@ -74,15 +74,23 @@ Left:
 
 ### 2. Desktop polish (M)
 
-The phone had its review; the desktop has not had one since the redesign.
+Done (2026-10-19), from screenshots of every page at 1280 and 1440 px, light and dark,
+over test data:
 
-- [ ] Every page at 1280 and 1440 px, light and dark: the sidebar (current item, the
-      module's pages, collapsing), page widths (`max-w-4xl` / `max-w-5xl` differ by page),
-      how wide tables and forms run, empty space beside a narrow column.
-- [ ] Hover and focus: rows and cards show hover where a phone shows `tap`; keyboard
-      focus is visible everywhere; dialogs centred at a sensible width.
-- [ ] Layouts that only make sense on a phone (stacked tiles, full-width buttons) use
-      the room on a desktop: the budget overview, the month page, the workout logger.
+- Every page sits in the middle of the room beside the sidebar (`*:mx-auto` in the app
+  layout), in one of three widths: `max-w-xl` for one card (home, to-do, baby, golf
+  profile), `max-w-3xl` for lists and forms, `max-w-5xl` for overviews (budget overview,
+  assets, an asset, the workout logger).
+- The month page puts cash flow and the budget side by side from `lg`; the workout
+  logger shows its exercises in two columns from `lg`; the program shows a phase's
+  sessions in two columns from `lg`.
+- Rows that answered a tap but not a hover now do both (the training card on home, the
+  program's phases, the bag, the fault page's causes).
+- The estimate card's "Turn on" sits on the selects' line (see Gotchas, Radix select).
+- Keyboard focus was checked on home, assets, the fault finder and the log: visible
+  everywhere tabbed to.
+
+Left: nothing known; look again once pose analysis adds its pages.
 
 ### 3. Golf: pose analysis
 
@@ -240,6 +248,9 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
 - **Radix dialog triggers carry `aria-haspopup="dialog"`**, so a style excluding
   `aria-haspopup` skips every button that opens a dialog. `Button` excludes only menus and
   listboxes.
+- **A Radix select leaves a hidden native `<select>` after its trigger**, so in a
+  `space-y-*` wrapper the trigger gets a bottom margin and sits 8 px above a button on
+  the same line. Use `grid gap-*` for a label and a select beside a button.
 - **`Button asChild` takes exactly one child** (Radix Slot): nothing may render beside
   it, not even `false`.
 - **The local database falls behind:** migrations run on deploys, not on `vercel dev`, so
