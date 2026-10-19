@@ -291,6 +291,12 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
 - **Chromium (and Playwright's) cannot play HEVC**, the iPhone's video format. To test
   swing reading in Chromium, convert first:
   `ffmpeg -i IMG.mov -vf scale=720:-2 -c:v libvpx-vp9 -b:v 3M -an swing.webm`.
+- **On an iPhone, `willReadFrequently` on a canvas a video is drawn into is very slow**:
+  the canvas lives in memory, so each 4K frame is copied off the GPU and scaled on the
+  CPU. Reading a swing went from minutes to 7 s without it; read back only a small copy.
+- **An iPhone can leave the video on screen black or frozen** (the lines drawn over it
+  still move) after a swing is read, even from a second, hidden video element. Only a new
+  `<video>` element recovers it, so the player is remounted once the reading is done.
 - **A video served without range requests cannot seek**, so every seek lands on the first
   frame. A Blob URL (as the app uses) is fine; a plain static server is not.
   `readPoses` refuses an unseekable video.

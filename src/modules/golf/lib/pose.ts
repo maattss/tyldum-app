@@ -36,15 +36,6 @@ const READ_WIDTH = 720;
 /** Frames are told apart on a copy this wide: a few thousand bytes, not a few million. */
 const SIGNATURE_WIDTH = 48;
 
-/** Where a reading's time went, in milliseconds, to tell a slow phone what is slow. */
-export type ReadTiming = {
-  frames: number;
-  skipped: number;
-  seek: number;
-  draw: number;
-  model: number;
-};
-
 export async function createPoseReader(assets: PoseAssets): Promise<PoseLandmarker> {
   const fileset = { wasmLoaderPath: assets.wasmLoaderPath, wasmBinaryPath: assets.wasmBinaryPath };
   const options = (delegate: "GPU" | "CPU") => ({
@@ -71,11 +62,7 @@ export async function createPoseReader(assets: PoseAssets): Promise<PoseLandmark
 export async function readPoses(
   reader: PoseLandmarker,
   video: HTMLVideoElement,
-  {
-    onProgress,
-    signal,
-    timing,
-  }: { onProgress?: (share: number) => void; signal?: AbortSignal; timing?: ReadTiming } = {},
+  { onProgress, signal }: { onProgress?: (share: number) => void; signal?: AbortSignal } = {},
 ): Promise<PoseFrame[]> {
   const duration = video.duration;
 
@@ -114,21 +101,11 @@ export async function readPoses(
   let stamp = 0;
   let previous: Uint8ClampedArray | null = null;
 
-  const clock = (key: "seek" | "draw" | "model", from: number) => {
-    if (timing) {
-      timing[key] += performance.now() - from;
-    }
-  };
-
   /** The body at a time; null when `dense` and the frame is the one read just before. */
   async function readAt(t: number, dense: boolean): Promise<PoseFrame | null> {
     signal?.throwIfAborted();
 
-    let from = performance.now();
-
     await seek(video, t);
-    clock("seek", from);
-    from = performance.now();
     context!.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     // The same picture as the frame before (a 30 fps video read at 60): nothing new. Only
@@ -144,29 +121,15 @@ export async function readPoses(
       ).data;
 
       if (previous !== null && same(previous, signature)) {
-        clock("draw", from);
-
-        if (timing) {
-          timing.skipped += 1;
-        }
-
         return null;
       }
 
       previous = signature;
     }
 
-    clock("draw", from);
-    from = performance.now();
     stamp += 33;
 
     const result = reader.detectForVideo(canvas, stamp);
-
-    clock("model", from);
-
-    if (timing) {
-      timing.frames += 1;
-    }
 
     return {
       t: video.currentTime,

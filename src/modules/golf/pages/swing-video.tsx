@@ -36,7 +36,6 @@ import {
   measureSwing,
 } from "../domain/swing";
 import { captureKeyframes } from "../lib/keyframes";
-import type { ReadTiming } from "../lib/pose";
 import { readingVideo } from "../lib/reading-video";
 import {
   addVideo,
@@ -72,8 +71,6 @@ const en = {
   saving: "Saving…",
   saved: "Swing saved.",
   saveFailed: "Could not save. Try again.",
-  timing: (total: number, frames: number, seek: number, model: number) =>
-    `Read in ${total} s: ${frames} frames, ${seek} s finding them, ${model} s reading them.`,
 };
 
 const no: typeof en = {
@@ -101,8 +98,6 @@ const no: typeof en = {
   saving: "Lagrer …",
   saved: "Svingen er lagret.",
   saveFailed: "Kunne ikke lagre. Prøv igjen.",
-  timing: (total: number, frames: number, seek: number, model: number) =>
-    `Lest på ${total} s: ${frames} bilder, ${seek} s på å finne dem, ${model} s på å lese dem.`,
 };
 
 const messages = { en, no };
@@ -160,8 +155,8 @@ function Reader({
   const [reading, setReading] = useState<Reading | null>(stored);
   const [progress, setProgress] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
-  // How long the last reading took, and on what: shown while reading speed is looked into.
-  const [took, setTook] = useState<(ReadTiming & { total: number }) | null>(null);
+  // Bumped when a reading is done, to give the player a new video element (see below).
+  const [generation, setGeneration] = useState(0);
 
   useEffect(() => () => URL.revokeObjectURL(src), [src]);
 
@@ -174,10 +169,6 @@ function Reader({
     running.current = controller;
     setFailed(false);
     setProgress(0);
-    setTook(null);
-
-    const started = performance.now();
-    const timing: ReadTiming = { frames: 0, skipped: 0, seek: 0, draw: 0, model: 0 };
 
     try {
       // MediaPipe (and its 12 MB runtime) loads only when a swing is read.
@@ -196,7 +187,6 @@ function Reader({
       try {
         const frames = await readPoses(reader, video, {
           signal: controller.signal,
-          timing,
           onProgress: (share) => setProgress(Math.max(1, Math.min(99, Math.round(share * 100)))),
         });
         const aspect = video.videoWidth / Math.max(1, video.videoHeight);
@@ -220,11 +210,7 @@ function Reader({
           old ? { ...old, reading: next } : old,
         );
         setReading(next);
-        setTook({ ...timing, total: performance.now() - started });
-
-        if (element.current) {
-          element.current.currentTime = next.phases?.address ?? 0;
-        }
+        setGeneration((value) => value + 1);
       } finally {
         reader.close();
         hidden.release();
@@ -332,8 +318,13 @@ function Reader({
       {/* Above the video while there is nothing else to see, so it shows on a phone. */}
       {!reading?.phases && status}
 
+      {/* A fresh element once read: on an iPhone the one on screen could be left black or
+          frozen (the lines still moving) while the phone's decoder and GPU were busy with
+          the reading, however it was read, and only a new element recovers it. */}
       <SwingPlayer
+        key={generation}
         src={src}
+        startAt={reading?.phases?.address}
         aspect={reading?.aspect ?? null}
         frames={reading?.frames ?? null}
         phases={reading?.phases ?? null}
@@ -341,17 +332,6 @@ function Reader({
           element.current = video;
         }}
       />
-
-      {took && (
-        <p className="text-muted-foreground text-xs">
-          {t.timing(
-            Math.round(took.total / 1000),
-            took.frames,
-            Math.round(took.seek / 1000),
-            Math.round(took.model / 1000),
-          )}
-        </p>
-      )}
 
       {reading?.phases && (
         <Results

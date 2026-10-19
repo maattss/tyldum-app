@@ -233,6 +233,7 @@ function LocalVideo({ video }: { video: StoredVideo }) {
       aspect={video.reading?.aspect ?? null}
       frames={video.reading?.frames ?? null}
       phases={video.reading?.phases ?? null}
+      startAt={video.reading?.phases?.address}
     />
   );
 }
