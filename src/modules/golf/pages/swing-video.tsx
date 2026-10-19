@@ -376,7 +376,7 @@ function Results({
     const video = element.current;
     const keyframes =
       reading.keyframes ??
-      (video ? await captureKeyframes(video, reading.frames, reading.phases) : []);
+      (video ? await captureKeyframes(video, reading.frames, reading.phases).catch(() => []) : []);
 
     save.mutate(
       {

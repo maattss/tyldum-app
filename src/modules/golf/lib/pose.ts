@@ -1,5 +1,6 @@
 import { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { type Point, type PoseFrame, swingWindow } from "../domain/swing";
+import { seek } from "./seek";
 
 /**
  * Where MediaPipe's runtime and the pose model come from. The runtime ships with the npm
@@ -170,24 +171,4 @@ function copy(points: readonly Point[] | undefined): Point[] | null {
   return points === undefined
     ? null
     : points.map(({ x, y, z, visibility }) => ({ x, y, z, visibility }));
-}
-
-/** Seek and wait until the frame at that time can be read. */
-function seek(video: HTMLVideoElement, t: number): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const done = () => {
-      video.removeEventListener("seeked", done);
-      video.removeEventListener("error", failed);
-      resolve();
-    };
-    const failed = () => {
-      video.removeEventListener("seeked", done);
-      video.removeEventListener("error", failed);
-      reject(new Error("The video could not be read"));
-    };
-
-    video.addEventListener("seeked", done);
-    video.addEventListener("error", failed);
-    video.currentTime = t;
-  });
 }
