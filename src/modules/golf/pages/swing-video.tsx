@@ -36,6 +36,7 @@ import {
   measureSwing,
 } from "../domain/swing";
 import { captureKeyframes } from "../lib/keyframes";
+import { readingVideo } from "../lib/reading-video";
 import {
   addVideo,
   deleteVideo,
@@ -158,9 +159,7 @@ function Reader({
   useEffect(() => () => URL.revokeObjectURL(src), [src]);
 
   async function read() {
-    const video = element.current;
-
-    if (video === null || (running.current && !running.current.signal.aborted)) {
+    if (running.current && !running.current.signal.aborted) {
       return;
     }
 
@@ -171,12 +170,17 @@ function Reader({
 
     try {
       // MediaPipe (and its 12 MB runtime) loads only when a swing is read.
-      const [{ createPoseReader, readPoses }, { poseAssets }] = await Promise.all([
+      const [{ createPoseReader, readPoses }, { poseAssets }, hidden] = await Promise.all([
         import("../lib/pose"),
         import("../lib/pose-assets"),
-        loaded(video),
+        // A copy to read from, so the player on screen is left alone (see readingVideo).
+        readingVideo(src),
       ]);
-      const reader = await createPoseReader(poseAssets);
+      const video = hidden.video;
+      const reader = await createPoseReader(poseAssets).catch((error: unknown) => {
+        hidden.release();
+        throw error;
+      });
 
       try {
         const frames = await readPoses(reader, video, {
@@ -204,9 +208,13 @@ function Reader({
           old ? { ...old, reading: next } : old,
         );
         setReading(next);
-        video.currentTime = next.phases?.address ?? 0;
+
+        if (element.current) {
+          element.current.currentTime = next.phases?.address ?? 0;
+        }
       } finally {
         reader.close();
+        hidden.release();
       }
     } catch {
       if (!controller.signal.aborted) {
@@ -331,15 +339,6 @@ function Reader({
       )}
     </div>
   );
-}
-
-/** Wait until the video knows its length and size; reading needs both. */
-function loaded(video: HTMLVideoElement): Promise<void> {
-  return video.readyState >= 1
-    ? Promise.resolve()
-    : new Promise((resolve) =>
-        video.addEventListener("loadedmetadata", () => resolve(), { once: true }),
-      );
 }
 
 function Results({
