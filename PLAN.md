@@ -133,9 +133,22 @@ Left:
 
 ### 4. Golf: AI swing coach
 
-- [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
-      and recommended drills from the library, saved with the analysis.
-- [ ] The training coach can see golf data (e.g. rotation and mobility work).
+Done (2026-10-19):
+
+- **The swing coach** (`server/modules/golf/ai.ts`): a saved swing's measurements, its
+  four keyframes, the club, the player's notes, handicap and main fault go to Claude
+  Sonnet 5.5 (`anthropic/claude-sonnet-5.5` through AI Gateway). It answers with a
+  summary, up to four points and up to three drills from the library by id (any other id
+  is dropped). Saved with the swing (`golf_swings.coaching`); asked at once after saving,
+  and again on a tap.
+- **The training coach sees the golf** (`server/modules/golf/summary.ts`): handicap, main
+  fault and what the latest swing analysis found, so it can serve rotation, mobility and
+  power where the golf needs them.
+
+Left:
+
+- [ ] Try the swing coach in production on a few swings: whether its points are useful,
+      and what a reading costs in AI Gateway credits.
 
 ### Later, maybe
 

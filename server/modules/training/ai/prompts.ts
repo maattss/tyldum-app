@@ -40,8 +40,10 @@ WHAT YOU KNOW
 
 You are given the current program (its name, goal and current phase), the
 sessions of that phase with their exercises and targets, which session is next,
-and their recent workouts with the sets logged. How the week feels (tiredness,
-sleep, time) you learn only by asking.
+and their recent workouts with the sets logged, and their golf: handicap, main
+fault and what the latest swing analysis found. Use the golf where training serves
+it (rotation, mobility, posture, power), not otherwise. How the week feels
+(tiredness, sleep, time) you learn only by asking.
 
 That is the whole of what you know.
 
@@ -91,12 +93,39 @@ export function buildSystemPrompt(taskPrompt: string, locale: Locale): string {
  */
 export async function generateStructured<Schema extends z.ZodType>(
   model: LanguageModel,
-  { system, prompt, schema }: { system: string; prompt: string; schema: Schema },
+  {
+    system,
+    prompt,
+    schema,
+    images = [],
+  }: {
+    system: string;
+    prompt: string;
+    schema: Schema;
+    /** JPEGs as data URLs, shown to the model after the prompt (the golf coach's keyframes). */
+    images?: string[];
+  },
 ): Promise<z.infer<Schema>> {
   const { toolCalls } = await generateText({
     model,
     system,
-    prompt,
+    ...(images.length === 0
+      ? { prompt }
+      : {
+          messages: [
+            {
+              role: "user" as const,
+              content: [
+                { type: "text" as const, text: prompt },
+                ...images.map((image) => ({
+                  type: "image" as const,
+                  image: image.replace(/^data:image\/jpeg;base64,/, ""),
+                  mediaType: "image/jpeg",
+                })),
+              ],
+            },
+          ],
+        }),
     tools: { respond: tool({ description: "Give your answer.", inputSchema: schema }) },
     toolChoice: { type: "tool", toolName: "respond" },
     // A reply is a few sentences and at most one session; a minute is long enough to wait

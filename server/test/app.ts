@@ -24,6 +24,7 @@ export function testApp(db: Database, overrides: Partial<Dependencies> = {}) {
     rates: async () => [],
     cronSecret: null,
     trainingModel: "unused/in-these-tests",
+    golfModel: "unused/in-these-tests",
     aiCredits: async () => ({ balance: 14.5, used: 0.5 }),
     ...overrides,
   });

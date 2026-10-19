@@ -528,6 +528,9 @@ describe("coach", () => {
 
     // The model sees the library, increments and supersets, so it can name and keep them.
     expect(prompts[0]).toContain("EXERCISE LIBRARY:");
+    // The golf too, so training can serve it; this user has none yet.
+    expect(prompts[0]).toContain("GOLF:");
+    expect(prompts[0]).toContain("No golf profile or swings yet.");
     expect(prompts[0]).toContain("Face Pulls");
     expect(prompts[0]).toContain("+1.25 kg steps");
     expect(prompts[0]).toContain("superset S");

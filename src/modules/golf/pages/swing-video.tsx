@@ -392,7 +392,8 @@ function Results({
       {
         onSuccess: (swing) => {
           toast.success(t.saved);
-          void navigate(`/golf/swings/${swing.id}`, { replace: true });
+          // The coach is asked as the saved swing opens: saving was asking for a verdict.
+          void navigate(`/golf/swings/${swing.id}`, { replace: true, state: { coach: true } });
         },
         onError: () => toast.error(t.saveFailed),
       },

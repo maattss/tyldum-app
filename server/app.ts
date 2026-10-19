@@ -38,6 +38,8 @@ type Dependencies = {
   cronSecret: string | null;
   /** The model behind the training module's AI: AI Gateway in production, a fake in tests. */
   trainingModel: LanguageModel;
+  /** The golf swing coach's model, likewise. */
+  golfModel: LanguageModel;
   /** What is left of the AI Gateway credits, in US dollars. */
   aiCredits: () => Promise<AiCredits>;
 };
@@ -63,6 +65,7 @@ export function createApp({
   rates,
   cronSecret,
   trainingModel,
+  golfModel,
   aiCredits,
 }: Dependencies) {
   return (
@@ -118,7 +121,7 @@ export function createApp({
 
       .route("/budget", budgetRoutes({ database, lookupVehicle, prices, rates }))
       .route("/training", trainingRoutes({ database, model: trainingModel }))
-      .route("/golf", golfRoutes({ database }))
+      .route("/golf", golfRoutes({ database, model: golfModel }))
       .route("/todo", todoRoutes({ database }))
       .route("/baby", babyRoutes({ database }))
 

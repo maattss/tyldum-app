@@ -1,6 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { BackLink } from "@/components/back-link";
 import {
@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
+import { SwingCoach } from "../components/swing-coach";
 import { SwingMeasurementList } from "../components/swing-measurements";
 import { SwingPlayer } from "../components/swing-player";
 import type { StoredVideo } from "../lib/video-store";
@@ -84,6 +85,8 @@ function Swing({ swing }: { swing: SavedSwing }) {
   const { locale } = useLocale();
   const navigate = useNavigate();
   const remove = useDeleteSwing();
+  // Just saved from the video page, which asks for the coach's reading straight away.
+  const justSaved = (useLocation().state as { coach?: boolean } | null)?.coach === true;
   // The video, if this is the phone it was recorded on.
   const video = useLocalVideo(swing.videoKey);
   const date = new Intl.DateTimeFormat(locale === "no" ? "nb-NO" : "en-GB", {
@@ -148,6 +151,8 @@ function Swing({ swing }: { swing: SavedSwing }) {
           ))}
         </div>
       )}
+
+      <SwingCoach swing={swing} autoAsk={justSaved} />
 
       <section>
         <h2 className="mb-3 font-medium">{t.results}</h2>

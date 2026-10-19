@@ -92,6 +92,25 @@ export function useSaveSwing() {
   });
 }
 
+/** Ask the swing coach about a saved swing; the answer is saved with it. */
+export function useCoachSwing() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, locale }: { id: number; locale: "en" | "no" }) =>
+      (
+        await okJson(
+          api.api.golf.swings[":id"].coach.$post({ param: { id: String(id) }, json: { locale } }),
+        )
+      ).swing,
+    // The answer is the swing as saved: it replaces the one in the list.
+    onSuccess: (swing) =>
+      client.setQueryData<SavedSwing[]>(queryKeys.swings, (old) =>
+        old?.map((candidate) => (candidate.id === swing.id ? swing : candidate)),
+      ),
+  });
+}
+
 export function useDeleteSwing() {
   const client = useQueryClient();
 

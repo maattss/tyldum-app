@@ -9,6 +9,7 @@ import { getDatabase } from "../server/db/client.js";
 import { norgesBankRates, yahooPrices } from "../server/modules/budget/integrations/market.js";
 import { fetchHousePriceIndex } from "../server/modules/budget/integrations/ssb.js";
 import { vegvesenLookup } from "../server/modules/budget/integrations/vegvesen.js";
+import { GOLF_MODEL } from "../server/modules/golf/ai.js";
 import { TRAINING_MODEL } from "../server/modules/training/ai/prompts.js";
 
 /**
@@ -27,6 +28,7 @@ const integrations = {
   // A plain "provider/model" string goes through Vercel AI Gateway, which the function
   // authenticates to with its OIDC token, so there is no provider key to keep.
   trainingModel: TRAINING_MODEL,
+  golfModel: GOLF_MODEL,
   aiCredits: async () => {
     const { balance, totalUsed } = await gateway.getCredits();
 

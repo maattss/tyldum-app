@@ -74,3 +74,12 @@ export const swingInput = z.object({
 });
 
 export type SwingInput = z.infer<typeof swingInput>;
+
+/** The swing coach's reading of a saved swing. */
+export type SwingCoaching = {
+  summary: string;
+  points: string[];
+  drills: { id: string; why: string }[];
+};
+
+export const coachSwingInput = z.object({ locale: z.enum(["en", "no"]) });
