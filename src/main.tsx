@@ -1,4 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
@@ -22,6 +23,8 @@ createRoot(document.getElementById("root")!).render(
           <TooltipProvider>
             <RouterProvider router={router} />
             <Toaster position="top-center" />
+            {/* Web Vitals from real visits; switched on per project in Vercel. */}
+            <SpeedInsights />
           </TooltipProvider>
         </QueryClientProvider>
       </LocaleProvider>

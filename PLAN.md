@@ -44,18 +44,33 @@ swing coach. Practice and round logging is dropped for now.
 
 How fast and smooth the app is on the phone, and what to fix first.
 
-- [ ] **Measure on the phone:** Lighthouse and Web Vitals (LCP, INP, CLS) on throttled
-      4G for home, the workout logger, the month page and the asset page; Vercel Speed
-      Insights for real numbers over a week.
-- [ ] **Bundle:** size per route; heavy libraries (charts, MediaPipe, the video tools)
-      loaded only where used.
-- [ ] **Rendering:** React Profiler on the workout logger, month page and bag; what
-      re-renders on each keystroke or logged set.
-- [ ] **Data:** optimistic updates where a tap should feel instant (logging a set),
-      prefetching the next page, skeletons that flash; slow API routes and missing indexes
-      from Vercel's logs; cold starts.
-- [ ] **A poor connection:** what happens in the gym with one bar or none (a set logged
-      offline, a retry, a clear message).
+Done in the first round (2026-10-19), from the build and the code; nothing measured on a
+phone yet:
+
+- The shared start (everything before a page) is about 190 kB compressed, mostly React
+  DOM, React Router and TanStack Query, and every page already loads on its own.
+- The budget's copy pulled the contract's schemas, and with them zod (25 kB compressed),
+  onto the home page; the two form messages now live where no schema is imported.
+- Recharts (90 kB compressed) loads only when a chart is on screen: the overview's and
+  the asset page's charts are lazy with a placeholder of the same height, and the
+  assets list's sparklines are plain SVG.
+- Logging a set shows at once (optimistic, rolled back on an error), the rest timer
+  starts with the tap, and the save is retried on a network error or a 5xx and held
+  while the phone is offline. A logged set waiting for the server cannot be edited or
+  deleted until it has an id.
+- Vercel Speed Insights is in the app (`<SpeedInsights />` in `src/main.tsx`).
+
+Left:
+
+- [ ] **Switch on Speed Insights** in Vercel (project → Speed Insights → Enable; the
+      Hobby plan includes it) and read the numbers after a week of use.
+- [ ] **Measure on the phone:** Lighthouse on throttled 4G for home, the workout logger,
+      the month page and the asset page (LCP, INP, CLS).
+- [ ] **Cold starts and slow routes** from Vercel's logs (the function and Neon both
+      sleep).
+- [ ] **Offline beyond an open app:** a set logged offline is lost if the app is closed
+      before the connection returns; persisting paused mutations would fix that, if it
+      turns out to matter.
 
 ### 2. Desktop polish (M)
 

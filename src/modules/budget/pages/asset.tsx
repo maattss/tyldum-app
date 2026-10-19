@@ -6,7 +6,7 @@ import { LoanCard } from "@/modules/budget/components/loan-card";
 import { Holdings } from "@/modules/budget/components/holdings";
 import { Sparkline } from "@/modules/budget/components/sparkline";
 import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
-import { TrendChart } from "@/modules/budget/components/trend-chart";
+import { TrendChart } from "@/modules/budget/components/charts";
 import { BackLink } from "@/components/back-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import {

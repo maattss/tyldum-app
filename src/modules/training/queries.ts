@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import type { z } from "zod";
 import { api, ApiError, ok, okJson } from "../../lib/api/client";
+import { shouldRetry } from "../../lib/query-client";
 import type {
   applyProposalInput,
   exerciseInput,
@@ -12,6 +13,7 @@ import type {
   updateProgramInput,
 } from "./contract";
 import { today } from "./domain/dates";
+import { withLoggedSet } from "./domain/logged-set";
 
 const training = api.api.training;
 
@@ -142,10 +144,44 @@ function useWorkoutMutation<Input>(workoutId: number, request: (input: Input) =>
   });
 }
 
+/**
+ * Log a set, shown as logged at once: the gym's connection is often one bar, and the
+ * check mark should not wait for two round trips. The set carries a temporary negative
+ * id until the workout is fetched again; a failure puts the workout back as it was.
+ *
+ * Saving a set is an upsert by its number, so it is safe to try again: a network error or
+ * a 5xx is retried, and with no connection at all TanStack Query holds the request until
+ * the phone is back online (as long as the app stays open).
+ */
 export function useLogSet(workoutId: number) {
-  return useWorkoutMutation(workoutId, (input: LogSetInput) =>
-    ok(training.workouts[":id"].sets.$post({ param: { id: String(workoutId) }, json: input })),
-  );
+  const client = useQueryClient();
+  const key = queryKeys.workout(workoutId);
+
+  return useMutation({
+    mutationFn: (input: LogSetInput) =>
+      ok(training.workouts[":id"].sets.$post({ param: { id: String(workoutId) }, json: input })),
+    retry: shouldRetry,
+    onMutate: async (input) => {
+      await client.cancelQueries({ queryKey: key });
+      const before = client.getQueryData<WorkoutDetail>(key);
+
+      if (before !== undefined) {
+        client.setQueryData<WorkoutDetail>(key, withLoggedSet(before, input));
+      }
+
+      return { before };
+    },
+    onError: (_error, _input, context) => {
+      if (context?.before !== undefined) {
+        client.setQueryData(key, context.before);
+      }
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: key });
+      void client.invalidateQueries({ queryKey: queryKeys.today });
+      void client.invalidateQueries({ queryKey: queryKeys.workouts });
+    },
+  });
 }
 
 export function useUpdateSet(workoutId: number) {
