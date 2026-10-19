@@ -258,8 +258,9 @@ export type SwingMeasurements = {
   headToTop: number | null;
   headToImpact: number | null;
   /**
-   * The hands' path at shoulder height: how much further from the body (toward the ball)
-   * they come down than they went up. Positive is outside: over the top.
+   * The hands' path from shoulder height down toward the hips: how much further from the
+   * body (toward the ball) they come down than they went up. Positive is outside: over
+   * the top.
    */
   handsOutside: number | null;
 };
@@ -369,8 +370,13 @@ export function measureSwing(
 }
 
 /**
- * Over the top, seen down the line: where the hands cross shoulder height going up and
- * coming down. Further toward the ball on the way down is outside the backswing's path.
+ * Over the top, seen down the line: where the hands cross a height going up and coming
+ * down; further toward the ball on the way down is outside the backswing's path.
+ *
+ * Measured at nine heights from the shoulders to most of the way down to the hips, and
+ * the median kept. At one height (the shoulders) the number was mostly noise: down the
+ * line the wrists are half hidden and blurred at 30 fps, and two readings of the same
+ * video gave 15 and 5 cm. Over the band they gave 5.3 and 5.7.
  */
 function handsOutside(
   frames: readonly PoseFrame[],
@@ -380,19 +386,21 @@ function handsOutside(
   aspect: number,
   cm: (pixels: number) => number | null,
 ): number | null {
-  const level = shoulders(address.image).y;
+  const shoulderY = shoulders(address.image).y;
+  const hipY = hips(address.image).y;
   const body = found(frames);
-  const crossing = (from: number, to: number, rising: boolean) => {
-    const span = body.filter((frame) => frame.t >= from && frame.t <= to);
+  const path = (from: number, to: number) =>
+    body.filter((frame) => frame.t >= from && frame.t <= to).map((frame) => hands(frame.image));
+  const up = path(phases.address, phases.top);
+  const down = path(phases.top, phases.impact);
 
-    for (let index = 1; index < span.length; index++) {
-      const before = hands(at(span, index - 1).image);
-      const after = hands(at(span, index).image);
-      const crossed = rising
-        ? before.y > level && after.y <= level
-        : before.y < level && after.y >= level;
+  // Where a path first passes a height, interpolated between the two frames either side.
+  const crossing = (points: Point[], level: number) => {
+    for (let index = 1; index < points.length; index++) {
+      const before = at(points, index - 1);
+      const after = at(points, index);
 
-      if (crossed) {
+      if ((before.y - level) * (after.y - level) <= 0 && before.y !== after.y) {
         const share = (level - before.y) / (after.y - before.y);
 
         return (before.x + (after.x - before.x) * share) * aspect;
@@ -402,10 +410,19 @@ function handsOutside(
     return null;
   };
 
-  const up = crossing(phases.address, phases.top, true);
-  const down = crossing(phases.top, phases.impact, false);
+  const gaps: number[] = [];
 
-  return up === null || down === null ? null : cm((down - up) * facing);
+  for (let step = 0; step <= 8; step++) {
+    const level = shoulderY + (hipY - shoulderY) * 0.8 * (step / 8);
+    const going = crossing(up, level);
+    const coming = crossing(down, level);
+
+    if (going !== null && coming !== null) {
+      gaps.push((coming - going) * facing);
+    }
+  }
+
+  return gaps.length < 3 ? null : cm(median(gaps));
 }
 
 /** A measurement past a coach's usual line, and the fault finder's cause it points to. */
@@ -417,10 +434,11 @@ export type SwingSign = {
 
 /**
  * Where the numbers say more than the wobble in them: lines a coach would use, set wide
- * enough that a frame's noise does not cross them (a few centimetres, a few degrees).
+ * enough that a frame's noise does not cross them (a few centimetres, a few degrees). The
+ * hands' path varied by about 3 cm between two readings of one video, hence 8 there.
  */
 export const SIGN_LINES = {
-  handsOutside: 5,
+  handsOutside: 8,
   earlyExtension: 5,
   spineLost: 5,
   headToImpact: 10,

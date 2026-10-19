@@ -108,8 +108,13 @@ backlit):
 - **Phases and measurements** (`domain/swing.ts`, tested on the recorded landmarks in
   `domain/fixtures/`): address, top, impact (the frame of impact, checked frame by
   frame), finish; spine angle at address and impact, hips toward the ball, head
-  movement, and the hands' path at shoulder height (over the top). Signs past a coach's
-  line link to their cause in the fault finder (`?cause=`).
+  movement, and the hands' path between shoulder and hip height (over the top, the
+  median of nine heights). Signs past a coach's line link to their cause in the fault
+  finder (`?cause=`).
+- **Noise, measured:** two readings of the same video differ by about 3 cm in the hands'
+  path (wrists half hidden and blurred at 30 fps); at one height it was 15 against 5 cm,
+  hence the band and a line at 8 cm. Spine angle, hips and head agreed within 1° and
+  1 cm.
 - **Saved swings** (`golf_swings`): date, club, camera angle, phases, measurements, notes
   and four 240 px keyframes; the video stays on the phone.
 

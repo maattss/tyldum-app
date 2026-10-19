@@ -70,8 +70,10 @@ describe("a recorded swing", () => {
     expect(down.spineAtAddress).toBeGreaterThan(35);
     expect(down.spineAtAddress).toBeLessThan(45);
     expect(Math.abs(down.spineAtImpact! - down.spineAtAddress!)).toBeLessThan(3);
-    // The hands come down well outside the way they went up: over the top.
-    expect(down.handsOutside).toBeGreaterThan(10);
+    // A little outside on the way down, not past the line: two readings of this video
+    // gave 5.3 and 5.7 cm.
+    expect(down.handsOutside).toBeGreaterThan(3);
+    expect(down.handsOutside).toBeLessThan(8);
     expect(down.earlyExtension).not.toBeNull();
     expect(down.headToImpact).not.toBeNull();
 
@@ -110,13 +112,13 @@ describe("swingSigns", () => {
     ]);
   });
 
-  test("Mats's recorded swing: over the top, and nothing else past the lines", () => {
+  test("Mats's recorded swing: nothing past the lines", () => {
     const { aspect, frames } = recorded();
     const phases = findPhases(frames, aspect)!;
 
     expect(
       swingSigns(measureSwing(frames, phases, "down_the_line", aspect)).map((sign) => sign.id),
-    ).toEqual(["over_the_top"]);
+    ).toEqual([]);
   });
 });
 

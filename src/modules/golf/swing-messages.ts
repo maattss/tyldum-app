@@ -38,7 +38,7 @@ const measurementsEn: Record<keyof SwingMeasurements, MeasurementCopy> = {
   handsOutside: {
     label: "Hands outside on the way down",
     unit: "cm",
-    hint: "At shoulder height, how much further from you the hands come down than they went up. More than 5 cm is over the top, the slice's most common cause.",
+    hint: "Between shoulder and hip height, how much further from you the hands come down than they went up. More than 8 cm is over the top, the slice's most common cause.",
   },
 };
 
@@ -71,7 +71,7 @@ const measurementsNo: typeof measurementsEn = {
   handsOutside: {
     label: "Hender utenfor på vei ned",
     unit: "cm",
-    hint: "I skulderhøyde: hvor mye lenger fra deg hendene kommer ned enn de gikk opp. Mer enn 5 cm er over the top, slicens vanligste årsak.",
+    hint: "Mellom skulder- og hoftehøyde: hvor mye lenger fra deg hendene kommer ned enn de gikk opp. Mer enn 8 cm er over the top, slicens vanligste årsak.",
   },
 };
 
