@@ -133,9 +133,22 @@ Left:
 
 ### 4. Golf: AI swing coach
 
-- [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
-      and recommended drills from the library, saved with the analysis.
-- [ ] The training coach can see golf data (e.g. rotation and mobility work).
+Done (2026-10-19):
+
+- **The swing coach** (`server/modules/golf/ai.ts`): a saved swing's measurements, its
+  four keyframes, the club, the player's notes, handicap and main fault go to Claude
+  Sonnet 5.5 (`anthropic/claude-sonnet-5.5` through AI Gateway). It answers with a
+  summary, up to four points and up to three drills from the library by id (any other id
+  is dropped). Saved with the swing (`golf_swings.coaching`); asked at once after saving,
+  and again on a tap.
+- **The training coach sees the golf** (`server/modules/golf/summary.ts`): handicap, main
+  fault and what the latest swing analysis found, so it can serve rotation, mobility and
+  power where the golf needs them.
+
+Left:
+
+- [ ] Try the swing coach in production on a few swings: whether its points are useful,
+      and what a reading costs in AI Gateway credits.
 
 ### Later, maybe
 
@@ -278,6 +291,12 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
 - **Chromium (and Playwright's) cannot play HEVC**, the iPhone's video format. To test
   swing reading in Chromium, convert first:
   `ffmpeg -i IMG.mov -vf scale=720:-2 -c:v libvpx-vp9 -b:v 3M -an swing.webm`.
+- **On an iPhone, `willReadFrequently` on a canvas a video is drawn into is very slow**:
+  the canvas lives in memory, so each 4K frame is copied off the GPU and scaled on the
+  CPU. Reading a swing went from minutes to 7 s without it; read back only a small copy.
+- **An iPhone can leave the video on screen black or frozen** (the lines drawn over it
+  still move) after a swing is read, even from a second, hidden video element. Only a new
+  `<video>` element recovers it, so the player is remounted once the reading is done.
 - **A video served without range requests cannot seek**, so every seek lands on the first
   frame. A Blob URL (as the app uses) is fine; a plain static server is not.
   `readPoses` refuses an unseekable video.

@@ -17,6 +17,8 @@ import { startOfIsoWeek, today } from "../../../src/modules/training/domain/date
 import { nextSession, trainedYesterday } from "../../../src/modules/training/domain/rotation.js";
 import type { Database } from "../../db/database.js";
 import { type AppEnv, idFrom, json } from "../../http.js";
+// The golf module's summary, so the coach can train for the golf too.
+import { golfSummary } from "../golf/summary.js";
 import { askCoach } from "./ai/coach.js";
 import { describeProgram } from "./ai/context.js";
 import { appendMessages, clearMessages, recentMessages } from "./repositories/chat.js";
@@ -330,10 +332,11 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "no_program" }, 409);
         }
 
-        const [history, recent, library] = await Promise.all([
+        const [history, recent, library, golf] = await Promise.all([
           recentMessages(db, userId, COACH_HISTORY),
           recentWorkoutsWithSets(db, userId),
           listExercises(db, userId),
+          golfSummary(db, userId),
         ]);
         const answer = await withModel(() =>
           askCoach(
@@ -342,6 +345,7 @@ export function trainingRoutes({ database, model }: Dependencies) {
             {
               ...describeProgram(current.tree, current.next, recent),
               library: library.map((exercise) => exercise.name),
+              golf,
               conversation: history.map(({ role, content }) => ({ role, content })),
             },
             locale,

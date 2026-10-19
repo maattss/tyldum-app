@@ -43,6 +43,7 @@ export function SwingPlayer({
   aspect,
   frames,
   phases,
+  startAt,
   onVideo,
 }: {
   src: string;
@@ -50,6 +51,8 @@ export function SwingPlayer({
   aspect: number | null;
   frames: PoseFrame[] | null;
   phases: Phases | null;
+  /** Where the video opens, in seconds; the start if not given. */
+  startAt?: number;
   /** The video element, for a page that reads frames from it. */
   onVideo?: (element: HTMLVideoElement | null) => void;
 }) {
@@ -63,6 +66,7 @@ export function SwingPlayer({
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(0.5);
   // The video's own shape once it is known; until then the reading's, or a phone's 9:16.
   const [shape, setShape] = useState<number | null>(null);
+  const started = useRef(false);
   const ratio = shape ?? aspect ?? 9 / 16;
 
   const draw = useCallback(() => {
@@ -163,6 +167,12 @@ export function SwingPlayer({
     const onMeta = () => {
       setDuration(element.duration);
 
+      // Once, as the video loads: a redraw (new frames) re-binds this and must not jump back.
+      if (startAt !== undefined && !started.current) {
+        started.current = true;
+        element.currentTime = startAt;
+      }
+
       if (element.videoWidth > 0 && element.videoHeight > 0) {
         setShape(element.videoWidth / element.videoHeight);
       }
@@ -189,7 +199,7 @@ export function SwingPlayer({
       element.removeEventListener("loadeddata", tick);
       window.removeEventListener("resize", draw);
     };
-  }, [draw]);
+  }, [draw, startAt]);
 
   useEffect(() => {
     if (video.current) {

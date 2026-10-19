@@ -1,12 +1,23 @@
+import type { LanguageModel } from "ai";
 import { and, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { bagInput, profileInput, swingInput } from "../../../src/modules/golf/contract.js";
+import {
+  bagInput,
+  coachSwingInput,
+  profileInput,
+  swingInput,
+} from "../../../src/modules/golf/contract.js";
 import { sortBag } from "../../../src/modules/golf/domain/bag.js";
 import type { Database } from "../../db/database.js";
 import { type AppEnv, idFrom, json } from "../../http.js";
+import { coachSwing } from "./ai.js";
 import { golfProfiles, golfSwings } from "./schema.js";
 
-type Dependencies = { database: () => Database };
+type Dependencies = {
+  database: () => Database;
+  /** The swing coach's model: AI Gateway in production, a fake in tests. */
+  model: LanguageModel;
+};
 
 const columns = { handicap: golfProfiles.handicap, mainFault: golfProfiles.mainFault };
 
@@ -20,6 +31,8 @@ const swingColumns = {
   keyframes: golfSwings.keyframes,
   notes: golfSwings.notes,
   videoKey: golfSwings.videoKey,
+  coaching: golfSwings.coaching,
+  coachedAt: golfSwings.coachedAt,
 };
 
 /**
@@ -27,7 +40,7 @@ const swingColumns = {
  * profile and the bag live in the database; the drills and the fault finder ship with the
  * SPA.
  */
-export function golfRoutes({ database }: Dependencies) {
+export function golfRoutes({ database, model }: Dependencies) {
   return (
     new Hono<AppEnv>()
       // A user who has never saved one gets an empty profile rather than a 404.
@@ -90,6 +103,53 @@ export function golfRoutes({ database }: Dependencies) {
           .returning(swingColumns);
 
         return c.json({ swing: swing! }, 201);
+      })
+
+      // The swing coach reads a saved swing: its numbers and keyframes, with the profile.
+      // Asked again, the new reading replaces the old one.
+      .post("/swings/:id/coach", json(coachSwingInput), async (c) => {
+        const db = database();
+        const userId = c.get("userId");
+        const id = idFrom(c.req.param("id"));
+        const [swing] =
+          id === null
+            ? []
+            : await db
+                .select(swingColumns)
+                .from(golfSwings)
+                .where(and(eq(golfSwings.id, id), eq(golfSwings.userId, userId)));
+
+        if (swing === undefined) {
+          return c.json({ error: "not_found" }, 404);
+        }
+
+        const [profile] = await db
+          .select(columns)
+          .from(golfProfiles)
+          .where(eq(golfProfiles.userId, userId));
+
+        let coaching;
+
+        try {
+          coaching = await coachSwing(
+            model,
+            swing,
+            profile ?? { handicap: null, mainFault: null },
+            c.req.valid("json").locale,
+          );
+        } catch (error) {
+          console.error("Swing coach failed:", error);
+
+          return c.json({ error: "ai_failed" }, 502);
+        }
+
+        const [saved] = await db
+          .update(golfSwings)
+          .set({ coaching, coachedAt: new Date() })
+          .where(eq(golfSwings.id, swing.id))
+          .returning(swingColumns);
+
+        return c.json({ swing: saved! });
       })
 
       .delete("/swings/:id", async (c) => {

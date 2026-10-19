@@ -12,7 +12,7 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core";
-import type { SwingInput } from "../../../src/modules/golf/contract.js";
+import type { SwingCoaching, SwingInput } from "../../../src/modules/golf/contract.js";
 import type { Club } from "../../../src/modules/golf/domain/bag.js";
 import { FAULT_IDS } from "../../../src/modules/golf/domain/kinds.js";
 import { CAMERA_ANGLES } from "../../../src/modules/golf/domain/swing.js";
@@ -65,6 +65,9 @@ export const golfSwings = pgTable(
     keyframes: jsonb("keyframes").$type<SwingInput["keyframes"]>().notNull(),
     notes: text("notes").notNull().default(""),
     videoKey: varchar("video_key", { length: 64 }),
+    /** The swing coach's reading, null until asked; asked again, it is replaced. */
+    coaching: jsonb("coaching").$type<SwingCoaching>(),
+    coachedAt: timestamp("coached_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("golf_swings_user_id").on(table.userId, table.recordedOn)],

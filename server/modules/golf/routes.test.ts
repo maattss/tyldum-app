@@ -1,13 +1,59 @@
-import { beforeAll, describe, expect, test } from "vite-plus/test";
+import { MockLanguageModelV4 } from "ai/test";
+import { beforeAll, beforeEach, describe, expect, test } from "vite-plus/test";
 import { testApp } from "../../test/app.js";
 import { createTestDatabase } from "../../test/database.js";
 
 let app: ReturnType<typeof testApp>;
 
+/** The swing coach's replies, in order; an Error is thrown instead, as an outage would be. */
+let replies: (object | Error)[] = [];
+/** What the coach was sent: the prompt's text and how many images came with it. */
+let sent: { text: string; images: number }[] = [];
+
+const model = new MockLanguageModelV4({
+  doGenerate: async (options) => {
+    // The user message's parts: the prompt's text, then the keyframes (as files).
+    const parts = options.prompt.flatMap((message) =>
+      message.role === "user" ? message.content : [],
+    );
+    sent.push({
+      text: parts.map((part) => (part.type === "text" ? part.text : "")).join(""),
+      images: parts.filter((part) => part.type === "file").length,
+    });
+    const reply = replies.shift();
+
+    if (reply === undefined || reply instanceof Error) {
+      throw reply ?? new Error("The test gave the coach nothing to say");
+    }
+
+    return {
+      content: [
+        {
+          type: "tool-call",
+          toolCallId: crypto.randomUUID(),
+          toolName: "respond",
+          input: JSON.stringify(reply),
+        },
+      ],
+      finishReason: { unified: "tool-calls", raw: undefined },
+      usage: {
+        inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+        outputTokens: { total: 1, text: 1, reasoning: undefined },
+      },
+      warnings: [],
+    };
+  },
+});
+
 beforeAll(async () => {
   const db = await createTestDatabase();
 
-  app = testApp(db);
+  app = testApp(db, { golfModel: model });
+});
+
+beforeEach(() => {
+  replies = [];
+  sent = [];
 });
 
 const newUser = () => `user_${crypto.randomUUID()}`;
@@ -186,5 +232,93 @@ describe("swings", () => {
     ]) {
       expect((await swings(user, "POST", { ...swing, keyframes })).status).toBe(422);
     }
+  });
+});
+
+describe("swing coach", () => {
+  const swing = {
+    recordedOn: "2026-10-19",
+    club: "7-iron",
+    cameraAngle: "down_the_line",
+    phases: { address: 2.82, top: 3.27, impact: 3.58, finish: 4.13 },
+    measurements: {
+      spineAtAddress: 40.3,
+      spineAtImpact: 40.1,
+      earlyExtension: 3.8,
+      headToTop: 3.2,
+      headToImpact: 8.1,
+      handsOutside: 5.3,
+    },
+    keyframes: [
+      { phase: "address", image: "data:image/jpeg;base64,/9j/4AAQ" },
+      { phase: "impact", image: "data:image/jpeg;base64,/9j/4AAQ" },
+    ],
+    notes: "Felt quick from the top",
+    videoKey: null,
+  };
+  const coachIt = (user: string | null, id: number, locale = "no") =>
+    call(user, "POST", { locale }, `/api/golf/swings/${id}/coach`);
+
+  async function saved(user: string): Promise<number> {
+    const response = await call(user, "POST", swing, "/api/golf/swings");
+
+    return ((await response.json()) as { swing: { id: number } }).swing.id;
+  }
+
+  test("reads the swing with its keyframes and profile, keeps library drills only", async () => {
+    const user = newUser();
+    await call(user, "PUT", { handicap: 15, mainFault: "slice" });
+    const id = await saved(user);
+    replies = [
+      {
+        summary: "Stabil ryggvinkel gjennom treffet.",
+        points: ["**Hold** tempoet fra toppen."],
+        drills: [
+          { id: "pump-drill", why: "Rolig overgang." },
+          { id: "made-up-drill", why: "Finnes ikke." },
+        ],
+      },
+    ];
+
+    const response = await coachIt(user, id);
+    const body = (await response.json()) as {
+      swing: { coaching: { points: string[]; drills: { id: string }[] }; coachedAt: string };
+    };
+
+    expect(response.status).toBe(200);
+    expect(body.swing.coaching.points).toEqual(["Hold tempoet fra toppen."]);
+    expect(body.swing.coaching.drills.map((drill) => drill.id)).toEqual(["pump-drill"]);
+    expect(body.swing.coachedAt).not.toBeNull();
+    expect(sent[0]?.images).toBe(2);
+    expect(sent[0]?.text).toContain("Handicap: 15. Main fault: Slice.");
+    expect(sent[0]?.text).toContain("Felt quick from the top");
+    expect(sent[0]?.text).toContain("pump-drill");
+
+    // Saved with the swing.
+    const list = (await (await call(user, "GET", undefined, "/api/golf/swings")).json()) as {
+      swings: { coaching: unknown }[];
+    };
+    expect(list.swings[0]?.coaching).toEqual(body.swing.coaching);
+  });
+
+  test("an outage is a 502 and leaves the swing as it was", async () => {
+    const user = newUser();
+    const id = await saved(user);
+    replies = [new Error("gateway down")];
+
+    expect((await coachIt(user, id)).status).toBe(502);
+    const list = (await (await call(user, "GET", undefined, "/api/golf/swings")).json()) as {
+      swings: { coaching: unknown }[];
+    };
+    expect(list.swings[0]?.coaching).toBeNull();
+  });
+
+  test("only the owner's swing, and only a signed-in user", async () => {
+    const user = newUser();
+    const id = await saved(user);
+
+    expect((await coachIt(null, id)).status).toBe(401);
+    expect((await coachIt(newUser(), id)).status).toBe(404);
+    expect(sent).toEqual([]);
   });
 });

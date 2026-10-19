@@ -155,6 +155,8 @@ function Reader({
   const [reading, setReading] = useState<Reading | null>(stored);
   const [progress, setProgress] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  // Bumped when a reading is done, to give the player a new video element (see below).
+  const [generation, setGeneration] = useState(0);
 
   useEffect(() => () => URL.revokeObjectURL(src), [src]);
 
@@ -208,10 +210,7 @@ function Reader({
           old ? { ...old, reading: next } : old,
         );
         setReading(next);
-
-        if (element.current) {
-          element.current.currentTime = next.phases?.address ?? 0;
-        }
+        setGeneration((value) => value + 1);
       } finally {
         reader.close();
         hidden.release();
@@ -319,8 +318,13 @@ function Reader({
       {/* Above the video while there is nothing else to see, so it shows on a phone. */}
       {!reading?.phases && status}
 
+      {/* A fresh element once read: on an iPhone the one on screen could be left black or
+          frozen (the lines still moving) while the phone's decoder and GPU were busy with
+          the reading, however it was read, and only a new element recovers it. */}
       <SwingPlayer
+        key={generation}
         src={src}
+        startAt={reading?.phases?.address}
         aspect={reading?.aspect ?? null}
         frames={reading?.frames ?? null}
         phases={reading?.phases ?? null}
@@ -376,7 +380,7 @@ function Results({
     const video = element.current;
     const keyframes =
       reading.keyframes ??
-      (video ? await captureKeyframes(video, reading.frames, reading.phases) : []);
+      (video ? await captureKeyframes(video, reading.frames, reading.phases).catch(() => []) : []);
 
     save.mutate(
       {
@@ -392,7 +396,8 @@ function Results({
       {
         onSuccess: (swing) => {
           toast.success(t.saved);
-          void navigate(`/golf/swings/${swing.id}`, { replace: true });
+          // The coach is asked as the saved swing opens: saving was asking for a verdict.
+          void navigate(`/golf/swings/${swing.id}`, { replace: true, state: { coach: true } });
         },
         onError: () => toast.error(t.saveFailed),
       },

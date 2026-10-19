@@ -7,6 +7,7 @@ import {
   SWING_PHASES,
   type SwingPhase,
 } from "../domain/swing";
+import { seek } from "./seek";
 
 /** Keyframes this wide: enough to see a position, small enough for four in a saved swing. */
 const WIDTH = 240;
@@ -69,33 +70,4 @@ export async function captureKeyframes(
   }
 
   return shots;
-}
-
-/** How long to wait for a seek before drawing whatever frame is showing. */
-const SEEK_TIMEOUT_MS = 4000;
-
-/**
- * Seek and wait for the frame. Safari does not always say "seeked" (a seek to where the
- * video already is, or a 4K video still loading), so the wait gives up after a while
- * rather than hanging the save.
- */
-function seek(video: HTMLVideoElement, t: number): Promise<void> {
-  return new Promise((resolve) => {
-    if (Math.abs(video.currentTime - t) < 1e-3) {
-      resolve();
-      return;
-    }
-
-    const timer = setTimeout(done, SEEK_TIMEOUT_MS);
-
-    function done() {
-      clearTimeout(timer);
-      video.removeEventListener("seeked", done);
-      resolve();
-    }
-
-    video.addEventListener("seeked", done);
-    video.pause();
-    video.currentTime = t;
-  });
 }

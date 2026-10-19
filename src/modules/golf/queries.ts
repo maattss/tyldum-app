@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ok, okJson } from "../../lib/api/client";
-import { getVideo, listVideos } from "./lib/video-store";
+import { deleteVideo, getVideo, listVideos } from "./lib/video-store";
 import type { InferResponseType } from "hono/client";
 import type { BagInput, ProfileInput, SwingInput } from "./contract";
 
@@ -33,6 +33,19 @@ export function useLocalVideo(key: string | null) {
     queryFn: () => (key === null ? null : getVideo(key)),
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+  });
+}
+
+/** Removes a video from this phone; a saved swing keeps its keyframes and numbers. */
+export function useRemoveLocalVideo() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: deleteVideo,
+    onSuccess: async (_, key) => {
+      client.setQueryData([...videosKey, key], null);
+      await client.invalidateQueries({ queryKey: videosKey, exact: true });
+    },
   });
 }
 
@@ -89,6 +102,25 @@ export function useSaveSwing() {
     mutationFn: async (input: SwingInput) =>
       (await okJson(api.api.golf.swings.$post({ json: input }))).swing,
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.swings }),
+  });
+}
+
+/** Ask the swing coach about a saved swing; the answer is saved with it. */
+export function useCoachSwing() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, locale }: { id: number; locale: "en" | "no" }) =>
+      (
+        await okJson(
+          api.api.golf.swings[":id"].coach.$post({ param: { id: String(id) }, json: { locale } }),
+        )
+      ).swing,
+    // The answer is the swing as saved: it replaces the one in the list.
+    onSuccess: (swing) =>
+      client.setQueryData<SavedSwing[]>(queryKeys.swings, (old) =>
+        old?.map((candidate) => (candidate.id === swing.id ? swing : candidate)),
+      ),
   });
 }
 

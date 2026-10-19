@@ -169,6 +169,13 @@
       "when": 1792401960664,
       "tag": "0023_golf_swings",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1792414080500,
+      "tag": "0024_golf_swing_coaching",
+      "breakpoints": true
     }
   ]
 }

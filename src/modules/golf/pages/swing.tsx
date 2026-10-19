@@ -1,6 +1,6 @@
 import { Trash2 } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { BackLink } from "@/components/back-link";
 import {
@@ -16,10 +16,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
+import { SwingCoach } from "../components/swing-coach";
 import { SwingMeasurementList } from "../components/swing-measurements";
 import { SwingPlayer } from "../components/swing-player";
 import type { StoredVideo } from "../lib/video-store";
-import { type SavedSwing, useDeleteSwing, useLocalVideo, useSwings } from "../queries";
+import {
+  type SavedSwing,
+  useDeleteSwing,
+  useLocalVideo,
+  useRemoveLocalVideo,
+  useSwings,
+} from "../queries";
 import { phaseLabels } from "../swing-messages";
 
 const en = {
@@ -32,7 +39,13 @@ const en = {
   results: "What the video showed",
   notes: "Notes",
   delete: "Delete swing",
-  deleteConfirm: "Delete this swing? The video stays on the phone that has it.",
+  deleteConfirm: "Delete this swing? Its video is removed from this phone too.",
+  removeVideo: "Remove the video from this phone",
+  removeVideoConfirm:
+    "Remove the video from this phone? The swing keeps its keyframes, numbers and coaching.",
+  remove: "Remove",
+  videoRemoved: "The video is removed from this phone.",
+  removeFailed: "Could not remove the video. Try again.",
   cancel: "Cancel",
   deleted: "Swing deleted.",
   deleteFailed: "Could not delete. Try again.",
@@ -48,7 +61,13 @@ const no: typeof en = {
   results: "Hva videoen viste",
   notes: "Notater",
   delete: "Slett sving",
-  deleteConfirm: "Slette denne svingen? Videoen blir liggende på telefonen som har den.",
+  deleteConfirm: "Slette denne svingen? Videoen fjernes også fra denne telefonen.",
+  removeVideo: "Fjern videoen fra telefonen",
+  removeVideoConfirm:
+    "Fjerne videoen fra telefonen? Svingen beholder nøkkelbildene, målingene og coachingen.",
+  remove: "Fjern",
+  videoRemoved: "Videoen er fjernet fra telefonen.",
+  removeFailed: "Kunne ikke fjerne videoen. Prøv igjen.",
   cancel: "Avbryt",
   deleted: "Svingen er slettet.",
   deleteFailed: "Kunne ikke slette. Prøv igjen.",
@@ -84,6 +103,9 @@ function Swing({ swing }: { swing: SavedSwing }) {
   const { locale } = useLocale();
   const navigate = useNavigate();
   const remove = useDeleteSwing();
+  const removeVideo = useRemoveLocalVideo();
+  // Just saved from the video page, which asks for the coach's reading straight away.
+  const justSaved = (useLocation().state as { coach?: boolean } | null)?.coach === true;
   // The video, if this is the phone it was recorded on.
   const video = useLocalVideo(swing.videoKey);
   const date = new Intl.DateTimeFormat(locale === "no" ? "nb-NO" : "en-GB", {
@@ -120,6 +142,11 @@ function Swing({ swing }: { swing: SavedSwing }) {
                 onClick={() =>
                   remove.mutate(swing.id, {
                     onSuccess: () => {
+                      // The video goes with it, if this phone has it.
+                      if (video.data) {
+                        removeVideo.mutate(video.data.key);
+                      }
+
                       toast(t.deleted);
                       void navigate("/golf/swings", { replace: true });
                     },
@@ -135,7 +162,36 @@ function Swing({ swing }: { swing: SavedSwing }) {
       </div>
 
       {video.data ? (
-        <LocalVideo video={video.data} />
+        <div className="space-y-2">
+          <LocalVideo video={video.data} />
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="sm" pending={removeVideo.isPending}>
+                <Trash2 />
+                {t.removeVideo}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t.removeVideoConfirm}</AlertDialogTitle>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  onClick={() =>
+                    removeVideo.mutate(video.data!.key, {
+                      onSuccess: () => toast(t.videoRemoved),
+                      onError: () => toast.error(t.removeFailed),
+                    })
+                  }
+                >
+                  {t.remove}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       ) : (
         <div className="grid grid-cols-4 gap-2">
           {swing.keyframes.map((frame) => (
@@ -148,6 +204,8 @@ function Swing({ swing }: { swing: SavedSwing }) {
           ))}
         </div>
       )}
+
+      <SwingCoach swing={swing} autoAsk={justSaved} />
 
       <section>
         <h2 className="mb-3 font-medium">{t.results}</h2>
@@ -175,6 +233,7 @@ function LocalVideo({ video }: { video: StoredVideo }) {
       aspect={video.reading?.aspect ?? null}
       frames={video.reading?.frames ?? null}
       phases={video.reading?.phases ?? null}
+      startAt={video.reading?.phases?.address}
     />
   );
 }

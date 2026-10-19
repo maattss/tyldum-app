@@ -61,6 +61,8 @@ export type CoachContext = {
   recentHistory: string;
   /** Every exercise name the user can be given, built-in and their own. */
   library: string[];
+  /** Handicap, main fault and the latest swing analysis, in a few lines. */
+  golf: string;
   conversation: { role: ChatRole; content: string }[];
 };
 
@@ -77,6 +79,9 @@ export function buildCoachPrompt(message: string, context: CoachContext): string
     "",
     "EXERCISE LIBRARY:",
     context.library.join(", "),
+    "",
+    "GOLF:",
+    context.golf,
   ];
 
   if (context.conversation.length > 0) {
