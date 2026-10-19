@@ -221,7 +221,7 @@ function ProgramView({ program, onDeleted }: { program: ProgramTree; onDeleted: 
                 type="button"
                 aria-expanded={expanded}
                 onClick={() => setOpen(expanded ? null : phase.id)}
-                className="tap flex min-h-14 w-full items-center justify-between gap-3 py-3 text-left"
+                className="tap hover:text-highlight flex min-h-14 w-full items-center justify-between gap-3 py-3 text-left"
               >
                 <span className="min-w-0">
                   <span className="font-medium">
@@ -243,7 +243,8 @@ function ProgramView({ program, onDeleted }: { program: ProgramTree; onDeleted: 
                 />
               </button>
               <Collapse open={expanded}>
-                <div className="space-y-4 pb-4">
+                {/* Two sessions side by side from lg up, so a phase fits on a screen. */}
+                <div className="space-y-4 pb-4 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-5 lg:space-y-0">
                   {phase.sessions.map((session) => (
                     <div key={session.id}>
                       <p className="text-sm font-semibold">

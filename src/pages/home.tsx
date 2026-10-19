@@ -30,7 +30,7 @@ export function HomePage() {
   const rows = modules.filter((module) => module.home?.kind !== "card");
 
   return (
-    <div className="mx-auto max-w-xl space-y-7">
+    <div className="max-w-xl space-y-7">
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-muted-foreground text-sm first-letter:uppercase">{day}</p>

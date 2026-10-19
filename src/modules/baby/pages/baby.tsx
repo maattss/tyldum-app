@@ -97,7 +97,7 @@ export function BabyPage() {
   const t = useMessages(messages);
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="max-w-xl">
       <PageHeader
         title={t.title}
         subtitle={dueDate.data ? t.dueOn(formatDate(dueDate.data, locale)) : undefined}

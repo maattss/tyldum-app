@@ -155,59 +155,62 @@ export function MonthPage() {
         </Button>
       </nav>
 
-      <section className="max-w-md">
-        <h2 className="mb-4 font-medium">{t.cashFlow}</h2>
-        {finances.isPending ? (
-          <Skeleton className="h-40" />
-        ) : finances.isError ? (
-          <LoadError />
-        ) : (
-          // A fresh form per month, so nothing typed carries over to a different month.
-          <CashFlowForm
-            key={monthKey(at)}
-            at={at}
-            saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
-          />
-        )}
-      </section>
+      {/* Side by side from lg up, where the column is wide enough for both. */}
+      <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">
+        <section className="max-w-md lg:max-w-none">
+          <h2 className="mb-4 font-medium">{t.cashFlow}</h2>
+          {finances.isPending ? (
+            <Skeleton className="h-40" />
+          ) : finances.isError ? (
+            <LoadError />
+          ) : (
+            // A fresh form per month, so nothing typed carries over to a different month.
+            <CashFlowForm
+              key={monthKey(at)}
+              at={at}
+              saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
+            />
+          )}
+        </section>
 
-      <section className="mt-12 max-w-md">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="font-medium">{t.budget}</h2>
-          <Link
-            to="/budget/items"
-            className="text-highlight text-sm underline-offset-4 hover:underline"
-          >
-            {t.editItems}
-          </Link>
-        </div>
-        <p className="text-muted-foreground mb-4 text-sm">{t.budgetHint}</p>
-        {items.isPending || finances.isPending ? (
-          <Skeleton className="h-32" />
-        ) : items.isError || finances.isError ? (
-          <LoadError />
-        ) : items.data.length === 0 &&
-          !assets.data?.portfolio.owed().some((asset) => asset.loan) ? (
-          <p className="text-sm">
-            {t.noItems}{" "}
-            <Link to="/budget/items" className="underline underline-offset-4">
-              {t.addItems}
+        <section className="max-w-md lg:max-w-none">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="font-medium">{t.budget}</h2>
+            <Link
+              to="/budget/items"
+              className="text-highlight text-sm underline-offset-4 hover:underline"
+            >
+              {t.editItems}
             </Link>
-          </p>
-        ) : (
-          <BudgetAgainstActual
-            at={at}
-            // Loans with terms add their term; until the assets load, the entered items.
-            // Rentals' empty months and one-off costs change the month too.
-            items={withRentalEvents(
-              [...items.data, ...(assets.data ? loanItems(assets.data.portfolio, at) : [])],
-              rentals.data?.events ?? [],
-              at,
-            )}
-            saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
-          />
-        )}
-      </section>
+          </div>
+          <p className="text-muted-foreground mb-4 text-sm">{t.budgetHint}</p>
+          {items.isPending || finances.isPending ? (
+            <Skeleton className="h-32" />
+          ) : items.isError || finances.isError ? (
+            <LoadError />
+          ) : items.data.length === 0 &&
+            !assets.data?.portfolio.owed().some((asset) => asset.loan) ? (
+            <p className="text-sm">
+              {t.noItems}{" "}
+              <Link to="/budget/items" className="underline underline-offset-4">
+                {t.addItems}
+              </Link>
+            </p>
+          ) : (
+            <BudgetAgainstActual
+              at={at}
+              // Loans with terms add their term; until the assets load, the entered items.
+              // Rentals' empty months and one-off costs change the month too.
+              items={withRentalEvents(
+                [...items.data, ...(assets.data ? loanItems(assets.data.portfolio, at) : [])],
+                rentals.data?.events ?? [],
+                at,
+              )}
+              saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
+            />
+          )}
+        </section>
+      </div>
 
       <section className="mt-12">
         <h2 className="font-medium">{t.assetValues}</h2>

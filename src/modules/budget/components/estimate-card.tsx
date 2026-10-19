@@ -238,7 +238,9 @@ function HouseIndexSettings({ asset }: { asset: AssetWithDetails }) {
 
   return (
     <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-      <div className="w-full space-y-2 sm:w-64">
+      {/* A grid, not space-y: Radix puts a hidden native select after the trigger, and
+          space-y would give the trigger a bottom margin that lifts it off the button's line. */}
+      <div className="grid w-full gap-2 sm:w-64">
         <Label htmlFor="ssb-region">{t.region}</Label>
         <Select value={region} onValueChange={(value) => setRegion(value as SsbRegion)}>
           <SelectTrigger id="ssb-region" className="w-full">
@@ -253,7 +255,7 @@ function HouseIndexSettings({ asset }: { asset: AssetWithDetails }) {
           </SelectContent>
         </Select>
       </div>
-      <div className="w-full space-y-2 sm:w-56">
+      <div className="grid w-full gap-2 sm:w-56">
         <Label htmlFor="ssb-housing-type">{t.homeType}</Label>
         <Select
           value={housingType}

@@ -34,7 +34,7 @@ export function DrillPage() {
   const t = useMessages(messages);
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-3xl">
       <BackLink to="/golf/drills" label={t.back} history />
 
       {drill === undefined ? (

@@ -174,7 +174,7 @@ export function WorkoutPage() {
   const common = useMessages(trainingMessages);
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-5xl">
       <BackLink to="/training" label={t.back} history />
 
       {workout.isPending ? (
@@ -272,7 +272,9 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         {workout.notes && <p className="text-muted-foreground mt-1 text-sm">{workout.notes}</p>}
       </div>
 
-      <ol className="space-y-4">
+      {/* Two columns from lg up: a desktop sees half the scrolling, and each card is still
+          as wide as a phone's. */}
+      <ol className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         {entries.map((entry) => (
           <li key={entry.key}>
             <ExerciseCard
@@ -290,66 +292,68 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         ))}
       </ol>
 
-      {workout.state === "in_progress" && (
-        <AddExercise
-          exclude={entries.map((entry) => entry.exercise.id)}
-          onPick={(exercise) => setPicked([...picked, exercise])}
-        />
-      )}
-
-      {/* Finish on its own row, the size of the one on the finish page; the two quieter
-          ways out share the row under it at one height, rather than wrapping unevenly. */}
-      <div className="mt-6 grid grid-cols-2 gap-2">
-        {workout.state === "in_progress" ? (
-          <>
-            <Button
-              size="cta"
-              className="col-span-2"
-              onClick={() => {
-                // The finish page replaces the logger; a rest still running would
-                // otherwise announce itself on the way back.
-                setRest(null);
-                setFinishing(true);
-              }}
-            >
-              <Check />
-              {t.finish}
-            </Button>
-            <Button variant="outline" onClick={skip} pending={complete.isPending}>
-              <SkipForward />
-              {t.skip}
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="ghost" className="w-full" pending={discard.isPending}>
-                  <Trash2 />
-                  {t.discard}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>{t.discardConfirm}</AlertDialogTitle>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
-                  <AlertDialogAction variant="destructive" onClick={remove}>
-                    {t.discard}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </>
-        ) : (
-          <Button
-            variant="outline"
-            className="col-span-2 sm:col-span-1"
-            onClick={reopen}
-            pending={complete.isPending}
-          >
-            <Undo2 />
-            {t.reopen}
-          </Button>
+      <div className="mx-auto max-w-2xl">
+        {workout.state === "in_progress" && (
+          <AddExercise
+            exclude={entries.map((entry) => entry.exercise.id)}
+            onPick={(exercise) => setPicked([...picked, exercise])}
+          />
         )}
+
+        {/* Finish on its own row, the size of the one on the finish page; the two quieter
+          ways out share the row under it at one height, rather than wrapping unevenly. */}
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          {workout.state === "in_progress" ? (
+            <>
+              <Button
+                size="cta"
+                className="col-span-2"
+                onClick={() => {
+                  // The finish page replaces the logger; a rest still running would
+                  // otherwise announce itself on the way back.
+                  setRest(null);
+                  setFinishing(true);
+                }}
+              >
+                <Check />
+                {t.finish}
+              </Button>
+              <Button variant="outline" onClick={skip} pending={complete.isPending}>
+                <SkipForward />
+                {t.skip}
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="ghost" className="w-full" pending={discard.isPending}>
+                    <Trash2 />
+                    {t.discard}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>{t.discardConfirm}</AlertDialogTitle>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
+                    <AlertDialogAction variant="destructive" onClick={remove}>
+                      {t.discard}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
+          ) : (
+            <Button
+              variant="outline"
+              className="col-span-2 sm:col-span-1"
+              onClick={reopen}
+              pending={complete.isPending}
+            >
+              <Undo2 />
+              {t.reopen}
+            </Button>
+          )}
+        </div>
       </div>
 
       {rest && <RestTimer key={rest.startedAt} {...rest} onDone={() => setRest(null)} />}

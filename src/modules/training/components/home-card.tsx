@@ -105,7 +105,10 @@ function Card({
   return (
     <section className="bg-card animate-in fade-in flex flex-col gap-1 rounded-card p-5 duration-500">
       {/* The card's text is the way into Training, not only the small label above it. */}
-      <Link to="/training" className="tap group -m-2 flex flex-col gap-1 rounded-xl p-2">
+      <Link
+        to="/training"
+        className="tap hover:bg-muted/50 group -m-2 flex flex-col gap-1 rounded-xl p-2"
+      >
         <span className="text-muted-foreground group-hover:text-highlight text-[13px]">
           {label}
         </span>

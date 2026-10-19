@@ -75,7 +75,7 @@ export function CoachPage() {
 
   if (program.isPending || history.isPending) {
     return (
-      <div className="max-w-2xl space-y-3">
+      <div className="max-w-3xl space-y-3">
         <Skeleton className="h-10 w-40" />
         <Skeleton className="h-16" />
         <Skeleton className="ml-auto h-10 w-2/3" />
@@ -139,7 +139,7 @@ function Conversation({ saved }: { saved: { role: "user" | "assistant"; content:
   }
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4">
+    <div className="flex max-w-3xl flex-col gap-4">
       <PageHeader title={t.title} subtitle={t.subtitle}>
         {saved.length > 0 && (
           <AlertDialog>

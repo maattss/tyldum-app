@@ -135,7 +135,7 @@ export function AccountPage() {
   const shell = useMessages(shellMessages);
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-3xl space-y-6">
       <PageHeader title={shell.account} />
 
       <section className="-mt-4 flex items-center gap-4">
