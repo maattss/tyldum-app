@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ok, okJson } from "../../lib/api/client";
+import { getVideo, listVideos } from "./lib/video-store";
 import type { InferResponseType } from "hono/client";
 import type { BagInput, ProfileInput, SwingInput } from "./contract";
 
@@ -11,6 +12,29 @@ const queryKeys = {
 
 /** Videos kept on this phone (IndexedDB), and one by its key. */
 export const videosKey = ["golf", "videos"] as const;
+
+/**
+ * Every video on this phone. Read once per visit: IndexedDB hands back a new Blob each
+ * time, and a new Blob means a new object URL and a 4K video decoded all over again.
+ */
+export function useLocalVideos() {
+  return useQuery({
+    queryKey: videosKey,
+    queryFn: listVideos,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** One video on this phone, or null; read once, for the same reason. */
+export function useLocalVideo(key: string | null) {
+  return useQuery({
+    queryKey: [...videosKey, key],
+    queryFn: () => (key === null ? null : getVideo(key)),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
 
 export type SavedSwing = InferResponseType<typeof api.api.golf.swings.$get, 200>["swings"][number];
 

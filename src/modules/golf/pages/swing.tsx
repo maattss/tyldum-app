@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -19,8 +18,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { SwingMeasurementList } from "../components/swing-measurements";
 import { SwingPlayer } from "../components/swing-player";
-import { getVideo, type StoredVideo } from "../lib/video-store";
-import { type SavedSwing, useDeleteSwing, useSwings, videosKey } from "../queries";
+import type { StoredVideo } from "../lib/video-store";
+import { type SavedSwing, useDeleteSwing, useLocalVideo, useSwings } from "../queries";
 import { phaseLabels } from "../swing-messages";
 
 const en = {
@@ -86,10 +85,7 @@ function Swing({ swing }: { swing: SavedSwing }) {
   const navigate = useNavigate();
   const remove = useDeleteSwing();
   // The video, if this is the phone it was recorded on.
-  const video = useQuery({
-    queryKey: [...videosKey, swing.videoKey],
-    queryFn: () => (swing.videoKey ? getVideo(swing.videoKey) : null),
-  });
+  const video = useLocalVideo(swing.videoKey);
   const date = new Intl.DateTimeFormat(locale === "no" ? "nb-NO" : "en-GB", {
     day: "numeric",
     month: "long",

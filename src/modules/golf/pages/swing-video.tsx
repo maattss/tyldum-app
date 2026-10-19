@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ScanLine } from "lucide-react";
 import { type FormEvent, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -28,8 +28,8 @@ import {
   measureSwing,
 } from "../domain/swing";
 import { captureKeyframes } from "../lib/keyframes";
-import { getVideo, type Reading, saveReading } from "../lib/video-store";
-import { useGolfBag, useSaveSwing, videosKey } from "../queries";
+import { type Reading, saveReading, type StoredVideo } from "../lib/video-store";
+import { useGolfBag, useLocalVideo, useSaveSwing, videosKey } from "../queries";
 
 const en = {
   back: "Swings",
@@ -39,6 +39,7 @@ const en = {
   readHint: "The phone finds the body in every frame. It takes a minute or so; keep the app open.",
   reading: (percent: number) => `Reading… ${percent} %`,
   loadingModel: "Loading the pose model…",
+  finishing: "Making the keyframes…",
   readFailed: "Could not read the video. Try again, or try a shorter clip.",
   noSwing:
     "No whole swing found: the body must be in the frame from address to finish. See the filming tips on Swings.",
@@ -64,6 +65,7 @@ const no: typeof en = {
   readHint: "Telefonen finner kroppen i hvert bilde. Det tar et minutt eller så; hold appen åpen.",
   reading: (percent: number) => `Leser … ${percent} %`,
   loadingModel: "Laster modellen …",
+  finishing: "Lager nøkkelbildene …",
   readFailed: "Kunne ikke lese videoen. Prøv igjen, eller prøv et kortere klipp.",
   noSwing:
     "Fant ingen hel sving: kroppen må være i bildet fra adresse til finish. Se tipsene om filming under Svinger.",
@@ -100,7 +102,7 @@ function isoDay(ms: number): string {
 export function SwingVideoPage() {
   const key = useParams().key ?? "";
   const t = useMessages(messages);
-  const video = useQuery({ queryKey: [...videosKey, key], queryFn: () => getVideo(key) });
+  const video = useLocalVideo(key);
 
   return (
     <div className="max-w-3xl">
@@ -152,21 +154,31 @@ function Reader({
       ]);
       const reader = await createPoseReader(poseAssets);
       const frames = await readPoses(reader, video, {
-        onProgress: (share) => setProgress(Math.round(share * 100)),
+        onProgress: (share) => setProgress(Math.min(99, Math.round(share * 100))),
       });
 
       reader.close();
 
       const aspect = video.videoWidth / Math.max(1, video.videoHeight);
+      const phases = findPhases(frames, aspect);
+
+      setProgress(100);
+
       const next: Reading = {
         frames,
         aspect,
-        phases: findPhases(frames, aspect),
+        phases,
         cameraAngle: guessCameraAngle(frames, aspect),
+        keyframes: phases ? await captureKeyframes(video, frames, phases) : [],
       };
 
       await saveReading(videoKey, next);
-      await client.invalidateQueries({ queryKey: videosKey });
+      // Only the list: refetching this video would hand back a new Blob, and a new object
+      // URL would make the phone decode the whole 4K video again.
+      await client.invalidateQueries({ queryKey: videosKey, exact: true });
+      client.setQueryData<StoredVideo | null>([...videosKey, videoKey], (old) =>
+        old ? { ...old, reading: next } : old,
+      );
       setReading(next);
       video.currentTime = next.phases?.address ?? 0;
     } catch {
@@ -192,7 +204,13 @@ function Reader({
         <div className="space-y-2">
           <Button size="cta" onClick={() => void read()} pending={progress !== null}>
             <ScanLine />
-            {progress === null ? t.read : progress === 0 ? t.loadingModel : t.reading(progress)}
+            {progress === null
+              ? t.read
+              : progress === 0
+                ? t.loadingModel
+                : progress === 100
+                  ? t.finishing
+                  : t.reading(progress)}
           </Button>
           <p className="text-muted-foreground text-sm">{t.readHint}</p>
         </div>
@@ -241,8 +259,11 @@ function Results({
   async function submit(event: FormEvent) {
     event.preventDefault();
 
+    // Made after reading; a reading stored before keyframes were kept makes them now.
     const video = element.current;
-    const keyframes = video ? await captureKeyframes(video, reading.frames, reading.phases) : [];
+    const keyframes =
+      reading.keyframes ??
+      (video ? await captureKeyframes(video, reading.frames, reading.phases) : []);
 
     save.mutate(
       {

@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, Video } from "lucide-react";
 import { type ChangeEvent, useRef } from "react";
 import { Link, useNavigate } from "react-router";
@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { swingSigns } from "../domain/swing";
-import { addVideo, deleteVideo, listVideos } from "../lib/video-store";
-import { type SavedSwing, useSwings, videosKey } from "../queries";
+import { addVideo, deleteVideo } from "../lib/video-store";
+import { type SavedSwing, useLocalVideos, useSwings, videosKey } from "../queries";
 import { signNames } from "../swing-messages";
 
 const en = {
@@ -66,7 +66,7 @@ export function SwingsPage() {
   const client = useQueryClient();
   const input = useRef<HTMLInputElement | null>(null);
   const saved = useSwings();
-  const videos = useQuery({ queryKey: videosKey, queryFn: listVideos });
+  const videos = useLocalVideos();
   const savedKeys = new Set((saved.data ?? []).map((swing) => swing.videoKey));
   const unsaved = (videos.data ?? []).filter((video) => !savedKeys.has(video.key));
 
@@ -80,7 +80,7 @@ export function SwingsPage() {
 
     try {
       const video = await addVideo(file);
-      await client.invalidateQueries({ queryKey: videosKey });
+      await client.invalidateQueries({ queryKey: videosKey, exact: true });
       void navigate(`/golf/swings/video/${video.key}`);
     } catch {
       toast.error(t.addFailed);
@@ -89,7 +89,7 @@ export function SwingsPage() {
 
   async function remove(key: string) {
     await deleteVideo(key);
-    await client.invalidateQueries({ queryKey: videosKey });
+    await client.invalidateQueries({ queryKey: videosKey, exact: true });
     toast(t.removed);
   }
 

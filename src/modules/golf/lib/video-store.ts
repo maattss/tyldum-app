@@ -1,4 +1,4 @@
-import type { CameraAngle, Phases, PoseFrame } from "../domain/swing";
+import type { CameraAngle, Phases, PoseFrame, SwingPhase } from "../domain/swing";
 
 /**
  * Swing videos kept on this phone, in IndexedDB: a phone's 4K clip is tens of megabytes,
@@ -21,6 +21,11 @@ export type Reading = {
   aspect: number;
   phases: Phases | null;
   cameraAngle: CameraAngle;
+  /**
+   * A small JPEG of each phase, made right after reading while the video is decoded, so
+   * saving needs no more seeking (each seek in a phone's 4K video takes a moment).
+   */
+  keyframes?: { phase: SwingPhase; image: string }[];
 };
 
 const DATABASE = "tyldum-golf";

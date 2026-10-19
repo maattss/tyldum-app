@@ -61,7 +61,9 @@ export function SwingPlayer({
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(0.5);
-  const ratio = aspect ?? 9 / 16;
+  // The video's own shape once it is known; until then the reading's, or a phone's 9:16.
+  const [shape, setShape] = useState<number | null>(null);
+  const ratio = shape ?? aspect ?? 9 / 16;
 
   const draw = useCallback(() => {
     const element = video.current;
@@ -75,15 +77,33 @@ export function SwingPlayer({
     const width = surface.clientWidth * scale;
     const height = surface.clientHeight * scale;
 
-    surface.width = width;
-    surface.height = height;
+    // Resizing a canvas clears and reallocates it; only when the size changed.
+    if (surface.width !== width || surface.height !== height) {
+      surface.width = width;
+      surface.height = height;
+    }
 
     const context = surface.getContext("2d");
     const frame = frames ? frameAt(frames, element.currentTime) : null;
 
+    context?.clearRect(0, 0, width, height);
+
     if (context === null || frame === null) {
       return;
     }
+
+    // Where the picture sits in the box: the video is letterboxed (object-contain) if the
+    // box's shape differs from the video's, and the landmarks are fractions of the picture.
+    const fit = Math.min(
+      width / Math.max(1, element.videoWidth),
+      height / Math.max(1, element.videoHeight),
+    );
+    const pictureWidth = element.videoWidth * fit || width;
+    const pictureHeight = element.videoHeight * fit || height;
+    const left = (width - pictureWidth) / 2;
+    const top = (height - pictureHeight) / 2;
+    const x = (value: number) => left + value * pictureWidth;
+    const y = (value: number) => top + value * pictureHeight;
 
     context.lineWidth = 3 * scale;
     context.lineCap = "round";
@@ -95,8 +115,8 @@ export function SwingPlayer({
 
       if (a && b) {
         context.beginPath();
-        context.moveTo(a.x * width, a.y * height);
-        context.lineTo(b.x * width, b.y * height);
+        context.moveTo(x(a.x), y(a.y));
+        context.lineTo(x(b.x), y(b.y));
         context.stroke();
       }
     }
@@ -108,7 +128,7 @@ export function SwingPlayer({
 
       if (point) {
         context.beginPath();
-        context.arc(point.x * width, point.y * height, 4 * scale, 0, Math.PI * 2);
+        context.arc(x(point.x), y(point.y), 4 * scale, 0, Math.PI * 2);
         context.fill();
       }
     }
@@ -140,7 +160,13 @@ export function SwingPlayer({
       cancelAnimationFrame(handle);
       tick();
     };
-    const onMeta = () => setDuration(element.duration);
+    const onMeta = () => {
+      setDuration(element.duration);
+
+      if (element.videoWidth > 0 && element.videoHeight > 0) {
+        setShape(element.videoWidth / element.videoHeight);
+      }
+    };
 
     element.addEventListener("play", onPlay);
     element.addEventListener("pause", onPause);
@@ -212,7 +238,7 @@ export function SwingPlayer({
           muted
           playsInline
           preload="auto"
-          className="absolute inset-0 size-full"
+          className="absolute inset-0 size-full object-contain"
           onClick={toggle}
         />
         <canvas

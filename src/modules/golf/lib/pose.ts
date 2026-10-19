@@ -18,6 +18,14 @@ const MAX_FPS = 60;
 /** A long video is read more sparsely, so a whole round's clip does not take minutes. */
 const MAX_FRAMES = 420;
 
+/**
+ * Each frame is drawn at this width before it is read. Safari hands a phone video's
+ * frames to WebGL without its rotation, so the model saw a different picture from the one
+ * on screen; drawn to a canvas, the frame is upright and the landmarks match it. A 4K
+ * frame is also far slower to read than one this size, and no more accurate.
+ */
+const READ_WIDTH = 720;
+
 export async function createPoseReader(assets: PoseAssets): Promise<PoseLandmarker> {
   const fileset = { wasmLoaderPath: assets.wasmLoaderPath, wasmBinaryPath: assets.wasmBinaryPath };
   const options = (delegate: "GPU" | "CPU") => ({
@@ -56,6 +64,18 @@ export async function readPoses(
 
   const step = Math.max(1 / MAX_FPS, duration / MAX_FRAMES);
   const frames: PoseFrame[] = [];
+  const canvas = document.createElement("canvas");
+  const width = Math.min(READ_WIDTH, video.videoWidth || READ_WIDTH);
+
+  canvas.width = width;
+  canvas.height = Math.round((width * video.videoHeight) / Math.max(1, video.videoWidth));
+
+  const context = canvas.getContext("2d");
+
+  if (context === null) {
+    throw new Error("No canvas to draw the frames on");
+  }
+
   let lastStamp = -1;
 
   for (let t = 0; t < duration; t += step) {
@@ -65,7 +85,8 @@ export async function readPoses(
     // Timestamps must rise strictly, even where two seeks land on the same frame.
     const stamp = Math.max(lastStamp + 1, Math.round(t * 1000));
     lastStamp = stamp;
-    const result = reader.detectForVideo(video, stamp);
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const result = reader.detectForVideo(canvas, stamp);
 
     frames.push({
       t: video.currentTime,
