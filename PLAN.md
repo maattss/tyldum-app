@@ -169,6 +169,13 @@ Known so far:
 - [ ] The coach's answers and its waiting screen need trying on real swings, and its
       cost per reading measuring.
 - [ ] No way to read a video again, or to fix a phase by hand when it lands wrong.
+- [ ] A reading stuck at 1 % (2026-10-19), fine again after reloading the page. 1 % is
+      shown after the first frame, so the next seeks hung or crawled (each gives up
+      after 4 s). Likely suspect: video elements that keep their decoder after they
+      leave the page (the player never clears its `src` on unmount, nor does the one
+      replaced after a reading), so an iPhone runs out of decoders until a reload.
+      Release them on unmount, and fail with "Try again" after a few seeks in a row
+      time out, instead of crawling.
 
 ### Later, maybe
 
