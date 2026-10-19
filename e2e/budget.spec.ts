@@ -48,7 +48,10 @@ test.describe("budget", () => {
     await page.goto("/budget/assets");
     await page.getByRole("button", { name: "Show amounts" }).click();
     await expect(page.getByText(`50 % of 1${NBSP}000${NBSP}000${NBSP}kr`)).toBeVisible();
-    await expect(page.getByText(`500${NBSP}000${NBSP}kr`, { exact: true })).toBeVisible();
+    // In the asset's own row: on an account with nothing else, the totals say the same.
+    await expect(
+      page.getByRole("link", { name }).getByText(`500${NBSP}000${NBSP}kr`, { exact: true }),
+    ).toBeVisible();
 
     await page.getByRole("link", { name }).click();
     await expect(page.getByText("Property · 50 %")).toBeVisible();
