@@ -101,9 +101,12 @@ backlit):
 - **Swings** (`/golf/swings`): add a video from the camera or the library; it stays on
   the phone in IndexedDB (`src/modules/golf/lib/video-store.ts`). A player with 0.25×,
   0.5× and 1×, a frame at a time, a scrubber and the four phases a tap away.
-- **Reading** (`lib/pose.ts`): MediaPipe's pose landmarker ("full" model) in the browser,
-  seeking through the video frame by frame (at most 60 a second, 420 in all). The
-  runtime is bundled from `@mediapipe/tasks-vision` (pinned at 1.0.1); the model comes
+- **Reading** (`lib/pose.ts`) starts as soon as a video is added, with a way to choose
+  another instead. MediaPipe's pose landmarker ("full" model) in the browser, in two
+  passes: a quick look at 10 frames a second for where the swing is, then every frame of
+  the swing (identical frames skipped), each drawn to a 720 px canvas first. About 130
+  readings for a 6 s clip instead of 390; 147 s against 311 s in software-GPU Chromium.
+  The runtime is bundled from `@mediapipe/tasks-vision` (pinned at 1.0.1); the model comes
   from Google's storage, pinned to version 1. Both load only when a swing is read.
 - **Phases and measurements** (`domain/swing.ts`, tested on the recorded landmarks in
   `domain/fixtures/`): address, top, impact (the frame of impact, checked frame by

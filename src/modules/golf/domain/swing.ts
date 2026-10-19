@@ -117,6 +117,55 @@ export function smooth(values: readonly number[], radius = 2): number[] {
   });
 }
 
+/** Margin kept before and after the swing found in a quick look, in seconds. */
+const WINDOW_MARGIN = 0.6;
+
+/**
+ * Where in a video the swing is, from a quick look at a few frames a second: from just
+ * before the hands first move fast to just after they last do. The rest (walking up,
+ * waggles, standing at the finish) needs no frame-by-frame reading. Null when nothing
+ * moves fast, so the whole video is read.
+ */
+export function swingWindow(
+  frames: readonly PoseFrame[],
+  aspect: number,
+): { from: number; to: number } | null {
+  const body = found(frames);
+  const fast: number[] = [];
+
+  body.forEach((frame, index) => {
+    const previous = body[index - 1];
+
+    if (previous === undefined) {
+      return;
+    }
+
+    const torso = distance(
+      toPixels(shoulders(frame.image), aspect),
+      toPixels(hips(frame.image), aspect),
+    );
+    const moved = distance(
+      toPixels(hands(frame.image), aspect),
+      toPixels(hands(previous.image), aspect),
+    );
+    const speed = torso === 0 ? 0 : moved / torso / Math.max(frame.t - previous.t, 1e-3);
+
+    // Faster than any waggle: the backswing and through.
+    if (speed > 1.5) {
+      fast.push(previous.t, frame.t);
+    }
+  });
+
+  if (fast.length === 0) {
+    return null;
+  }
+
+  return {
+    from: Math.max(0, Math.min(...fast) - WINDOW_MARGIN),
+    to: Math.max(...fast) + WINDOW_MARGIN,
+  };
+}
+
 /** Below this speed (torso lengths a second) the hands count as still. */
 const STILL = 0.6;
 
@@ -135,8 +184,17 @@ export function findPhases(frames: readonly PoseFrame[], aspect: number): Phases
     return null;
   }
 
-  const handY = smooth(body.map((frame) => hands(frame.image).y));
-  const handX = smooth(body.map((frame) => hands(frame.image).x * aspect));
+  // Smoothing by time, whatever the frame rate. The hands' height (for the top and impact)
+  // gets about ±1/30 s, as more lags them by a frame through impact; their speed (for
+  // address and finish, telling still from moving) gets ±1/15 s, as a frame's wobble
+  // divided by a 30th of a second looks like movement.
+  const spacing = median(body.slice(1).map((frame, index) => frame.t - at(body, index).t));
+  const span = (seconds: number) => Math.max(1, Math.round(seconds / Math.max(spacing, 1e-3)));
+  const rawY = body.map((frame) => hands(frame.image).y);
+  const rawX = body.map((frame) => hands(frame.image).x * aspect);
+  const handY = smooth(rawY, span(1 / 30));
+  const steadyY = smooth(rawY, span(1 / 15));
+  const steadyX = smooth(rawX, span(1 / 15));
   const torso = median(
     body.map((frame) =>
       distance(toPixels(shoulders(frame.image), aspect), toPixels(hips(frame.image), aspect)),
@@ -150,8 +208,8 @@ export function findPhases(frames: readonly PoseFrame[], aspect: number): Phases
     }
 
     const moved = Math.hypot(
-      (handX[index] ?? 0) - (handX[index - 1] ?? 0),
-      (handY[index] ?? 0) - (handY[index - 1] ?? 0),
+      (steadyX[index] ?? 0) - (steadyX[index - 1] ?? 0),
+      (steadyY[index] ?? 0) - (steadyY[index - 1] ?? 0),
     );
 
     return moved / torso / Math.max(frame.t - previous.t, 1e-3);

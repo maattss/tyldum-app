@@ -1,5 +1,5 @@
 import { PoseLandmarker } from "@mediapipe/tasks-vision";
-import type { Point, PoseFrame } from "../domain/swing";
+import { type Point, type PoseFrame, swingWindow } from "../domain/swing";
 
 /**
  * Where MediaPipe's runtime and the pose model come from. The runtime ships with the npm
@@ -12,11 +12,17 @@ export type PoseAssets = { wasmLoaderPath: string; wasmBinaryPath: string; model
 export const POSE_MODEL =
   "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task";
 
-/** At most this many frames a second are read; a phone's 30 or 60 fps video gives all its own. */
-const MAX_FPS = 60;
+/** The quick look for where the swing is, in frames a second. */
+const LOOK_FPS = 10;
 
-/** A long video is read more sparsely, so a whole round's clip does not take minutes. */
-const MAX_FRAMES = 420;
+/**
+ * The swing itself is read at up to 60 frames a second; a phone's usual 30 fps video
+ * then has each frame twice, and the second is noticed and skipped.
+ */
+const READ_FPS = 60;
+
+/** A long swing window is read more sparsely, so a long clip does not take minutes. */
+const MAX_FRAMES = 300;
 
 /**
  * Each frame is drawn at this width before it is read. Safari hands a phone video's
@@ -43,8 +49,11 @@ export async function createPoseReader(assets: PoseAssets): Promise<PoseLandmark
 }
 
 /**
- * The body in every frame of a video, read by seeking through it rather than playing it,
- * so no frame is skipped on a slow phone. `onProgress` gets 0 to 1.
+ * The body in the frames of a video that matter, in two passes: a quick look at 10 frames
+ * a second to find where the swing is, then every frame of the swing (from just before
+ * address to just after the finish). A 6 s clip of a 1.5 s swing is about 130 readings
+ * instead of 390. Frames are reached by seeking rather than playing, so none is skipped on
+ * a slow phone. `onProgress` gets 0 to 1.
  */
 export async function readPoses(
   reader: PoseLandmarker,
@@ -62,41 +71,99 @@ export async function readPoses(
     throw new Error("The video cannot be searched");
   }
 
-  const step = Math.max(1 / MAX_FPS, duration / MAX_FRAMES);
-  const frames: PoseFrame[] = [];
   const canvas = document.createElement("canvas");
   const width = Math.min(READ_WIDTH, video.videoWidth || READ_WIDTH);
 
   canvas.width = width;
   canvas.height = Math.round((width * video.videoHeight) / Math.max(1, video.videoWidth));
 
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", { willReadFrequently: true });
 
   if (context === null) {
     throw new Error("No canvas to draw the frames on");
   }
 
-  let lastStamp = -1;
+  // Each reading gets the next timestamp: the model wants them rising, and the second pass
+  // goes back in the video.
+  let stamp = 0;
+  let previous: Uint8ClampedArray | null = null;
 
-  for (let t = 0; t < duration; t += step) {
+  async function readAt(t: number): Promise<PoseFrame | null> {
     signal?.throwIfAborted();
     await seek(video, t);
+    context!.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    // Timestamps must rise strictly, even where two seeks land on the same frame.
-    const stamp = Math.max(lastStamp + 1, Math.round(t * 1000));
-    lastStamp = stamp;
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    // The same picture as the frame before (a 30 fps video read at 60): nothing new.
+    const signature = context!.getImageData(0, 0, canvas.width, canvas.height).data;
+
+    if (previous !== null && same(previous, signature)) {
+      return null;
+    }
+
+    previous = signature;
+    stamp += 33;
+
     const result = reader.detectForVideo(canvas, stamp);
 
-    frames.push({
+    return {
       t: video.currentTime,
       image: copy(result.landmarks[0]),
       world: copy(result.worldLandmarks[0]),
-    });
-    onProgress?.(Math.min(1, (t + step) / duration));
+    };
   }
 
-  return frames;
+  const look: PoseFrame[] = [];
+  const lookStep = 1 / LOOK_FPS;
+
+  for (let t = 0; t < duration; t += lookStep) {
+    const frame = await readAt(t);
+
+    if (frame) {
+      look.push(frame);
+    }
+
+    onProgress?.(0.3 * Math.min(1, (t + lookStep) / duration));
+  }
+
+  const window = swingWindow(look, canvas.width / canvas.height) ?? { from: 0, to: duration };
+  const to = Math.min(window.to, duration);
+  const step = Math.max(1 / READ_FPS, (to - window.from) / MAX_FRAMES);
+  const swing: PoseFrame[] = [];
+
+  previous = null;
+
+  for (let t = window.from; t < to; t += step) {
+    const frame = await readAt(t);
+
+    if (frame) {
+      swing.push(frame);
+    }
+
+    onProgress?.(0.3 + 0.7 * Math.min(1, (t + step - window.from) / (to - window.from)));
+  }
+
+  // The quick look outside the swing, every frame inside it.
+  return [...look.filter((frame) => frame.t < window.from || frame.t >= to), ...swing].toSorted(
+    (a, b) => a.t - b.t,
+  );
+}
+
+/**
+ * Whether two frames are the same picture. Compared on every 97th byte, which is plenty
+ * to tell a new frame of a moving golfer from the same frame drawn twice.
+ */
+function same(a: Uint8ClampedArray, b: Uint8ClampedArray): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+
+  for (let index = 0; index < a.length; index += 97) {
+    if (a[index] !== b[index]) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 function copy(points: readonly Point[] | undefined): Point[] | null {

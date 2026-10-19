@@ -1,6 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ScanLine } from "lucide-react";
-import { type FormEvent, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { RotateCcw, Video } from "lucide-react";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { BackLink } from "@/components/back-link";
@@ -28,16 +36,23 @@ import {
   measureSwing,
 } from "../domain/swing";
 import { captureKeyframes } from "../lib/keyframes";
-import { type Reading, saveReading, type StoredVideo } from "../lib/video-store";
+import {
+  addVideo,
+  deleteVideo,
+  type Reading,
+  saveReading,
+  type StoredVideo,
+} from "../lib/video-store";
 import { useGolfBag, useLocalVideo, useSaveSwing, videosKey } from "../queries";
 
 const en = {
   back: "Swings",
-  title: "Read the swing",
+  title: "Swing",
   notFound: "This video is not on this phone.",
-  read: "Read the swing",
-  readHint: "The phone finds the body in every frame. It takes a minute or so; keep the app open.",
-  reading: (percent: number) => `Reading… ${percent} %`,
+  retry: "Try again",
+  replace: "Choose another video",
+  readHint: "Finding the swing, then the body in each of its frames. Keep the app open.",
+  reading: (percent: number) => `Reading the swing… ${percent} %`,
   loadingModel: "Loading the pose model…",
   finishing: "Making the keyframes…",
   readFailed: "Could not read the video. Try again, or try a shorter clip.",
@@ -59,11 +74,12 @@ const en = {
 
 const no: typeof en = {
   back: "Svinger",
-  title: "Les svingen",
+  title: "Sving",
   notFound: "Denne videoen er ikke på denne telefonen.",
-  read: "Les svingen",
-  readHint: "Telefonen finner kroppen i hvert bilde. Det tar et minutt eller så; hold appen åpen.",
-  reading: (percent: number) => `Leser … ${percent} %`,
+  retry: "Prøv igjen",
+  replace: "Velg en annen video",
+  readHint: "Finner svingen, og så kroppen i hvert bilde av den. Hold appen åpen.",
+  reading: (percent: number) => `Leser svingen … ${percent} %`,
   loadingModel: "Laster modellen …",
   finishing: "Lager nøkkelbildene …",
   readFailed: "Kunne ikke lese videoen. Prøv igjen, eller prøv et kortere klipp.",
@@ -113,7 +129,7 @@ export function SwingVideoPage() {
       ) : video.data == null ? (
         <p className="text-muted-foreground text-sm">{t.notFound}</p>
       ) : (
-        <Reader videoKey={key} blob={video.data.blob} stored={video.data.reading} />
+        <Reader key={key} videoKey={key} blob={video.data.blob} stored={video.data.reading} />
       )}
     </div>
   );
@@ -130,20 +146,27 @@ function Reader({
 }) {
   const t = useMessages(messages);
   const client = useQueryClient();
+  const navigate = useNavigate();
   const src = useMemo(() => URL.createObjectURL(blob), [blob]);
   const element = useRef<HTMLVideoElement | null>(null);
+  const picker = useRef<HTMLInputElement | null>(null);
+  const running = useRef<AbortController | null>(null);
   const [reading, setReading] = useState<Reading | null>(stored);
   const [progress, setProgress] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => () => URL.revokeObjectURL(src), [src]);
 
   async function read() {
     const video = element.current;
 
-    if (video === null) {
+    if (video === null || (running.current && !running.current.signal.aborted)) {
       return;
     }
 
+    const controller = new AbortController();
+    running.current = controller;
+    setFailed(false);
     setProgress(0);
 
     try {
@@ -151,45 +174,143 @@ function Reader({
       const [{ createPoseReader, readPoses }, { poseAssets }] = await Promise.all([
         import("../lib/pose"),
         import("../lib/pose-assets"),
+        loaded(video),
       ]);
       const reader = await createPoseReader(poseAssets);
-      const frames = await readPoses(reader, video, {
-        onProgress: (share) => setProgress(Math.min(99, Math.round(share * 100))),
-      });
 
-      reader.close();
+      try {
+        const frames = await readPoses(reader, video, {
+          signal: controller.signal,
+          onProgress: (share) => setProgress(Math.max(1, Math.min(99, Math.round(share * 100)))),
+        });
+        const aspect = video.videoWidth / Math.max(1, video.videoHeight);
+        const phases = findPhases(frames, aspect);
 
-      const aspect = video.videoWidth / Math.max(1, video.videoHeight);
-      const phases = findPhases(frames, aspect);
+        setProgress(100);
 
-      setProgress(100);
+        const next: Reading = {
+          frames,
+          aspect,
+          phases,
+          cameraAngle: guessCameraAngle(frames, aspect),
+          keyframes: phases ? await captureKeyframes(video, frames, phases) : [],
+        };
 
-      const next: Reading = {
-        frames,
-        aspect,
-        phases,
-        cameraAngle: guessCameraAngle(frames, aspect),
-        keyframes: phases ? await captureKeyframes(video, frames, phases) : [],
-      };
-
-      await saveReading(videoKey, next);
-      // Only the list: refetching this video would hand back a new Blob, and a new object
-      // URL would make the phone decode the whole 4K video again.
-      await client.invalidateQueries({ queryKey: videosKey, exact: true });
-      client.setQueryData<StoredVideo | null>([...videosKey, videoKey], (old) =>
-        old ? { ...old, reading: next } : old,
-      );
-      setReading(next);
-      video.currentTime = next.phases?.address ?? 0;
+        await saveReading(videoKey, next);
+        // Only the list: refetching this video would hand back a new Blob, and a new object
+        // URL would make the phone decode the whole 4K video again.
+        await client.invalidateQueries({ queryKey: videosKey, exact: true });
+        client.setQueryData<StoredVideo | null>([...videosKey, videoKey], (old) =>
+          old ? { ...old, reading: next } : old,
+        );
+        setReading(next);
+        video.currentTime = next.phases?.address ?? 0;
+      } finally {
+        reader.close();
+      }
     } catch {
-      toast.error(t.readFailed);
+      if (!controller.signal.aborted) {
+        setFailed(true);
+        toast.error(t.readFailed);
+      }
     } finally {
-      setProgress(null);
+      // A reading stopped and started again (React's strict mode does that in development)
+      // leaves the new one alone.
+      if (running.current === controller) {
+        running.current = null;
+        setProgress(null);
+      }
     }
   }
 
+  // A new video is read as soon as it is here: choosing it was the decision.
+  const autoRead = useRef(stored === null);
+
+  useEffect(() => {
+    if (autoRead.current) {
+      autoRead.current = false;
+      void read();
+    }
+  });
+
+  // Leaving the page stops a reading in progress; coming back to it (strict mode's second
+  // mount) starts it again.
+  useEffect(
+    () => () => {
+      if (running.current) {
+        running.current.abort();
+        autoRead.current = true;
+      }
+    },
+    [],
+  );
+
+  // Another video instead: the reading stops, this one is dropped from the phone.
+  async function replace(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (file === undefined) {
+      return;
+    }
+
+    running.current?.abort();
+
+    const next = await addVideo(file);
+
+    await deleteVideo(videoKey);
+    await client.invalidateQueries({ queryKey: videosKey, exact: true });
+    void navigate(`/golf/swings/video/${next.key}`, { replace: true });
+  }
+
+  const status = (
+    <>
+      {progress !== null && (
+        <div className="space-y-2" role="status">
+          <div className="bg-muted h-2 overflow-hidden rounded-full">
+            <div
+              className="bg-highlight h-full rounded-full transition-[width] duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p className="text-sm font-medium">
+            {progress === 0 ? t.loadingModel : progress === 100 ? t.finishing : t.reading(progress)}
+          </p>
+          <p className="text-muted-foreground text-sm">{t.readHint}</p>
+        </div>
+      )}
+
+      {failed && progress === null && (
+        <Button size="cta" onClick={() => void read()}>
+          <RotateCcw />
+          {t.retry}
+        </Button>
+      )}
+
+      {reading?.phases === null && <p className="text-sm">{t.noSwing}</p>}
+
+      {(reading === null || reading.phases === null) && (
+        <Button variant="outline" className="w-full" onClick={() => picker.current?.click()}>
+          <Video />
+          {t.replace}
+        </Button>
+      )}
+    </>
+  );
+
   return (
     <div className="space-y-6">
+      <input
+        ref={picker}
+        type="file"
+        accept="video/*"
+        className="hidden"
+        onChange={(event) => void replace(event)}
+      />
+
+      {/* Above the video while there is nothing else to see, so it shows on a phone. */}
+      {!reading?.phases && status}
+
       <SwingPlayer
         src={src}
         aspect={reading?.aspect ?? null}
@@ -200,23 +321,7 @@ function Reader({
         }}
       />
 
-      {reading === null ? (
-        <div className="space-y-2">
-          <Button size="cta" onClick={() => void read()} pending={progress !== null}>
-            <ScanLine />
-            {progress === null
-              ? t.read
-              : progress === 0
-                ? t.loadingModel
-                : progress === 100
-                  ? t.finishing
-                  : t.reading(progress)}
-          </Button>
-          <p className="text-muted-foreground text-sm">{t.readHint}</p>
-        </div>
-      ) : reading.phases === null ? (
-        <p className="text-sm">{t.noSwing}</p>
-      ) : (
+      {reading?.phases && (
         <Results
           videoKey={videoKey}
           reading={{ ...reading, phases: reading.phases }}
@@ -226,6 +331,15 @@ function Reader({
       )}
     </div>
   );
+}
+
+/** Wait until the video knows its length and size; reading needs both. */
+function loaded(video: HTMLVideoElement): Promise<void> {
+  return video.readyState >= 1
+    ? Promise.resolve()
+    : new Promise((resolve) =>
+        video.addEventListener("loadedmetadata", () => resolve(), { once: true }),
+      );
 }
 
 function Results({
