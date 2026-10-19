@@ -59,6 +59,8 @@ const chartBody = z.object({
             longName: z.string().nullish(),
             shortName: z.string().nullish(),
             exchangeTimezoneName: z.string().nullish(),
+            regularMarketPrice: z.number().nullish(),
+            regularMarketTime: z.number().nullish(),
           }),
           timestamp: z.array(z.number()).optional(),
           indicators: z.object({
@@ -150,6 +152,11 @@ function toQuote(result: Chart): Quote | null {
 /**
  * Closes by trading day. Yahoo stamps each with the session's opening time; the day is
  * read in the exchange's own time zone so a US close is not dated the day before.
+ *
+ * The daily bars can trail: for Oslo-listed shares the evening's run on 2026-10-16 stored
+ * the day before's close. The quote (`regularMarketPrice` at `regularMarketTime`) is the
+ * latest price Yahoo has, so it is taken as the close for its own day and wins over a
+ * bar that is late or not final yet.
  */
 export function parseCloses(result: Chart): PricePoint[] {
   const timeZone = result.meta.exchangeTimezoneName ?? "UTC";
@@ -164,6 +171,19 @@ export function parseCloses(result: Chart): PricePoint[] {
       byDate.set(day.format(seconds * 1000), close);
     }
   });
+
+  const { regularMarketPrice: price, regularMarketTime: time } = result.meta;
+  const latest = [...byDate.keys()].reduce((last, date) => (date > last ? date : last), "");
+
+  // Only the bars' last day or later: an old quote must not overwrite a newer bar.
+  if (
+    typeof price === "number" &&
+    price > 0 &&
+    typeof time === "number" &&
+    day.format(time * 1000) >= latest
+  ) {
+    byDate.set(day.format(time * 1000), price);
+  }
 
   return [...byDate]
     .map(([date, value]) => ({ date, value }))
