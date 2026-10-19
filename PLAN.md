@@ -176,6 +176,9 @@ Known so far:
       replaced after a reading), so an iPhone runs out of decoders until a reload.
       Release them on unmount, and fail with "Try again" after a few seeks in a row
       time out, instead of crawling.
+- [ ] The save form on the iPhone looks off: the club select's options have too much
+      space, and a field (likely the date: Safari gives `type="date"` its own width and
+      centred value) sits outside its box. Check against a screenshot from the phone.
 
 ### Later, maybe
 
