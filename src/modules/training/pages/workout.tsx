@@ -657,13 +657,18 @@ function SetRow({
       return;
     }
 
+    // Shown as logged at once (see useLogSet), so the rest starts with the tap.
     log.mutate(
       { exerciseId: entry.exercise.id, setNumber, ...values },
-      { onSuccess: onLogged, onError: () => toast.error(common.saveFailed) },
+      { onError: () => toast.error(common.saveFailed) },
     );
+    onLogged();
   }
 
   if (logged && !editing) {
+    // Not saved yet: it has no id to edit or delete by.
+    const saving = logged.id < 0;
+
     return (
       <div className="flex items-center gap-3 px-4 py-2.5">
         <span className="bg-muted text-highlight animate-in zoom-in-50 fade-in flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold duration-300 ease-out">
@@ -675,13 +680,20 @@ function SetRow({
             <span className="text-muted-foreground"> · RPE {formatNumber(logged.rpe, locale)}</span>
           )}
         </span>
-        <Button variant="ghost" size="icon-sm" aria-label={t.edit} onClick={() => setEditing(true)}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t.edit}
+          disabled={saving}
+          onClick={() => setEditing(true)}
+        >
           <Pencil />
         </Button>
         <Button
           variant="ghost"
           size="icon-sm"
           aria-label={t.deleteSet}
+          disabled={saving}
           pending={remove.isPending}
           onClick={() =>
             remove.mutate(logged.id, {

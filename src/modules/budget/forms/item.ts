@@ -9,7 +9,9 @@ import type {
 import { type Ore, parseKroner } from "@/modules/budget/domain/money";
 import { toInputValue } from "@/modules/budget/domain/money-input";
 import type { YearMonth } from "@/modules/budget/domain/year-month";
-import { MESSAGES, type Result } from "./month";
+import { MESSAGES, MONTH_MESSAGE, RATE_MESSAGE, type Result } from "./month";
+
+export { MONTH_MESSAGE, RATE_MESSAGE };
 
 /**
  * A fixed item as the form holds it. Months are "YYYY-MM", as an `<input type="month">`
@@ -48,9 +50,6 @@ const PAYSLIP_FIELDS = {
   taxRate: "",
   taxAmount: "",
 } as const;
-
-export const MONTH_MESSAGE = "Choose a month.";
-export const RATE_MESSAGE = "Enter a percentage, like 32 or 32,5.";
 
 /** "2026-10" as a month, null for anything else. */
 export function parseMonthInput(text: string): YearMonth | null {

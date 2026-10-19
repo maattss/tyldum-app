@@ -47,6 +47,36 @@ describe("yahooPrices", () => {
     ]);
   });
 
+  test("the quote is the close for its day when the bars trail it", async () => {
+    const meta = {
+      symbol: "OUTLT.OL",
+      currency: "NOK",
+      instrumentType: "EQUITY",
+      longName: "Outlet Group",
+      exchangeTimezoneName: "Europe/Oslo",
+    };
+    // Bars for 15 October only, 09:00 in Oslo; the quote at 16:25 on the 16th.
+    const late = chart(
+      { ...meta, regularMarketPrice: 21.4, regularMarketTime: 1792160700 },
+      [1792047600],
+      [20.9],
+    );
+    // A quote older than the last bar leaves the bars alone.
+    const stale = chart(
+      { ...meta, regularMarketPrice: 19, regularMarketTime: 1791988200 },
+      [1792047600],
+      [20.9],
+    );
+
+    expect(await yahooPrices(fakeFetch(late)).closes("OUTLT.OL", "2026-10-01")).toEqual([
+      { date: "2026-10-15", value: 20.9 },
+      { date: "2026-10-16", value: 21.4 },
+    ]);
+    expect(await yahooPrices(fakeFetch(stale)).closes("OUTLT.OL", "2026-10-01")).toEqual([
+      { date: "2026-10-15", value: 20.9 },
+    ]);
+  });
+
   test("a quote names the instrument, its currency and kind; an unknown symbol is null", async () => {
     expect(await yahooPrices(fakeFetch(tesla)).quote("TSLA")).toEqual({
       symbol: "TSLA",

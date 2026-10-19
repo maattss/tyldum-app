@@ -6,8 +6,7 @@ import {
   shareBp,
   sharePercent,
 } from "@/modules/budget/domain/portfolio";
-import { MONTH_MESSAGE, RATE_MESSAGE } from "@/modules/budget/forms/item";
-import { MESSAGES } from "@/modules/budget/forms/month";
+import { MESSAGES, MONTH_MESSAGE, RATE_MESSAGE } from "@/modules/budget/forms/month";
 
 /** Copy that several budget pages and components share. */
 const en = {

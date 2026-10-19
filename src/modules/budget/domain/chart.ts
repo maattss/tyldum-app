@@ -70,3 +70,21 @@ export function shares(values: readonly number[]): number[] {
 
   return floored.map((value) => (total > 0 ? value / total : 0));
 }
+
+/** A sparkline's box, in pixels. */
+export const SPARKLINE = { width: 96, height: 28, margin: 4 } as const;
+
+/** The points inside the margins, the lowest value at the bottom; a flat series in the middle. */
+export function sparklinePoints(values: readonly number[]): { x: number; y: number }[] {
+  const { width: WIDTH, height: HEIGHT, margin: MARGIN } = SPARKLINE;
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const width = WIDTH - 2 * MARGIN;
+  const height = HEIGHT - 2 * MARGIN;
+  const step = values.length > 1 ? width / (values.length - 1) : 0;
+
+  return values.map((value, index) => ({
+    x: MARGIN + index * step,
+    y: high === low ? HEIGHT / 2 : MARGIN + ((high - value) / (high - low)) * height,
+  }));
+}

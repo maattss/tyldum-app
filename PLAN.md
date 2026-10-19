@@ -37,39 +37,42 @@ Mats alone: programs, profile and content are his, not a product for others.
 
 ## Next steps, in order
 
-### 1. Golf: swing video tools
+Reordered 2026-10-19: performance first, then the desktop, then pose analysis and the
+swing coach. Practice and round logging is dropped for now.
 
-- [ ] Record with the phone camera (`<input type="file" accept="video/*" capture>`) or
-      upload. Videos stay on the device (IndexedDB); nothing large goes to the server.
-- [ ] Player: 0.25×/0.5×/1×, frame stepping, a scrubber that works with a thumb.
-- [ ] Drawing on the video: lines, angles, a circle, a head-position box, a plane line.
-- [ ] Side by side: two swings synced by a chosen frame (e.g. address or impact).
+### 1. Performance and smoothness review (M)
 
-### 2. Golf: pose analysis
+How fast and smooth the app is on the phone, and what to fix first.
 
-- [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
-- [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
-- [ ] Measurements: spine angle at address vs impact, hip and shoulder turn, head
-      movement, early extension; for the slice, over-the-top and shoulders open at impact.
-- [ ] Say plainly what video cannot measure (club face, true path); these are signs, not
-      launch-monitor numbers.
-- [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
-      keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
+Done in the first round (2026-10-19), from the build and the code; nothing measured on a
+phone yet:
 
-### 3. Golf: AI swing coach
+- The shared start (everything before a page) is about 190 kB compressed, mostly React
+  DOM, React Router and TanStack Query, and every page already loads on its own.
+- The budget's copy pulled the contract's schemas, and with them zod (25 kB compressed),
+  onto the home page; the two form messages now live where no schema is imported.
+- Recharts (90 kB compressed) loads only when a chart is on screen: the overview's and
+  the asset page's charts are lazy with a placeholder of the same height, and the
+  assets list's sparklines are plain SVG.
+- Logging a set shows at once (optimistic, rolled back on an error), the rest timer
+  starts with the tap, and the save is retried on a network error or a 5xx and held
+  while the phone is offline. A logged set waiting for the server cannot be edited or
+  deleted until it has an id.
+- Vercel Speed Insights is in the app (`<SpeedInsights />` in `src/main.tsx`).
 
-- [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
-      and recommended drills from the library, saved with the analysis.
-- [ ] The training coach can see golf data (e.g. rotation and mobility work).
+Left:
 
-### 4. Golf: practice and rounds
+- [ ] **Switch on Speed Insights** in Vercel (project → Speed Insights → Enable; the
+      Hobby plan includes it) and read the numbers after a week of use.
+- [ ] **Measure on the phone:** Lighthouse on throttled 4G for home, the workout logger,
+      the month page and the asset page (LCP, INP, CLS).
+- [ ] **Cold starts and slow routes** from Vercel's logs (the function and Neon both
+      sleep).
+- [ ] **Offline beyond an open app:** a set logged offline is lost if the app is closed
+      before the connection returns; persisting paused mutations would fix that, if it
+      turns out to matter.
 
-- [ ] Log a practice session from the Practice page's templates, with a timer.
-- [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
-      penalties. Mulligan (`~/Developer/mulligan`) stays the scoring app for now.
-- [ ] Stats: trends over time, especially "drives missed right" for the slice.
-
-### 5. Desktop polish (M)
+### 2. Desktop polish (M)
 
 The phone had its review; the desktop has not had one since the redesign.
 
@@ -81,29 +84,36 @@ The phone had its review; the desktop has not had one since the redesign.
 - [ ] Layouts that only make sense on a phone (stacked tiles, full-width buttons) use
       the room on a desktop: the budget overview, the month page, the workout logger.
 
-### 6. Performance and smoothness review (M)
+### 3. Golf: pose analysis
 
-How fast and smooth the app is on the phone, and what to fix first.
+Needs a video to analyse, so it starts with the least of the video tools: record with the
+phone camera (`<input type="file" accept="video/*" capture>`) or upload, kept on the
+device (IndexedDB), and a player with 0.25×/0.5×/1× and frame stepping.
 
-- [ ] **Measure on the phone:** Lighthouse and Web Vitals (LCP, INP, CLS) on throttled
-      4G for home, the workout logger, the month page and the asset page; Vercel Speed
-      Insights for real numbers over a week.
-- [ ] **Bundle:** size per route; heavy libraries (charts, MediaPipe, the video tools)
-      loaded only where used.
-- [ ] **Rendering:** React Profiler on the workout logger, month page and bag; what
-      re-renders on each keystroke or logged set.
-- [ ] **Data:** optimistic updates where a tap should feel instant (logging a set),
-      prefetching the next page, skeletons that flash; slow API routes and missing indexes
-      from Vercel's logs; cold starts.
-- [ ] **A poor connection:** what happens in the gym with one bar or none (a set logged
-      offline, a retry, a clear message).
+- [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
+- [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
+- [ ] Measurements: spine angle at address vs impact, hip and shoulder turn, head
+      movement, early extension; for the slice, over-the-top and shoulders open at impact.
+- [ ] Say plainly what video cannot measure (club face, true path); these are signs, not
+      launch-monitor numbers.
+- [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
+      keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
+
+### 4. Golf: AI swing coach
+
+- [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
+      and recommended drills from the library, saved with the analysis.
+- [ ] The training coach can see golf data (e.g. rotation and mobility work).
 
 ### Later, maybe
 
-- Oslo-listed shares (SBNOR, OUTLT) had the close from the day before after the cron on
-  2026-10-16 (US shares and the rate had that day's). Funds are a day behind by nature
-  (NAV comes out the next morning); for shares, check whether Yahoo dates Oslo's daily bar
-  a day late or the 22:30 UTC run comes before it is final.
+- Golf video tools beyond what pose analysis needs: drawing on the video (lines, angles,
+  a circle, a head-position box, a plane line) and two swings side by side, synced by a
+  chosen frame.
+- Golf practice and rounds (dropped 2026-10-19): log a practice session from the
+  Practice page's templates with a timer; rounds with score, fairways (hit, missed left,
+  missed right), greens in regulation, putts and penalties; trends, especially "drives
+  missed right". Mulligan (`~/Developer/mulligan`) stays the scoring app.
 - Chart market values on the asset page (the value history and trend show only typed
   values).
 - Import the bank's due-payments list or transactions (CSV or open banking) to suggest
@@ -207,6 +217,12 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
   paths with a file extension or a leading `@`.
 - **`vercel-build` runs twice per deploy** (static output and function); the second
   migration run is a no-op.
+- **Yahoo's daily bars can trail the quote.** After the cron on 2026-10-16 the
+  Oslo-listed shares (SBNOR, OUTLT) had the day before's close while US shares had the
+  day's. `parseCloses` now takes the quote (`regularMarketPrice` at `regularMarketTime`)
+  as the close for its own day. Yahoo was not reachable when this was written, so check
+  the shares' latest date on the asset page after the first cron following the deploy.
+  Funds are a day behind by nature (NAV comes out the next morning).
 - **SSB publishes the house price index quarterly**, weeks after the quarter ends, so
   a home's estimate moves in quarterly steps and lags the market slightly.
 - **Neon's integration shares one `DATABASE_URL` across all three environments**, so a

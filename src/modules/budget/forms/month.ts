@@ -12,6 +12,11 @@ export type CashFlowDraft = { income: string; spending: string };
 
 export type Result<Input, Errors> = { ok: true; input: Input } | { ok: false; errors: Errors };
 
+// Here rather than in item.ts, so the copy in messages.ts does not pull in the contract's
+// schemas (and zod) wherever budget copy is shown, the home page included.
+export const MONTH_MESSAGE = "Choose a month.";
+export const RATE_MESSAGE = "Enter a percentage, like 32 or 32,5.";
+
 export const MESSAGES = {
   required: "Enter an amount.",
   notANumber: "Enter an amount, like 45 000.",

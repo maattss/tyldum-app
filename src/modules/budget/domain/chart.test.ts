@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { niceDomain, niceStep, shares, ticks } from "./chart.js";
+import { niceDomain, niceStep, shares, sparklinePoints, ticks } from "./chart.js";
 
 describe("niceDomain", () => {
   test("always contains zero", () => {
@@ -72,5 +72,19 @@ describe("shares", () => {
     const sum = shares([7, 11, 3, 0]).reduce((total, share) => total + share, 0);
 
     expect(sum).toBeCloseTo(1);
+  });
+});
+
+describe("sparklinePoints", () => {
+  test("spans the box inside the margins, the highest value at the top", () => {
+    expect(sparklinePoints([100, 300, 200])).toEqual([
+      { x: 4, y: 24 },
+      { x: 48, y: 4 },
+      { x: 92, y: 14 },
+    ]);
+  });
+
+  test("a flat series runs through the middle", () => {
+    expect(sparklinePoints([5, 5]).map(({ y }) => y)).toEqual([14, 14]);
   });
 });
