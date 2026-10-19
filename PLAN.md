@@ -39,7 +39,8 @@ Mats alone: programs, profile and content are his, not a product for others.
 ## Next steps, in order
 
 Reordered 2026-10-19: performance first, then the desktop, then pose analysis and the
-swing coach. Practice and round logging is dropped for now.
+swing coach. Practice and round logging is dropped for now. Steps 1 to 4 are built;
+**next is step 5**, fine-tuning the swing analysis and coach (not started).
 
 ### 1. Performance and smoothness review (M)
 
@@ -105,7 +106,9 @@ backlit):
   another instead. MediaPipe's pose landmarker ("full" model) in the browser, in two
   passes: a quick look at 10 frames a second for where the swing is, then every frame of
   the swing (identical frames skipped), each drawn to a 720 px canvas first. About 130
-  readings for a 6 s clip instead of 390; 147 s against 311 s in software-GPU Chromium.
+  readings for a 6 s clip instead of 390; about 7 s on Mats's iPhone once the frame
+  canvas stayed on the GPU and a 30 fps video was read at 30. Read from a hidden copy of
+  the video, and the player gets a new `<video>` once read (an iPhone left it black).
   The runtime is bundled from `@mediapipe/tasks-vision` (pinned at 1.0.1); the model comes
   from Google's storage, pinned to version 1. Both load only when a swing is read.
 - **Phases and measurements** (`domain/swing.ts`, tested on the recorded landmarks in
@@ -149,6 +152,23 @@ Left:
 
 - [ ] Try the swing coach in production on a few swings: whether its points are useful,
       and what a reading costs in AI Gateway credits.
+
+### 5. Golf: fine-tune the swing analysis and coach (next)
+
+Asked for 2026-10-19: it works, but not well enough, with many bugs. Start by going
+through it on the iPhone with Mats and listing what goes wrong before changing code.
+Known so far:
+
+- [ ] The video on screen went black or froze after reading (the lines still moved);
+      fixed by a new player element, but it came back twice in different forms, so
+      check it on every change.
+- [ ] "Hands outside" is noisy: 0.1, 3.6 and 4.9 cm for the same video depending on
+      how it was read. Below the 8 cm line, but not a number to trust on its own.
+- [ ] Phases and lines need checking on more swings: face on, other clubs, other light,
+      a longer clip with walking up and waggles.
+- [ ] The coach's answers and its waiting screen need trying on real swings, and its
+      cost per reading measuring.
+- [ ] No way to read a video again, or to fix a phase by hand when it lands wrong.
 
 ### Later, maybe
 
