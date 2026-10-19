@@ -1,0 +1,306 @@
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Chips } from "@/components/chips";
+import { Button } from "@/components/ui/button";
+import { useMessages } from "@/lib/i18n/context";
+import { frameAt, type Phases, type PoseFrame, SKELETON, SWING_PHASES } from "../domain/swing";
+import { phaseLabels } from "../swing-messages";
+
+const en = {
+  play: "Play",
+  pause: "Pause",
+  back: "One frame back",
+  forward: "One frame forward",
+  speed: "Speed",
+  position: "Position in the video",
+  phases: "Jump to a phase",
+};
+
+const no: typeof en = {
+  play: "Spill av",
+  pause: "Pause",
+  back: "Ett bilde tilbake",
+  forward: "Ett bilde frem",
+  speed: "Hastighet",
+  position: "Posisjon i videoen",
+  phases: "Hopp til en fase",
+};
+
+const messages = { en, no };
+
+/** A phone films at 30 or 60 fps; a step of a 60th lands on every frame of either. */
+const FRAME = 1 / 60;
+
+const SPEEDS = [0.25, 0.5, 1] as const;
+
+/**
+ * The swing video with what a coach's app has: slow motion, a frame at a time, a scrubber
+ * wide enough for a thumb, the phases a tap away, and the body's lines drawn over it once
+ * the video has been read.
+ */
+export function SwingPlayer({
+  src,
+  aspect,
+  frames,
+  phases,
+  onVideo,
+}: {
+  src: string;
+  /** Width over height; until known, a phone's portrait 9:16. */
+  aspect: number | null;
+  frames: PoseFrame[] | null;
+  phases: Phases | null;
+  /** The video element, for a page that reads frames from it. */
+  onVideo?: (element: HTMLVideoElement | null) => void;
+}) {
+  const t = useMessages(messages);
+  const phaseLabel = useMessages(phaseLabels);
+  const video = useRef<HTMLVideoElement | null>(null);
+  const canvas = useRef<HTMLCanvasElement | null>(null);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(0.5);
+  // The video's own shape once it is known; until then the reading's, or a phone's 9:16.
+  const [shape, setShape] = useState<number | null>(null);
+  const ratio = shape ?? aspect ?? 9 / 16;
+
+  const draw = useCallback(() => {
+    const element = video.current;
+    const surface = canvas.current;
+
+    if (element === null || surface === null) {
+      return;
+    }
+
+    const scale = window.devicePixelRatio || 1;
+    const width = surface.clientWidth * scale;
+    const height = surface.clientHeight * scale;
+
+    // Resizing a canvas clears and reallocates it; only when the size changed.
+    if (surface.width !== width || surface.height !== height) {
+      surface.width = width;
+      surface.height = height;
+    }
+
+    const context = surface.getContext("2d");
+    const frame = frames ? frameAt(frames, element.currentTime) : null;
+
+    context?.clearRect(0, 0, width, height);
+
+    if (context === null || frame === null) {
+      return;
+    }
+
+    // Where the picture sits in the box: the video is letterboxed (object-contain) if the
+    // box's shape differs from the video's, and the landmarks are fractions of the picture.
+    const fit = Math.min(
+      width / Math.max(1, element.videoWidth),
+      height / Math.max(1, element.videoHeight),
+    );
+    const pictureWidth = element.videoWidth * fit || width;
+    const pictureHeight = element.videoHeight * fit || height;
+    const left = (width - pictureWidth) / 2;
+    const top = (height - pictureHeight) / 2;
+    const x = (value: number) => left + value * pictureWidth;
+    const y = (value: number) => top + value * pictureHeight;
+
+    context.lineWidth = 3 * scale;
+    context.lineCap = "round";
+    context.strokeStyle = "rgba(228, 196, 111, 0.9)";
+
+    for (const [from, to] of SKELETON) {
+      const a = frame.image[from];
+      const b = frame.image[to];
+
+      if (a && b) {
+        context.beginPath();
+        context.moveTo(x(a.x), y(a.y));
+        context.lineTo(x(b.x), y(b.y));
+        context.stroke();
+      }
+    }
+
+    context.fillStyle = "white";
+
+    for (const index of [0, 15, 16]) {
+      const point = frame.image[index];
+
+      if (point) {
+        context.beginPath();
+        context.arc(x(point.x), y(point.y), 4 * scale, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+  }, [frames]);
+
+  // Redraw on every frame while playing, and after each seek.
+  useEffect(() => {
+    const element = video.current;
+
+    if (element === null) {
+      return;
+    }
+
+    let handle = 0;
+    const tick = () => {
+      setTime(element.currentTime);
+      draw();
+
+      if (!element.paused) {
+        handle = requestAnimationFrame(tick);
+      }
+    };
+    const onPlay = () => {
+      setPlaying(true);
+      handle = requestAnimationFrame(tick);
+    };
+    const onPause = () => {
+      setPlaying(false);
+      cancelAnimationFrame(handle);
+      tick();
+    };
+    const onMeta = () => {
+      setDuration(element.duration);
+
+      if (element.videoWidth > 0 && element.videoHeight > 0) {
+        setShape(element.videoWidth / element.videoHeight);
+      }
+    };
+
+    element.addEventListener("play", onPlay);
+    element.addEventListener("pause", onPause);
+    element.addEventListener("seeked", tick);
+    element.addEventListener("loadedmetadata", onMeta);
+    element.addEventListener("loadeddata", tick);
+    window.addEventListener("resize", draw);
+
+    if (element.readyState >= 1) {
+      onMeta();
+      tick();
+    }
+
+    return () => {
+      cancelAnimationFrame(handle);
+      element.removeEventListener("play", onPlay);
+      element.removeEventListener("pause", onPause);
+      element.removeEventListener("seeked", tick);
+      element.removeEventListener("loadedmetadata", onMeta);
+      element.removeEventListener("loadeddata", tick);
+      window.removeEventListener("resize", draw);
+    };
+  }, [draw]);
+
+  useEffect(() => {
+    if (video.current) {
+      video.current.playbackRate = speed;
+    }
+  }, [speed]);
+
+  function seek(to: number) {
+    const element = video.current;
+
+    if (element) {
+      element.pause();
+      element.currentTime = Math.min(Math.max(0, to), element.duration || 0);
+    }
+  }
+
+  function toggle() {
+    const element = video.current;
+
+    if (element) {
+      if (element.paused) {
+        if (element.ended) {
+          element.currentTime = 0;
+        }
+
+        element.playbackRate = speed;
+        void element.play();
+      } else {
+        element.pause();
+      }
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <div
+        className="relative mx-auto overflow-hidden rounded-card bg-black"
+        style={{ aspectRatio: ratio, width: `min(100%, calc(70svh * ${ratio}))` }}
+      >
+        <video
+          ref={(element) => {
+            video.current = element;
+            onVideo?.(element);
+          }}
+          src={src}
+          muted
+          playsInline
+          preload="auto"
+          className="absolute inset-0 size-full object-contain"
+          onClick={toggle}
+        />
+        <canvas
+          ref={canvas}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 size-full"
+        />
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={t.back}
+          onClick={() => seek(time - FRAME)}
+        >
+          <ChevronLeft />
+        </Button>
+        <Button size="icon" aria-label={playing ? t.pause : t.play} onClick={toggle}>
+          {playing ? <Pause /> : <Play />}
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={t.forward}
+          onClick={() => seek(time + FRAME)}
+        >
+          <ChevronRight />
+        </Button>
+        <input
+          type="range"
+          aria-label={t.position}
+          min={0}
+          max={duration || 1}
+          step={0.001}
+          value={time}
+          onChange={(event) => seek(Number(event.target.value))}
+          className="accent-highlight h-11 min-w-0 flex-1"
+        />
+      </div>
+
+      <Chips
+        label={t.speed}
+        options={SPEEDS.map((value) => ({ value, label: `${value}×` }))}
+        value={speed}
+        onChange={setSpeed}
+      />
+
+      {phases && (
+        <div role="group" aria-label={t.phases} className="grid grid-cols-4 gap-1.5">
+          {SWING_PHASES.map((phase) => (
+            <Button
+              key={phase}
+              variant={Math.abs(time - phases[phase]) < FRAME ? "secondary" : "outline"}
+              size="sm"
+              onClick={() => seek(phases[phase])}
+            >
+              {phaseLabel[phase]}
+            </Button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

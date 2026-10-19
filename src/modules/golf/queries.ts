@@ -1,8 +1,42 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ok, okJson } from "../../lib/api/client";
-import type { BagInput, ProfileInput } from "./contract";
+import { getVideo, listVideos } from "./lib/video-store";
+import type { InferResponseType } from "hono/client";
+import type { BagInput, ProfileInput, SwingInput } from "./contract";
 
-const queryKeys = { profile: ["golf", "profile"], bag: ["golf", "bag"] } as const;
+const queryKeys = {
+  profile: ["golf", "profile"],
+  bag: ["golf", "bag"],
+  swings: ["golf", "swings"],
+} as const;
+
+/** Videos kept on this phone (IndexedDB), and one by its key. */
+export const videosKey = ["golf", "videos"] as const;
+
+/**
+ * Every video on this phone. Read once per visit: IndexedDB hands back a new Blob each
+ * time, and a new Blob means a new object URL and a 4K video decoded all over again.
+ */
+export function useLocalVideos() {
+  return useQuery({
+    queryKey: videosKey,
+    queryFn: listVideos,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** One video on this phone, or null; read once, for the same reason. */
+export function useLocalVideo(key: string | null) {
+  return useQuery({
+    queryKey: [...videosKey, key],
+    queryFn: () => (key === null ? null : getVideo(key)),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type SavedSwing = InferResponseType<typeof api.api.golf.swings.$get, 200>["swings"][number];
 
 /** The golf profile; empty fields until the user saves one. */
 export function useGolfProfile() {
@@ -37,5 +71,33 @@ export function useSaveGolfBag() {
       (await okJson(api.api.golf.bag.$put({ json: input }))).clubs,
     // The answer is the bag in order, so it replaces the cache without another request.
     onSuccess: (clubs) => client.setQueryData(queryKeys.bag, clubs),
+  });
+}
+
+/** Saved swing analyses, newest first. */
+export function useSwings() {
+  return useQuery({
+    queryKey: queryKeys.swings,
+    queryFn: async () => (await okJson(api.api.golf.swings.$get())).swings,
+  });
+}
+
+export function useSaveSwing() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: SwingInput) =>
+      (await okJson(api.api.golf.swings.$post({ json: input }))).swing,
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.swings }),
+  });
+}
+
+export function useDeleteSwing() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: number) =>
+      ok(api.api.golf.swings[":id"].$delete({ param: { id: String(id) } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.swings }),
   });
 }

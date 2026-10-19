@@ -27,7 +27,8 @@ Mats alone: programs, profile and content are his, not a product for others.
   1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),
   four practice sessions, the bag with carry, gaps and wedge ½/¾ swings, profile
-  (handicap 15, main fault slice).
+  (handicap 15, main fault slice), and swing videos read for their phases and a few
+  measurements (`/golf/swings`).
 - **Huskeliste:** a to-do list without due dates, with undo (`/todo`).
 - **Baby:** the countdown to the due date (7 June 2027), with the pregnancy week, how big
   the baby is and how far along (`/baby`).
@@ -94,18 +95,41 @@ Left: nothing known; look again once pose analysis adds its pages.
 
 ### 3. Golf: pose analysis
 
-Needs a video to analyse, so it starts with the least of the video tools: record with the
-phone camera (`<input type="file" accept="video/*" capture>`) or upload, kept on the
-device (IndexedDB), and a player with 0.25×/0.5×/1× and frame stepping.
+Done (2026-10-19), built and checked on Mats's own swing (down the line, 4K HEVC, 30 fps,
+backlit):
 
-- [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
-- [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
-- [ ] Measurements: spine angle at address vs impact, hip and shoulder turn, head
-      movement, early extension; for the slice, over-the-top and shoulders open at impact.
-- [ ] Say plainly what video cannot measure (club face, true path); these are signs, not
-      launch-monitor numbers.
-- [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
-      keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
+- **Swings** (`/golf/swings`): add a video from the camera or the library; it stays on
+  the phone in IndexedDB (`src/modules/golf/lib/video-store.ts`). A player with 0.25×,
+  0.5× and 1×, a frame at a time, a scrubber and the four phases a tap away.
+- **Reading** (`lib/pose.ts`) starts as soon as a video is added, with a way to choose
+  another instead. MediaPipe's pose landmarker ("full" model) in the browser, in two
+  passes: a quick look at 10 frames a second for where the swing is, then every frame of
+  the swing (identical frames skipped), each drawn to a 720 px canvas first. About 130
+  readings for a 6 s clip instead of 390; 147 s against 311 s in software-GPU Chromium.
+  The runtime is bundled from `@mediapipe/tasks-vision` (pinned at 1.0.1); the model comes
+  from Google's storage, pinned to version 1. Both load only when a swing is read.
+- **Phases and measurements** (`domain/swing.ts`, tested on the recorded landmarks in
+  `domain/fixtures/`): address, top, impact (the frame of impact, checked frame by
+  frame), finish; spine angle at address and impact, hips toward the ball, head
+  movement, and the hands' path between shoulder and hip height (over the top, the
+  median of nine heights). Signs past a coach's line link to their cause in the fault
+  finder (`?cause=`).
+- **Noise, measured:** two readings of the same video differ by about 3 cm in the hands'
+  path (wrists half hidden and blurred at 30 fps); at one height it was 15 against 5 cm,
+  hence the band and a line at 8 cm. Spine angle, hips and head agreed within 1° and
+  1 cm.
+- **Saved swings** (`golf_swings`): date, club, camera angle, phases, measurements, notes
+  and four 240 px keyframes; the video stays on the phone.
+
+Left:
+
+- [ ] **Try it on the iPhone** with a few more swings, face on as well: reading speed,
+      HEVC seeking in Safari, and whether the lines hold for other clubs and light.
+- [ ] Hip and shoulder turn were dropped: MediaPipe's depth from one camera read the
+      shoulder turn at the top as 23°. Revisit only with a second camera angle or a
+      better model.
+- [ ] Left-handed swings are untested (the down-the-line direction is read from the
+      hands at address, so they should work).
 
 ### 4. Golf: AI swing coach
 
@@ -251,6 +275,14 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
 - **A Radix select leaves a hidden native `<select>` after its trigger**, so in a
   `space-y-*` wrapper the trigger gets a bottom margin and sits 8 px above a button on
   the same line. Use `grid gap-*` for a label and a select beside a button.
+- **Chromium (and Playwright's) cannot play HEVC**, the iPhone's video format. To test
+  swing reading in Chromium, convert first:
+  `ffmpeg -i IMG.mov -vf scale=720:-2 -c:v libvpx-vp9 -b:v 3M -an swing.webm`.
+- **A video served without range requests cannot seek**, so every seek lands on the first
+  frame. A Blob URL (as the app uses) is fine; a plain static server is not.
+  `readPoses` refuses an unseekable video.
+- **The sign-in page shows the email form at once from md up** (the "Use email and
+  password" link is phone-only); `e2e/sign-in.ts` handles both.
 - **`Button asChild` takes exactly one child** (Radix Slot): nothing may render beside
   it, not even `false`.
 - **The local database falls behind:** migrations run on deploys, not on `vercel dev`, so

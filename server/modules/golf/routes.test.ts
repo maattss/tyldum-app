@@ -125,3 +125,66 @@ describe("golf bag", () => {
     }
   });
 });
+
+describe("swings", () => {
+  const swings = (user: string | null, method: string, body?: unknown, id = "") =>
+    call(user, method, body, `/api/golf/swings${id}`);
+  const tiny = "data:image/jpeg;base64,/9j/4AAQ";
+  const swing = {
+    recordedOn: "2026-10-19",
+    club: "7-iron",
+    cameraAngle: "down_the_line",
+    phases: { address: 2.82, top: 3.27, impact: 3.58, finish: 4.13 },
+    measurements: {
+      spineAtAddress: 40.3,
+      spineAtImpact: 40.1,
+      earlyExtension: 3.8,
+      headToTop: 3.2,
+      headToImpact: 8.1,
+      handsOutside: 15.2,
+    },
+    keyframes: [{ phase: "impact", image: tiny }],
+    notes: "",
+    videoKey: "a1b2",
+  };
+
+  test("needs a signed-in user", async () => {
+    expect((await swings(null, "GET")).status).toBe(401);
+    expect((await swings(null, "POST", swing)).status).toBe(401);
+  });
+
+  test("are saved, listed newest first, and deleted, each user's their own", async () => {
+    const user = newUser();
+    const other = newUser();
+
+    const first = await swings(user, "POST", swing);
+    const second = await swings(user, "POST", { ...swing, recordedOn: "2026-10-20" });
+
+    expect(first.status).toBe(201);
+    const { swing: saved } = (await second.json()) as { swing: { id: number } };
+    const listed = (await (await swings(user, "GET")).json()) as {
+      swings: { recordedOn: string; measurements: unknown }[];
+    };
+
+    expect(listed.swings.map((row) => row.recordedOn)).toEqual(["2026-10-20", "2026-10-19"]);
+    expect(listed.swings[0]?.measurements).toEqual(swing.measurements);
+    expect(await (await swings(other, "GET")).json()).toEqual({ swings: [] });
+
+    expect((await swings(other, "DELETE", undefined, `/${saved.id}`)).status).toBe(404);
+    expect((await swings(user, "DELETE", undefined, `/${saved.id}`)).status).toBe(204);
+    expect((await swings(user, "DELETE", undefined, `/${saved.id}`)).status).toBe(404);
+  });
+
+  test("keyframes must be small JPEGs, at most one per phase", async () => {
+    const user = newUser();
+    const big = `data:image/jpeg;base64,${"A".repeat(80_000)}`;
+
+    for (const keyframes of [
+      [{ phase: "impact", image: "data:image/png;base64,iVBOR" }],
+      [{ phase: "impact", image: big }],
+      Array.from({ length: 5 }, () => ({ phase: "top", image: tiny })),
+    ]) {
+      expect((await swings(user, "POST", { ...swing, keyframes })).status).toBe(422);
+    }
+  });
+});

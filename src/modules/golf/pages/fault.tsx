@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, Eye, Lightbulb, Wrench } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { Collapse } from "@/components/collapse";
 import { cn } from "@/lib/utils";
@@ -40,8 +40,12 @@ export function FaultPage() {
   const fault = faultById(useParams().id ?? "");
   const { locale } = useLocale();
   const t = useMessages(messages);
-  // The most common cause starts open; the others are a tap away.
-  const [open, setOpen] = useState<string | null>(fault?.causes[0]?.id ?? null);
+  // The cause a link asked for (a swing analysis's sign), else the most common, starts
+  // open; the others are a tap away.
+  const asked = useSearchParams()[0].get("cause");
+  const [open, setOpen] = useState<string | null>(
+    fault?.causes.find((cause) => cause.id === asked)?.id ?? fault?.causes[0]?.id ?? null,
+  );
 
   return (
     <div className="max-w-3xl">
