@@ -24,7 +24,9 @@ export function ChatLog({
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    // Not smooth: on an iPhone a smooth scroll fights the keyboard as it opens and closes,
+    // and the conversation jumps.
+    end.current?.scrollIntoView({ block: "end" });
   }, [turns.length, thinking, children]);
 
   return (

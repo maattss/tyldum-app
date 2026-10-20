@@ -741,19 +741,16 @@ describe("the coach's memory", () => {
 
     replies.push({ memory: "Lifts:\n- Back Squat: 85 kg × 5 @9 (2026-10-12)" });
     await ask(user, "POST", `/workouts/${a.id}/finish`, {
-      perceivedExertion: 8,
-      energy: 2,
-      sleep: 3,
-      pain: "Venstre kne",
-      notes: "Sliten",
+      rating: 2,
+      notes: "Sliten, venstre kne",
       locale: "no",
     });
     await settle();
 
-    // The model got the workout with its check-in and the set's RPE and note.
+    // The model got the workout with how it went, the notes, and the set's RPE and note.
     expect(prompts[0]).toContain("MEMORY SO FAR:");
-    expect(prompts[0]).toContain("effort 8/10, energy 2/5, sleep 3/5");
-    expect(prompts[0]).toContain('pain or soreness: \\"Venstre kne\\"');
+    expect(prompts[0]).toContain("went 2/6 (6 is great)");
+    expect(prompts[0]).toContain('notes: \\"Sliten, venstre kne\\"');
     expect(prompts[0]).toContain('85 kg × 5 @9 (\\"Kneet murret\\")');
     expect(prompts[0]).toContain("Norwegian (bokmål)");
 
@@ -768,7 +765,7 @@ describe("the coach's memory", () => {
 
     expect(prompts[1]).toContain("MEMORY:");
     expect(prompts[1]).toContain("Back Squat: 85 kg × 5 @9 (2026-10-12)");
-    expect(prompts[1]).toContain("energy 2/5");
+    expect(prompts[1]).toContain("went 2/6");
     expect(prompts[2]).toContain('The user wrote to the coach: \\"Kneet?\\"');
     expect((await read(ask(user, "GET", "/coach/memory"))).memory.content).toBe(
       "Body:\n- Venstre kne murrer (2026-10-12)",

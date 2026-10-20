@@ -7,9 +7,7 @@ type RecentWorkout = {
   performedOn: string;
   state: string;
   perceivedExertion: number | null;
-  energy: number | null;
-  sleep: number | null;
-  pain: string | null;
+  rating: number | null;
   notes: string | null;
   sets: {
     exercise: string;
@@ -170,10 +168,8 @@ export function describeDone(workout: RecentWorkout): string {
   }
 
   const felt = [
+    workout.rating ? `went ${workout.rating}/6 (6 is great)` : null,
     workout.perceivedExertion ? `effort ${workout.perceivedExertion}/10` : null,
-    workout.energy ? `energy ${workout.energy}/5` : null,
-    workout.sleep ? `sleep ${workout.sleep}/5` : null,
-    workout.pain ? `pain or soreness: "${workout.pain}"` : null,
     workout.notes ? `notes: "${workout.notes}"` : null,
   ].filter(Boolean);
 

@@ -87,6 +87,7 @@ export async function listWorkouts(db: Database, userId: string, limit = 20) {
       state: workouts.state,
       sessionId: workouts.sessionId,
       perceivedExertion: workouts.perceivedExertion,
+      rating: workouts.rating,
       sets: sql<number>`(select count(*)::int from ${loggedSets} where ${loggedSets.workoutId} = ${workouts.id})`,
     })
     .from(workouts)
@@ -511,9 +512,7 @@ export async function finishWorkout(
       state: input.state,
       completedAt: input.state === "completed" ? new Date() : null,
       ...(input.perceivedExertion !== undefined && { perceivedExertion: input.perceivedExertion }),
-      ...(input.energy !== undefined && { energy: input.energy }),
-      ...(input.sleep !== undefined && { sleep: input.sleep }),
-      ...(input.pain !== undefined && { pain: input.pain }),
+      ...(input.rating !== undefined && { rating: input.rating }),
       ...(input.notes !== undefined && { notes: input.notes }),
     })
     .where(eq(workouts.id, workoutId))

@@ -51,7 +51,11 @@ export function LogPage() {
                 title={workout.name}
                 meta={
                   `${formatDay(workout.performedOn, locale)} · ${common.sets(workout.sets)}` +
-                  (workout.perceivedExertion ? ` · RPE ${workout.perceivedExertion}` : "")
+                  (workout.rating
+                    ? ` · ${workout.rating}/6`
+                    : workout.perceivedExertion
+                      ? ` · RPE ${workout.perceivedExertion}`
+                      : "")
                 }
                 trailing={workout.state !== "completed" && <StatusBadge state={workout.state} />}
               />

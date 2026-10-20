@@ -101,20 +101,14 @@ const en = {
   addExercise: "Add an exercise",
   addTitle: "Add an exercise to this workout",
   search: "Search exercises",
-  finishTitle: "How did it go?",
+  finishTitle: "Session done",
   finishBody:
-    "How it felt, and how you were, is what the coach remembers to plan the next ones. Everything is optional.",
+    "The coach remembers how it went and your notes, and plans the next sessions by them.",
   setsLogged: (count: number) => (count === 1 ? "1 set logged" : `${count} sets logged`),
   backToWorkout: "Back to the workout",
-  effort: "Effort (RPE)",
-  energy: "Energy",
-  sleep: "Sleep last night",
-  poor: "Poor",
+  rating: "How did the session go?",
+  badly: "Badly",
   great: "Great",
-  pain: "Anything sore or painful?",
-  painPlaceholder: 'Where, and how: "left knee on deep squats"',
-  easy: "Easy",
-  maximal: "All out",
   notes: "Notes",
   notesPlaceholder: "Anything worth remembering: pain, energy, a new best…",
   done: "Done",
@@ -161,20 +155,14 @@ const no: typeof en = {
   addExercise: "Legg til en øvelse",
   addTitle: "Legg til en øvelse i økten",
   search: "Søk i øvelser",
-  finishTitle: "Hvordan gikk det?",
+  finishTitle: "Ferdig med økta",
   finishBody:
-    "Hvordan den føltes, og hvordan du var, er det coachen husker for å planlegge de neste. Alt er valgfritt.",
+    "Coachen husker hvordan det gikk og notatene dine, og planlegger de neste øktene etter dem.",
   setsLogged: (count: number) => (count === 1 ? "1 sett logget" : `${count} sett logget`),
   backToWorkout: "Tilbake til økten",
-  effort: "Innsats (RPE)",
-  energy: "Energi",
-  sleep: "Søvn i natt",
-  poor: "Dårlig",
-  great: "Veldig bra",
-  pain: "Noe vondt eller stølt?",
-  painPlaceholder: "Hvor, og hvordan: «venstre kne på dype knebøy»",
-  easy: "Lett",
-  maximal: "Alt du har",
+  rating: "Hvordan gikk økta?",
+  badly: "Dårlig",
+  great: "Knallbra",
   notes: "Notater",
   notesPlaceholder: "Noe verdt å huske: smerte, energi, ny rekord…",
   done: "Ferdig",
@@ -983,10 +971,7 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
   const { locale } = useLocale();
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
-  const [effort, setEffort] = useState<number | null>(workout.perceivedExertion);
-  const [energy, setEnergy] = useState<number | null>(workout.energy);
-  const [sleep, setSleep] = useState<number | null>(workout.sleep);
-  const [pain, setPain] = useState(workout.pain ?? "");
+  const [rating, setRating] = useState<number | null>(workout.rating);
   const [notes, setNotes] = useState(workout.notes ?? "");
   const complete = useFinishWorkout(workout.id);
   const navigate = useNavigate();
@@ -996,10 +981,7 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
     complete.mutate(
       {
         state: "completed",
-        perceivedExertion: effort,
-        energy,
-        sleep,
-        pain: pain.trim() || null,
+        rating,
         notes: notes.trim() || null,
         locale,
       },
@@ -1030,41 +1012,13 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
       </div>
 
       <ScalePicker
-        label={t.effort}
-        value={effort}
-        onChange={setEffort}
-        lowLabel={t.easy}
-        highLabel={t.maximal}
+        label={t.rating}
+        value={rating}
+        onChange={setRating}
+        max={6}
+        lowLabel={t.badly}
+        highLabel={t.great}
       />
-
-      <div className="grid gap-7 sm:grid-cols-2">
-        <ScalePicker
-          label={t.energy}
-          value={energy}
-          onChange={setEnergy}
-          max={5}
-          lowLabel={t.poor}
-          highLabel={t.great}
-        />
-        <ScalePicker
-          label={t.sleep}
-          value={sleep}
-          onChange={setSleep}
-          max={5}
-          lowLabel={t.poor}
-          highLabel={t.great}
-        />
-      </div>
-
-      <label className="block">
-        <span className="mb-2 block text-sm font-medium">{t.pain}</span>
-        <Input
-          value={pain}
-          onChange={(event) => setPain(event.target.value)}
-          placeholder={t.painPlaceholder}
-          maxLength={500}
-        />
-      </label>
 
       <label className="block">
         <span className="mb-2 block text-sm font-medium">{t.notes}</span>

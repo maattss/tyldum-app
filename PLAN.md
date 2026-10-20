@@ -171,10 +171,11 @@ and how a session felt. Before this step it saw much less:
 
 To do:
 
-- [x] **How a session felt** (2026-10-20): finishing asks effort, energy and sleep (1 to
-      5), anything sore or painful, and notes; all optional (`training_workouts.energy`,
-      `sleep`, `pain`, migration 0026). The coach's recent training shows them, with
-      the notes on single sets and their RPE, over the last 10 workouts instead of 6.
+- [x] **How a session went** (2026-10-20): finishing asks one thing, "how did the
+      session go?" from 1 to 6, and notes (`training_workouts.rating`). Energy, sleep
+      and pain were asked at first and dropped the same day as too much to fill in. The
+      coach's recent training shows the rating and notes, with the notes on single sets
+      and their RPE, over the last 10 workouts instead of 6.
 - [x] **Memory** (2026-10-20): `training_coach_memory`, plain text in five sections
       (lifts, body, how sessions go, preferences, goals and dates), rewritten by the
       training model after every finished or skipped workout and every exchange with
