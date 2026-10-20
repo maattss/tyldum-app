@@ -308,39 +308,42 @@ export function SwingPlayer({
         className="accent-highlight block h-11 w-full"
       />
 
-      <div className="flex items-center justify-center gap-3">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t.back}
-          onClick={() => seek(time - FRAME)}
-        >
-          <ChevronLeft />
-        </Button>
-        <Button
-          size="icon"
-          className="size-14 rounded-full md:size-14"
-          aria-label={playing ? t.pause : t.play}
-          onClick={toggle}
-        >
-          {playing ? <Pause /> : <Play />}
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t.forward}
-          onClick={() => seek(time + FRAME)}
-        >
-          <ChevronRight />
-        </Button>
+      {/* Playing and its speed on one row: the frame steps and play on the left, the
+          speed on the right. */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t.back}
+            onClick={() => seek(time - FRAME)}
+          >
+            <ChevronLeft />
+          </Button>
+          <Button
+            size="icon"
+            className="rounded-full"
+            aria-label={playing ? t.pause : t.play}
+            onClick={toggle}
+          >
+            {playing ? <Pause /> : <Play />}
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t.forward}
+            onClick={() => seek(time + FRAME)}
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+        <Chips
+          label={t.speed}
+          options={SPEEDS.map((value) => ({ value, label: `${value}×` }))}
+          value={speed}
+          onChange={setSpeed}
+        />
       </div>
-
-      <Chips
-        label={t.speed}
-        options={SPEEDS.map((value) => ({ value, label: `${value}×` }))}
-        value={speed}
-        onChange={setSpeed}
-      />
 
       {phases && (
         <div role="group" aria-label={t.phases} className="grid grid-cols-4 gap-1.5">
