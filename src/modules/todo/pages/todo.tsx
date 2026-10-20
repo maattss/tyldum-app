@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { Collapse } from "@/components/collapse";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { Tick } from "../components/tick";
 import { MAX_TODO_LENGTH, type Todo } from "../contract";
 import { useAddTodo, useDeleteTodo, useTodos, useUpdateTodo } from "../queries";
 
@@ -231,24 +232,12 @@ function TodoRow({
 
   return (
     <li className="animate-in fade-in flex items-center gap-1 duration-300">
-      <button
-        type="button"
+      <Tick
+        done={isDone}
         disabled={!saved}
+        label={isDone ? t.untick(todo.text) : t.tick(todo.text)}
         onClick={() => onDone(!isDone)}
-        aria-label={isDone ? t.untick(todo.text) : t.tick(todo.text)}
-        className="press group -ml-2.5 flex size-11 shrink-0 items-center justify-center"
-      >
-        <span
-          className={cn(
-            "flex size-[22px] items-center justify-center rounded-full border-[1.5px] transition-colors",
-            isDone
-              ? "bg-foreground border-foreground text-background"
-              : "border-muted-foreground group-hover:border-foreground",
-          )}
-        >
-          {isDone && <Check className="size-3.5" strokeWidth={3} />}
-        </span>
-      </button>
+      />
 
       {editing ? (
         <EditField
