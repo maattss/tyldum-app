@@ -1,5 +1,6 @@
 import { CalendarDays, Check, ListChecks, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
@@ -7,7 +8,7 @@ import { useLocale, useMessages } from "@/lib/i18n/context";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { describeTargets } from "../format";
 import { trainingMessages } from "../messages";
-import { type CoachProposal, useApplyProposal, useSendToCoach } from "../queries";
+import { type CoachProposal, useApplyProposal, useSendToCoach, useStartWorkout } from "../queries";
 import { ChatComposer, ChatLog, type ChatTurn } from "./chat";
 
 const en = {
@@ -15,6 +16,8 @@ const en = {
     "Ask anything about your training: why an exercise is there, what to do with a sore shoulder, or to swap an exercise in B.",
   emptyInWorkout:
     "Ask about this session: a weight that feels wrong, a sore joint, short on time. The coach sees what you have logged.",
+  startWith: "Start with this",
+  started: "Started with the coach's changes, for today only.",
   placeholder: "Message the coach",
   send: "Send",
   thinking: "The coach is thinking…",
@@ -33,6 +36,8 @@ const no: typeof en = {
     "Spør om hva som helst om treningen: hvorfor en øvelse er med, hva du gjør med en vond skulder, eller å bytte en øvelse i B.",
   emptyInWorkout:
     "Spør om økten: en vekt som føles feil, et vondt ledd, dårlig tid. Coachen ser det du har logget.",
+  startWith: "Start økta med dette",
+  started: "Startet med coachens endringer, bare for i dag.",
   placeholder: "Skriv til coachen",
   send: "Send",
   thinking: "Coachen tenker …",
@@ -56,10 +61,16 @@ const messages = { en, no };
 export function CoachChat({
   saved,
   workoutId,
+  sessionId,
+  opening,
   docked = false,
 }: {
   saved: ChatTurn[];
   workoutId?: number;
+  /** The session about to be started, asked about before it. */
+  sessionId?: number;
+  /** A question sent as the conversation opens, as "how should today go?" is. */
+  opening?: string;
   /** In a sheet: the message box sits at the bottom of it, not pinned over the tab bar. */
   docked?: boolean;
 }) {
@@ -70,6 +81,9 @@ export function CoachChat({
   const [proposal, setProposal] = useState<CoachProposal | null>(null);
   const send = useSendToCoach();
   const apply = useApplyProposal();
+  const start = useStartWorkout();
+  const navigate = useNavigate();
+  const opened = useRef(false);
   const turns = pending ? [...saved, { role: "user" as const, content: pending }] : saved;
 
   async function submit(message: string): Promise<boolean> {
@@ -77,7 +91,7 @@ export function CoachChat({
     setProposal(null);
 
     try {
-      setProposal((await send.mutateAsync({ message, locale, workoutId })).proposal);
+      setProposal((await send.mutateAsync({ message, locale, workoutId, sessionId })).proposal);
       return true;
     } catch {
       toast.error(common.aiFailed);
@@ -87,7 +101,38 @@ export function CoachChat({
     }
   }
 
-  function accept(accepted: CoachProposal, scope: "today" | "program") {
+  // Once, however often React mounts it (strict mode does twice in development).
+  useEffect(() => {
+    if (opening && !opened.current) {
+      opened.current = true;
+      void submit(opening);
+    }
+  });
+
+  /** Before the session: start it, with the proposal as today's plan, and go to it. */
+  async function startWith(accepted: CoachProposal) {
+    try {
+      const workout = await start.mutateAsync(accepted.sessionId);
+
+      await apply.mutateAsync({
+        sessionId: accepted.sessionId,
+        exercises: accepted.exercises,
+        scope: "today",
+        workoutId: workout.id,
+      });
+      toast.success(t.started);
+      void navigate(`/training/workouts/${workout.id}`);
+    } catch {
+      toast.error(common.startFailed);
+    }
+  }
+
+  function accept(accepted: CoachProposal, scope: "today" | "program" | "start") {
+    if (scope === "start") {
+      void startWith(accepted);
+      return;
+    }
+
     apply.mutate(
       {
         sessionId: accepted.sessionId,
@@ -112,7 +157,7 @@ export function CoachChat({
 
   const log = (
     <>
-      {turns.length === 0 && (
+      {turns.length === 0 && !opening && (
         <p className="text-muted-foreground bg-card rounded-card p-4 text-sm">
           {workoutId === undefined ? t.empty : t.emptyInWorkout}
         </p>
@@ -122,7 +167,7 @@ export function CoachChat({
         {proposal && (
           <ProposalCard
             proposal={proposal}
-            applying={apply.isPending}
+            applying={apply.isPending || start.isPending}
             onAccept={(scope) => accept(proposal, scope)}
             onDismiss={() => setProposal(null)}
           />
@@ -167,13 +212,14 @@ function ProposalCard({
 }: {
   proposal: CoachProposal;
   applying: boolean;
-  onAccept: (scope: "today" | "program") => void;
+  onAccept: (scope: "today" | "program" | "start") => void;
   onDismiss: () => void;
 }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
-  // From inside that session's workout, it can change today only, or the program too.
-  const forToday = proposal.workoutId !== null;
+  // From inside that session's workout, it can change today only, or the program too;
+  // asked before the session, it can start with the change.
+  const forToday = proposal.workoutId !== null || proposal.ahead;
 
   return (
     <section className="bg-card space-y-3 rounded-card p-4">
@@ -208,9 +254,9 @@ function ProposalCard({
       </ul>
       {forToday ? (
         <div className="grid grid-cols-2 gap-2">
-          <Button onClick={() => onAccept("today")} disabled={applying}>
+          <Button onClick={() => onAccept(proposal.ahead ? "start" : "today")} disabled={applying}>
             <CalendarDays />
-            {t.today}
+            {proposal.ahead ? t.startWith : t.today}
           </Button>
           <Button variant="outline" onClick={() => onAccept("program")} disabled={applying}>
             <ListChecks />

@@ -10,6 +10,7 @@ import { trainingMessages } from "../messages";
 import { type ProgramSession, type TodaySummary, useToday } from "../queries";
 import { useBeginWorkout } from "../use-begin-workout";
 import { PageHeader } from "@/components/page-header";
+import { SessionCoach } from "../components/workout-coach";
 import { ListRow } from "@/components/list-row";
 
 const en = {
@@ -220,10 +221,13 @@ function SessionCard({
           </li>
         ))}
       </ul>
-      <Button size="cta" pending={starting} onClick={onStart}>
-        <Play />
-        {t.start}
-      </Button>
+      <div className="space-y-2">
+        <Button size="cta" pending={starting} onClick={onStart}>
+          <Play />
+          {t.start}
+        </Button>
+        <SessionCoach sessionId={session.id} />
+      </div>
     </section>
   );
 }

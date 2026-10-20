@@ -3,7 +3,6 @@ import { FAULT_IDS } from "../domain/kinds.js";
 import { DRILLS, drillById } from "./drills.js";
 import { FAULTS, drillsForFault, faultIdsForDrill, faultsForDrill } from "./faults.js";
 import { FOCUS_POINTS } from "./focus.js";
-import { PRACTICE_TEMPLATES } from "./practice.js";
 
 /** The content is typed data, so these checks stand in for an editor's read-through. */
 describe("golf content", () => {
@@ -104,13 +103,8 @@ describe("golf content", () => {
     }
   });
 
-  test("every drill a focus point or practice block names exists", () => {
-    const named = [
-      ...FOCUS_POINTS.flatMap((point) => point.drills.map((id) => [point.id, id])),
-      ...PRACTICE_TEMPLATES.flatMap((template) =>
-        template.blocks.flatMap((block) => block.drills.map((id) => [template.id, id])),
-      ),
-    ];
+  test("every drill a focus point names exists", () => {
+    const named = FOCUS_POINTS.flatMap((point) => point.drills.map((id) => [point.id, id]));
 
     for (const [where, id] of named) {
       expect(drillById(id!), `${where} → ${id}`).toBeDefined();
@@ -119,25 +113,5 @@ describe("golf content", () => {
     for (const point of FOCUS_POINTS) {
       expect(point.drills.length, point.id).toBeGreaterThan(0);
     }
-  });
-
-  test("a practice session's blocks add up to its minutes, with and without the extras", () => {
-    for (const template of PRACTICE_TEMPLATES) {
-      const sum = (blocks: typeof template.blocks) =>
-        blocks.reduce((total, block) => total + block.minutes, 0);
-
-      expect(sum(template.blocks.filter((block) => !block.extra)), template.id).toBe(
-        template.minutes.min,
-      );
-      expect(sum(template.blocks), template.id).toBe(template.minutes.max);
-    }
-  });
-
-  test("the simulator says what to watch in both languages", () => {
-    for (const template of PRACTICE_TEMPLATES.filter((t) => t.watch)) {
-      expect(template.watch!.no.length, template.id).toBe(template.watch!.en.length);
-    }
-
-    expect(PRACTICE_TEMPLATES.find((t) => t.id === "simulator")?.watch).toBeDefined();
   });
 });

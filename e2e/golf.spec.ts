@@ -33,14 +33,10 @@ test.describe("golf", () => {
     await expect(page.getByRole("link", { name: /Two balls/ })).toBeVisible();
   });
 
-  test("practice sessions, focus points and the bag", async ({ page }) => {
+  test("focus points and the bag", async ({ page }) => {
     await signInAt(page, "/golf");
     await expect(page.getByRole("heading", { name: "Your focus points" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Stick down the spine" })).toBeVisible();
-
-    await page.getByRole("link", { name: "Practice" }).first().click();
-    await page.getByRole("button", { name: "Simulator" }).click();
-    await expect(page.getByRole("heading", { name: "What to watch" })).toBeVisible();
 
     await page.getByRole("link", { name: "Profile" }).first().click();
     await expect(page.getByRole("heading", { name: "The bag" })).toBeVisible();

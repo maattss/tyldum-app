@@ -684,6 +684,65 @@ describe("coach", () => {
     ).toBe(422);
   });
 
+  test("before a session: sees it with today's weights, and its weight is today's", async () => {
+    const user = await withSeason();
+    const { nextSessionId, phase } = await today(user, "2026-10-12");
+    const next = phase.sessions.find((s: any) => s.id === nextSessionId);
+    const names = next.exercises.map((e: any) => e.exercise.name);
+    const proposal = {
+      summary: "Tyngre knebøy i dag",
+      sessionLabel: next.label,
+      exercises: names.map((exerciseName: string) =>
+        exerciseName === "Back Squat" ? { exerciseName, weightKg: 87.5 } : { exerciseName },
+      ),
+    };
+
+    replies.push({ reply: "Knebøyen gikk lett sist: 87,5 i dag.", proposal });
+
+    const answer = await read(
+      call(user, "POST", "/coach?on=2026-10-12", {
+        message: "Hvordan bør økta gå i dag?",
+        locale: "no",
+        sessionId: nextSessionId,
+      }),
+    );
+
+    expect(prompts[0]).toContain("SESSION AHEAD:");
+    expect(prompts[0]).toMatch(/Back Squat[^\\]*today \d+(\.\d+)? kg by the progression rule/);
+    expect(prompts[0]).toContain("PROGRESS PER LIFT");
+    expect(answer.proposal).toMatchObject({
+      sessionId: nextSessionId,
+      ahead: true,
+      workoutId: null,
+    });
+
+    // Started with the change: the coach's weight is today's, the program is as it was.
+    const a = await startNext(user, "2026-10-12");
+    await call(user, "PUT", "/coach/proposal", {
+      sessionId: nextSessionId,
+      exercises: answer.proposal.exercises,
+      scope: "today",
+      workoutId: a.id,
+    });
+
+    const detail = (await read(call(user, "GET", `/workouts/${a.id}`))).workout;
+
+    expect(byName(detail, "Back Squat").suggestion).toEqual({ weightKg: 87.5, reason: "coach" });
+    // Others keep the rule's weight, as the proposal gave none.
+    expect(byName(detail, names[1]).suggestion?.reason).not.toBe("coach");
+  });
+
+  test("progress per lift: each workout's best set and the trend", async () => {
+    const user = await withSeason();
+    const { lifts } = await read(call(user, "GET", "/progress?on=2026-10-12"));
+    const squat = lifts.find((lift: any) => lift.name === "Back Squat");
+
+    expect(squat.points.length).toBeGreaterThanOrEqual(2);
+    expect(squat.points[0]).toMatchObject({ top: { weightKg: expect.any(Number) } });
+    expect(["rising", "stalled", "falling", "new"]).toContain(squat.trend.kind);
+    expect((await read(call(newUser(), "GET", "/progress"))).lifts).toEqual([]);
+  });
+
   test("needs a program, and rewrites only the user's own sessions", async () => {
     const user = newUser();
 

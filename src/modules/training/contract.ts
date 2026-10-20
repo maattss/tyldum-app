@@ -78,6 +78,8 @@ export const coachMessageInput = z.object({
   locale,
   /** The workout the user is asking from, mid-session; the coach then sees it. */
   workoutId: z.number().int().positive().optional(),
+  /** The session about to be started, asked about before it; the coach then sees it. */
+  sessionId: z.number().int().positive().optional(),
 });
 
 /**

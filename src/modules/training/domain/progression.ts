@@ -27,9 +27,10 @@ export type Suggestion = {
   weightKg: number | null;
   /**
    * start: the program's weight; repeat: not all reps yet; increase: all reps made;
-   * carried: the last weight from an earlier phase; deload: eased off from that.
+   * carried: the last weight from an earlier phase; deload: eased off from that; coach:
+   * set for today by the coach, in a change for today only.
    */
-  reason: "start" | "repeat" | "increase" | "carried" | "deload";
+  reason: "start" | "repeat" | "increase" | "carried" | "deload" | "coach";
 };
 
 /** How much of the last working weight a deload phase uses. */

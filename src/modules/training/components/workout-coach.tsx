@@ -1,4 +1,5 @@
-import { MessageCircle, X } from "lucide-react";
+import { MessageCircle, Sparkles, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -21,6 +22,12 @@ const en = {
   title: "Ask the coach",
   description: "About this session, between sets. A change can be for today only.",
   close: "Close",
+  ahead: "Ask the coach about today",
+  aheadTitle: "Today's session",
+  aheadDescription:
+    "The coach looks at how the last sessions went and what it remembers, and adjusts today's if it should.",
+  aheadQuestion:
+    "How should today's session go? Adjust it if the last sessions, how they felt or anything sore say so.",
 };
 
 const no: typeof en = {
@@ -28,6 +35,12 @@ const no: typeof en = {
   title: "Spør coachen",
   description: "Om økten, mellom settene. En endring kan gjelde bare i dag.",
   close: "Lukk",
+  ahead: "Spør coachen om dagens økt",
+  aheadTitle: "Dagens økt",
+  aheadDescription:
+    "Coachen ser på hvordan de siste øktene gikk og det den husker, og justerer dagens om den bør.",
+  aheadQuestion:
+    "Hvordan bør dagens økt gå? Juster den hvis de siste øktene, hvordan de føltes eller noe som er vondt tilsier det.",
 };
 
 const messages = { en, no };
@@ -39,18 +52,63 @@ const messages = { en, no };
  */
 export function WorkoutCoach({ workoutId }: { workoutId: number }) {
   const t = useMessages(messages);
+
+  return (
+    <CoachSheet
+      title={t.title}
+      description={t.description}
+      trigger={
+        <Button variant="outline" size="sm">
+          <MessageCircle />
+          {t.open}
+        </Button>
+      }
+      chat={{ workoutId }}
+    />
+  );
+}
+
+/**
+ * The coach before a session: asked at once how today's should go, from how the last
+ * ones went and what it remembers. A change can start the session or go into the program.
+ */
+export function SessionCoach({ sessionId }: { sessionId: number }) {
+  const t = useMessages(messages);
+
+  return (
+    <CoachSheet
+      title={t.aheadTitle}
+      description={t.aheadDescription}
+      trigger={
+        <Button variant="outline" size="cta">
+          <Sparkles />
+          {t.ahead}
+        </Button>
+      }
+      chat={{ sessionId, opening: t.aheadQuestion }}
+    />
+  );
+}
+
+function CoachSheet({
+  title,
+  description,
+  trigger,
+  chat,
+}: {
+  title: string;
+  description: string;
+  trigger: ReactNode;
+  chat: { workoutId?: number; sessionId?: number; opening?: string };
+}) {
+  const t = useMessages(messages);
   // Lifted above an iPhone's keyboard, and no taller than what is left visible, so its
   // header and close button stay on screen (they did not, and it could not be closed).
   const keyboard = useKeyboard();
 
   return (
     <Sheet>
-      <SheetTrigger asChild>
-        <Button variant="outline" size="sm">
-          <MessageCircle />
-          {t.open}
-        </Button>
-      </SheetTrigger>
+      <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent
         side="bottom"
         showCloseButton={false}
@@ -59,9 +117,9 @@ export function WorkoutCoach({ workoutId }: { workoutId: number }) {
       >
         <SheetHeader className="flex-row items-start justify-between gap-3">
           <div className="min-w-0">
-            <SheetTitle>{t.title}</SheetTitle>
+            <SheetTitle>{title}</SheetTitle>
             {/* The description gives way to the conversation while typing. */}
-            {!keyboard && <SheetDescription>{t.description}</SheetDescription>}
+            {!keyboard && <SheetDescription>{description}</SheetDescription>}
           </div>
           <SheetClose asChild>
             <Button variant="secondary" size="sm" className="shrink-0">
@@ -70,14 +128,14 @@ export function WorkoutCoach({ workoutId }: { workoutId: number }) {
             </Button>
           </SheetClose>
         </SheetHeader>
-        <Conversation workoutId={workoutId} />
+        <Conversation {...chat} />
       </SheetContent>
     </Sheet>
   );
 }
 
 /** Loaded when the sheet opens, not with every workout. */
-function Conversation({ workoutId }: { workoutId: number }) {
+function Conversation(chat: { workoutId?: number; sessionId?: number; opening?: string }) {
   const common = useMessages(trainingMessages);
   const history = useCoachMessages();
 
@@ -94,5 +152,5 @@ function Conversation({ workoutId }: { workoutId: number }) {
     return <p className="text-destructive px-4 text-sm">{common.loadFailed}</p>;
   }
 
-  return <CoachChat saved={history.data} workoutId={workoutId} docked />;
+  return <CoachChat saved={history.data} {...chat} docked />;
 }

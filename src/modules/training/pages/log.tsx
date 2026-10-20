@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
+import { ProgressList } from "../components/progress-list";
 import { StatusBadge } from "../components/status-badge";
 import { formatDay } from "../format";
 import { trainingMessages } from "../messages";
@@ -30,6 +31,8 @@ export function LogPage() {
   return (
     <div className="max-w-3xl">
       <PageHeader title={t.title} subtitle={t.subtitle} />
+
+      <ProgressList />
 
       {workouts.isPending ? (
         <Skeleton className="h-64" />

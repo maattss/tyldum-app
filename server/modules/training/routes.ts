@@ -21,7 +21,13 @@ import { type AppEnv, idFrom, json } from "../../http.js";
 // The golf module's summary, so the coach can train for the golf too.
 import { golfSummary } from "../golf/summary.js";
 import { askCoach } from "./ai/coach.js";
-import { describeDone, describeProgram, describeWorkout } from "./ai/context.js";
+import {
+  describeAhead,
+  describeDone,
+  describeProgram,
+  describeProgress,
+  describeWorkout,
+} from "./ai/context.js";
 import { updateMemory } from "./ai/memory.js";
 import { appendMessages, clearMessages, recentMessages } from "./repositories/chat.js";
 import { createExercise, listExercises } from "./repositories/exercises.js";
@@ -55,6 +61,7 @@ import {
   startWorkout,
   suggestedWeights,
   updateSet,
+  liftProgress,
   workoutDetail,
   workoutWithSets,
 } from "./repositories/workouts.js";
@@ -368,6 +375,13 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
         return c.json({ exercise }, 201);
       })
 
+      // How each lift has gone over the last weeks.
+      .get("/progress", day, async (c) => {
+        const on = c.req.valid("query").on ?? today();
+
+        return c.json({ lifts: await liftProgress(database(), c.get("userId"), on) });
+      })
+
       .get("/coach", async (c) => {
         return c.json({ messages: await recentMessages(database(), c.get("userId")) });
       })
@@ -377,7 +391,7 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
       .post("/coach", day, json(coachMessageInput), async (c) => {
         const db = database();
         const userId = c.get("userId");
-        const { message, locale, workoutId } = c.req.valid("json");
+        const { message, locale, workoutId, sessionId } = c.req.valid("json");
         const on = c.req.valid("query").on ?? today();
         const current = await rotation(db, userId, on);
 
@@ -385,14 +399,22 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
           return c.json({ error: "no_program" }, 409);
         }
 
-        const [history, recent, library, golf, open, memory] = await Promise.all([
-          recentMessages(db, userId, COACH_HISTORY),
-          recentWorkoutsWithSets(db, userId),
-          listExercises(db, userId),
-          golfSummary(db, userId),
-          workoutId === undefined ? null : workoutDetail(db, userId, workoutId),
-          getMemory(db, userId),
-        ]);
+        // The session about to be done, if asked about before it: one of the current phase's.
+        const ahead = current.phase?.sessions.find((session) => session.id === sessionId);
+        const [history, recent, library, golf, open, memory, progress, weights] = await Promise.all(
+          [
+            recentMessages(db, userId, COACH_HISTORY),
+            recentWorkoutsWithSets(db, userId),
+            listExercises(db, userId),
+            golfSummary(db, userId),
+            workoutId === undefined ? null : workoutDetail(db, userId, workoutId),
+            getMemory(db, userId),
+            liftProgress(db, userId, on),
+            ahead && current.phase
+              ? suggestedWeights(db, userId, current.phase, ahead.exercises, on)
+              : {},
+          ],
+        );
         // Only a workout still going: a finished one is history, and the coach sees it there.
         const workout = open?.state === "in_progress" ? open : null;
         const answer = await withModel(() =>
@@ -405,6 +427,8 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
               golf,
               workout: workout ? describeWorkout(workout) : undefined,
               memory: memory?.content ?? null,
+              progress: describeProgress(progress),
+              ahead: ahead && !workout ? describeAhead(ahead, weights) : undefined,
               conversation: history.map(({ role, content }) => ({ role, content })),
             },
             locale,
@@ -456,6 +480,8 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
                   // The open workout, when the proposal is for its session: then it can
                   // change today only.
                   workoutId: workout?.sessionId === session.id ? workout.id : null,
+                  // The session asked about before starting it: it can start with the change.
+                  ahead: !workout && ahead?.id === session.id,
                 }
               : null,
         });
