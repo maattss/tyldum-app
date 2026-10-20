@@ -296,44 +296,54 @@ export function SwingPlayer({
         />
       </div>
 
-      <div className="flex items-center gap-2">
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t.back}
-          onClick={() => seek(time - FRAME)}
-        >
-          <ChevronLeft />
-        </Button>
-        <Button size="icon" aria-label={playing ? t.pause : t.play} onClick={toggle}>
-          {playing ? <Pause /> : <Play />}
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t.forward}
-          onClick={() => seek(time + FRAME)}
-        >
-          <ChevronRight />
-        </Button>
-        <input
-          type="range"
-          aria-label={t.position}
-          min={0}
-          max={duration || 1}
-          step={0.001}
-          value={time}
-          onChange={(event) => seek(Number(event.target.value))}
-          className="accent-highlight h-11 min-w-0 flex-1"
+      {/* The timeline across the whole width, the buttons under it, as a phone's player. */}
+      <input
+        type="range"
+        aria-label={t.position}
+        min={0}
+        max={duration || 1}
+        step={0.001}
+        value={time}
+        onChange={(event) => seek(Number(event.target.value))}
+        className="accent-highlight block h-11 w-full"
+      />
+
+      {/* Playing and its speed on one row: the frame steps and play on the left, the
+          speed on the right. */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t.back}
+            onClick={() => seek(time - FRAME)}
+          >
+            <ChevronLeft />
+          </Button>
+          <Button
+            size="icon"
+            className="rounded-full"
+            aria-label={playing ? t.pause : t.play}
+            onClick={toggle}
+          >
+            {playing ? <Pause /> : <Play />}
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t.forward}
+            onClick={() => seek(time + FRAME)}
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+        <Chips
+          label={t.speed}
+          options={SPEEDS.map((value) => ({ value, label: `${value}×` }))}
+          value={speed}
+          onChange={setSpeed}
         />
       </div>
-
-      <Chips
-        label={t.speed}
-        options={SPEEDS.map((value) => ({ value, label: `${value}×` }))}
-        value={speed}
-        onChange={setSpeed}
-      />
 
       {phases && (
         <div role="group" aria-label={t.phases} className="grid grid-cols-4 gap-1.5">
