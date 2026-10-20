@@ -47,6 +47,19 @@ Reordered again 2026-10-20: **next is step 5**, a training coach that remembers,
 step 6, fine-tuning the swing analysis and coach (begun 2026-10-20: reading again, moving
 a phase, the stuck reading; the rest wants the iPhone).
 
+**Bug to look at first:** on 2026-10-20 the share prices still stopped at 16 October.
+The market cron runs on weekdays at 22:30 UTC, so Monday the 19th should have added a
+close. Either that run failed (Yahoo, a timeout, the cron secret) or stored nothing.
+Read the cron's logs for 19 and 20 October in Vercel (`/api/cron/market-prices` returns
+`failed` per symbol), and check the `parseCloses` change from 16 October against what
+Yahoo answers now. Yahoo is not reachable from the coding sandbox, so this wants the
+logs or a run from Vercel.
+
+**Menu and home (2026-10-20):** the modules are in the order that matters now: to-do,
+training, baby, budget, golf. The sidebar, the tab bar and home follow it. Home has
+the to-dos first, then the training card, then the baby countdown. The net worth and
+handicap rows are gone.
+
 ### 1. Performance and smoothness review (M)
 
 How fast and smooth the app is on the phone, and what to fix first.

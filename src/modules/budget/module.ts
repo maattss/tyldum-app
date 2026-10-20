@@ -1,5 +1,4 @@
 import { Building, CalendarDays, LayoutDashboard, PiggyBank, Repeat, Wallet } from "lucide-react";
-import { lazy } from "react";
 import type { AppModule } from "../types";
 
 export const budgetModule: AppModule = {
@@ -11,7 +10,6 @@ export const budgetModule: AppModule = {
     en: "Income and spending per month, what you own and owe, and net worth over time.",
     no: "Inntekter og utgifter per måned, hva du eier og skylder, og formue over tid.",
   },
-  home: { kind: "row", Component: lazy(() => import("./components/home-row")) },
   nav: [
     { path: "", label: { en: "Overview", no: "Oversikt" }, icon: LayoutDashboard },
     { path: "/month", label: { en: "Month", no: "Måned" }, icon: CalendarDays },

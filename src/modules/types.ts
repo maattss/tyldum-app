@@ -32,8 +32,8 @@ export type AppModule = {
   nav: ModuleNavItem[];
   /**
    * What the home page shows for the module: a card at the top for what to do next, or a
-   * row in the list under it for one figure. Without it, the home page lists the module
-   * by name. Lazy, so the home page does not load every module's code up front.
+   * row with a figure (and what goes with it). Without it, the module is not on the home
+   * page. Lazy, so the home page does not load every module's code up front.
    */
   home?: { kind: "card" | "row"; Component: ComponentType };
   /** Child routes, relative to `path`. */

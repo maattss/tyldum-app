@@ -1,7 +1,6 @@
 import { Suspense, useState } from "react";
 import { Link } from "react-router";
 import { Avatar } from "@/components/avatar";
-import { HomeRow } from "@/components/home-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { intlLocale, useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
@@ -9,8 +8,9 @@ import { useSignedInUser } from "@/lib/session-hint";
 import { modules } from "@/modules";
 
 /**
- * The front page: the day, then what each module wants to say. A module with something to
- * do next shows a card at the top; the rest show one figure each in a list under it.
+ * The front page: the day, then what each module wants to say, in the modules' order (the
+ * to-dos first): a card for what to do next, or a row with a figure. A module with
+ * nothing for home is not on it.
  */
 export function HomePage() {
   const { user } = useSignedInUser();
@@ -26,8 +26,23 @@ export function HomePage() {
     month: "long",
   }).format(today);
 
-  const cards = modules.filter((module) => module.home?.kind === "card");
-  const rows = modules.filter((module) => module.home?.kind !== "card");
+  // Rows next to each other share a list; a card stands on its own between them.
+  const groups: { kind: "card" | "row"; modules: typeof modules }[] = [];
+
+  for (const module of modules) {
+    const kind = module.home?.kind;
+    const last = groups.at(-1);
+
+    if (kind === undefined) {
+      continue;
+    }
+
+    if (kind === "row" && last?.kind === "row") {
+      last.modules.push(module);
+    } else {
+      groups.push({ kind, modules: [module] });
+    }
+  }
 
   return (
     <div className="max-w-xl space-y-7">
@@ -46,29 +61,31 @@ export function HomePage() {
         </Link>
       </div>
 
-      {cards.map((module) => {
-        const Component = module.home!.Component;
+      {groups.map((group) =>
+        group.kind === "card" ? (
+          group.modules.map((module) => {
+            const Component = module.home!.Component;
 
-        return (
-          <Suspense key={module.id} fallback={<Skeleton className="h-44 rounded-card" />}>
-            <Component />
-          </Suspense>
-        );
-      })}
+            return (
+              <Suspense key={module.id} fallback={<Skeleton className="h-44 rounded-card" />}>
+                <Component />
+              </Suspense>
+            );
+          })
+        ) : (
+          <div key={group.modules[0]!.id} className="divide-y">
+            {group.modules.map((module) => {
+              const Component = module.home!.Component;
 
-      <div className="divide-y">
-        {rows.map((module) => {
-          const Component = module.home?.Component;
-
-          return Component ? (
-            <Suspense key={module.id} fallback={<Skeleton className="my-4 h-6" />}>
-              <Component />
-            </Suspense>
-          ) : (
-            <HomeRow key={module.id} to={module.path} label={module.name[locale]} />
-          );
-        })}
-      </div>
+              return (
+                <Suspense key={module.id} fallback={<Skeleton className="my-4 h-6" />}>
+                  <Component />
+                </Suspense>
+              );
+            })}
+          </div>
+        ),
+      )}
     </div>
   );
 }
