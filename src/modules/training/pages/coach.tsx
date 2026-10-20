@@ -1,6 +1,7 @@
 import { Eraser } from "lucide-react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/page-header";
+import { BackLink } from "@/components/back-link";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,24 +16,30 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/lib/i18n/context";
+import { useKeyboard } from "@/lib/typing";
 import { CoachChat } from "../components/coach-chat";
+import { CoachMemory } from "../components/coach-memory";
 import { trainingMessages } from "../messages";
 import { useClearCoach, useCoachMessages, useToday } from "../queries";
 
 const en = {
+  back: "Training",
   title: "Coach",
   subtitle: "Ask about your program, or ask for it to change.",
   clear: "Clear conversation",
   clearTitle: "Clear the conversation?",
-  clearBody: "The coach forgets what you have talked about. Your program stays as it is.",
+  clearBody:
+    "The conversation is cleared. Your program, and what the coach remembers about your training, stay as they are.",
 };
 
 const no: typeof en = {
+  back: "Trening",
   title: "Coach",
   subtitle: "Spør om programmet ditt, eller be om å endre det.",
   clear: "Tøm samtalen",
   clearTitle: "Tømme samtalen?",
-  clearBody: "Coachen glemmer det dere har snakket om. Programmet ditt forblir som det er.",
+  clearBody:
+    "Samtalen tømmes. Programmet ditt, og det coachen husker om treningen din, blir som før.",
 };
 
 const messages = { en, no };
@@ -46,53 +53,91 @@ export function CoachPage() {
 
   if (program.isPending || history.isPending) {
     return (
-      <div className="max-w-3xl space-y-3">
-        <Skeleton className="h-10 w-40" />
-        <Skeleton className="h-16" />
-        <Skeleton className="ml-auto h-10 w-2/3" />
-      </div>
+      <Screen>
+        <div className="space-y-3 p-4">
+          <Skeleton className="h-10 w-40" />
+          <Skeleton className="h-16" />
+          <Skeleton className="ml-auto h-10 w-2/3" />
+        </div>
+      </Screen>
     );
   }
 
   if (program.isError || history.isError) {
-    return <p className="text-destructive text-sm">{common.loadFailed}</p>;
+    return (
+      <Screen>
+        <p className="text-destructive p-4 text-sm">{common.loadFailed}</p>
+      </Screen>
+    );
   }
 
   if (program.data.program === null) {
-    return <p className="text-muted-foreground text-sm">{common.noProgram}</p>;
+    return (
+      <Screen>
+        <p className="text-muted-foreground p-4 text-sm">{common.noProgram}</p>
+      </Screen>
+    );
   }
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
-      <PageHeader title={t.title} subtitle={t.subtitle}>
-        {history.data.length > 0 && (
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={t.clear}>
-                <Eraser />
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t.clearTitle}</AlertDialogTitle>
-                <AlertDialogDescription>{t.clearBody}</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() =>
-                    clear.mutate(undefined, { onError: () => toast.error(common.saveFailed) })
-                  }
-                >
-                  {t.clear}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        )}
-      </PageHeader>
+    <Screen>
+      <header className="flex items-center justify-between gap-2 border-b px-4 pb-2">
+        <div className="min-w-0">
+          <BackLink to="/training" label={t.back} history className="mb-0" />
+          <h1 className="page-title leading-none">{t.title}</h1>
+          <p className="text-muted-foreground mt-1 hidden text-sm md:block">{t.subtitle}</p>
+        </div>
+        <div className="flex shrink-0 items-center">
+          <CoachMemory />
+          {history.data.length > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label={t.clear}>
+                  <Eraser />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t.clearTitle}</AlertDialogTitle>
+                  <AlertDialogDescription>{t.clearBody}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() =>
+                      clear.mutate(undefined, { onError: () => toast.error(common.saveFailed) })
+                    }
+                  >
+                    {t.clear}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
+      </header>
 
-      <CoachChat saved={history.data} />
+      <CoachChat saved={history.data} docked />
+    </Screen>
+  );
+}
+
+/**
+ * The coach as a phone's messages app: the screen to itself, a header at the top, the
+ * conversation scrolling between it and the message box, and the box at the bottom, over
+ * the keyboard when it is up. Nothing scrolls under anything. Beside the sidebar on a
+ * wider screen, the same in the page's room.
+ */
+function Screen({ children }: { children: ReactNode }) {
+  const keyboard = useKeyboard();
+
+  return (
+    <div
+      className="bg-background fixed inset-x-0 bottom-0 z-40 flex h-dvh max-w-3xl flex-col pt-[max(env(safe-area-inset-top),1rem)] md:static md:h-[calc(100dvh-6.5rem)] md:pt-0"
+      // Above an iPhone's keyboard, no taller than what it leaves visible.
+      style={keyboard ? { bottom: keyboard.inset, height: keyboard.height } : undefined}
+    >
+      {children}
     </div>
   );
 }

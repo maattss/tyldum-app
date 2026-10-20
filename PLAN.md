@@ -47,6 +47,24 @@ Reordered again 2026-10-20: **next is step 5**, a training coach that remembers,
 step 6, fine-tuning the swing analysis and coach (begun 2026-10-20: reading again, moving
 a phase, the stuck reading; the rest wants the iPhone).
 
+**Bug to look at first:** on 2026-10-20 the share prices still stopped at 16 October.
+The market cron runs on weekdays at 22:30 UTC, so Monday the 19th should have added a
+close. Either that run failed (Yahoo, a timeout, the cron secret) or stored nothing.
+Read the cron's logs for 19 and 20 October in Vercel (`/api/cron/market-prices` returns
+`failed` per symbol), and check the `parseCloses` change from 16 October against what
+Yahoo answers now. Yahoo is not reachable from the coding sandbox, so this wants the
+logs or a run from Vercel. Since 2026-10-20 the cron runs every hour on weekdays from
+07:00 to 20:00 UTC (the day's price as it moves, stored as that day's close until the
+real one replaces it), three times after New York closes (21:30, 22:30, 23:30) and
+Saturday at 07:00 for Friday's fund prices. A failed run is caught by the next. The
+Hobby plan allows a cron job once a day only, so these are 18 daily jobs on the same
+path rather than one hourly job; Hobby runs each within its hour, not on the minute.
+
+**Menu and home (2026-10-20):** the modules are in the order that matters now: to-do,
+training, baby, budget, golf. The sidebar, the tab bar and home follow it. Home has
+the to-dos first, then the training card, then the baby countdown. The net worth and
+handicap rows are gone.
+
 ### 1. Performance and smoothness review (M)
 
 How fast and smooth the app is on the phone, and what to fix first.
@@ -162,7 +180,7 @@ Left:
 
 Asked for 2026-10-20. The goal: the coach knows the training as a whole and steers the
 next sessions by it. That means past sessions, what Mats has written to it, his notes,
-and how a session felt. Today it sees much less:
+and how a session felt. Before this step it saw much less:
 
 - the last 6 workouts with their sets and effort (RPE), but not the workouts' notes or
   the notes on single sets;
@@ -171,21 +189,23 @@ and how a session felt. Today it sees much less:
 
 To do:
 
-- [ ] **How a session felt:** after finishing, ask briefly (effort is there; add energy,
-      sleep, soreness or pain, and a free note), and let the coach read it.
-- [ ] **Memory:** a running summary per exercise and overall, kept by the coach and
-      updated after each workout and conversation. It should hold how the lifts are
-      progressing, what hurts or was swapped and why, what Mats prefers, and goals.
-      The summary goes into every prompt instead of an ever longer history. Mats can see
-      and correct it.
+- [x] **How a session went** (2026-10-20): finishing asks one thing, "how did the
+      session go?" from 1 to 6, and notes (`training_workouts.rating`). Energy, sleep
+      and pain were asked at first and dropped the same day as too much to fill in. The
+      coach's recent training shows the rating and notes, with the notes on single sets
+      and their RPE, over the last 10 workouts instead of 6.
+- [x] **Memory** (2026-10-20): `training_coach_memory`, plain text in five sections
+      (lifts, body, how sessions go, preferences, goals and dates), rewritten by the
+      training model after every finished or skipped workout and every exchange with
+      the coach, after the response (`defer`, Vercel's `waitUntil`). It goes into every
+      coach prompt; the coach page shows it (the brain button) to read and correct.
+- [x] Clearing the conversation keeps the memory.
 - [ ] **Steering the next session:** before a session, the coach looks at the memory
       and the last sessions and suggests adjustments: weights past the progression
       rule's, a deload when effort climbs, a swap while something hurts. Each comes
       as a proposal to accept, today only or in the program.
 - [ ] **Progress to show:** per lift, the trend (estimated 1RM or top set) and where it
       stalls, so both Mats and the coach see it.
-- [ ] Decide what clearing the conversation does to the memory (keep the memory, clear
-      the chat).
 
 ### 6. Golf: fine-tune the swing analysis and coach
 

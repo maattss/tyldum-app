@@ -27,6 +27,7 @@ export const queryKeys = {
   workout: (id: number) => ["training", "workouts", id],
   exercises: ["training", "exercises"],
   coach: ["training", "coach"],
+  memory: ["training", "coach", "memory"],
 } as const;
 
 /** This device's calendar day: the server's clock is UTC. */
@@ -270,6 +271,24 @@ export function useApplyProposal() {
     mutationFn: async (input: z.input<typeof applyProposalInput>) =>
       ok(training.coach.proposal.$put({ json: input })),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.all }),
+  });
+}
+
+/** What the coach remembers; null before it has learnt anything. */
+export function useCoachMemory() {
+  return useQuery({
+    queryKey: queryKeys.memory,
+    queryFn: async () => (await okJson(training.coach.memory.$get())).memory,
+  });
+}
+
+export function useSaveCoachMemory() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (content: string) =>
+      (await okJson(training.coach.memory.$put({ json: { content } }))).memory,
+    onSuccess: (memory) => client.setQueryData(queryKeys.memory, memory),
   });
 }
 

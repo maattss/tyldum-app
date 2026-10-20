@@ -1,0 +1,2 @@
+ALTER TABLE "training_workouts" ADD COLUMN "rating" smallint;--> statement-breakpoint
+ALTER TABLE "training_workouts" ADD CONSTRAINT "training_workouts_rating" CHECK ("training_workouts"."rating" is null or "training_workouts"."rating" between 1 and 6);

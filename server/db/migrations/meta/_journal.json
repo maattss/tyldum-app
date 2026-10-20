@@ -183,6 +183,27 @@
       "when": 1792515867043,
       "tag": "0025_training_workout_exercises",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792517048396,
+      "tag": "0026_training_check_in_and_memory",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1792520055573,
+      "tag": "0027_training_workout_check_in_dropped",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1792520056820,
+      "tag": "0028_training_workout_rating",
+      "breakpoints": true
     }
   ]
 }

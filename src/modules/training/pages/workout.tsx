@@ -101,13 +101,14 @@ const en = {
   addExercise: "Add an exercise",
   addTitle: "Add an exercise to this workout",
   search: "Search exercises",
-  finishTitle: "How did it go?",
-  finishBody: "How hard the session felt as a whole helps the coach plan the next ones.",
+  finishTitle: "Session done",
+  finishBody:
+    "The coach remembers how it went and your notes, and plans the next sessions by them.",
   setsLogged: (count: number) => (count === 1 ? "1 set logged" : `${count} sets logged`),
   backToWorkout: "Back to the workout",
-  effort: "Effort (RPE)",
-  easy: "Easy",
-  maximal: "All out",
+  rating: "How did the session go?",
+  badly: "Badly",
+  great: "Great",
   notes: "Notes",
   notesPlaceholder: "Anything worth remembering: pain, energy, a new best…",
   done: "Done",
@@ -154,13 +155,14 @@ const no: typeof en = {
   addExercise: "Legg til en øvelse",
   addTitle: "Legg til en øvelse i økten",
   search: "Søk i øvelser",
-  finishTitle: "Hvordan gikk det?",
-  finishBody: "Hvor tung økten føltes totalt hjelper coachen å planlegge de neste.",
+  finishTitle: "Ferdig med økta",
+  finishBody:
+    "Coachen husker hvordan det gikk og notatene dine, og planlegger de neste øktene etter dem.",
   setsLogged: (count: number) => (count === 1 ? "1 sett logget" : `${count} sett logget`),
   backToWorkout: "Tilbake til økten",
-  effort: "Innsats (RPE)",
-  easy: "Lett",
-  maximal: "Alt du har",
+  rating: "Hvordan gikk økta?",
+  badly: "Dårlig",
+  great: "Knallbra",
   notes: "Notater",
   notesPlaceholder: "Noe verdt å huske: smerte, energi, ny rekord…",
   done: "Ferdig",
@@ -969,7 +971,7 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
   const { locale } = useLocale();
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
-  const [effort, setEffort] = useState<number | null>(workout.perceivedExertion);
+  const [rating, setRating] = useState<number | null>(workout.rating);
   const [notes, setNotes] = useState(workout.notes ?? "");
   const complete = useFinishWorkout(workout.id);
   const navigate = useNavigate();
@@ -977,7 +979,12 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
 
   function finish() {
     complete.mutate(
-      { state: "completed", perceivedExertion: effort, notes: notes.trim() || null },
+      {
+        state: "completed",
+        rating,
+        notes: notes.trim() || null,
+        locale,
+      },
       {
         // Back to the front page and the next session, not the workout just finished.
         onSuccess: () => {
@@ -1005,11 +1012,12 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
       </div>
 
       <ScalePicker
-        label={t.effort}
-        value={effort}
-        onChange={setEffort}
-        lowLabel={t.easy}
-        highLabel={t.maximal}
+        label={t.rating}
+        value={rating}
+        onChange={setRating}
+        max={6}
+        lowLabel={t.badly}
+        highLabel={t.great}
       />
 
       <label className="block">

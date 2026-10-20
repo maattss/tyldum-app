@@ -55,6 +55,14 @@ When you do propose:
 - Reduce volume before intensity: cut sets and exercises before cutting weight.
 - Explain what you changed and why in "reply".
 
+WHAT YOU REMEMBER
+
+MEMORY is what you have learnt about this user over time: how the lifts are going, what
+hurts, what they prefer, their goals. Use it: refer back to it when it matters ("the
+shoulder that was sore two weeks ago"), and let it shape what you advise and propose,
+so the training adds up to the most progress. RECENT TRAINING beats MEMORY where they
+disagree, as it is newer.
+
 WORKOUT IN PROGRESS
 
 When WORKOUT IN PROGRESS is given, the user is in the middle of that session, writing
@@ -73,11 +81,16 @@ export type CoachContext = {
   golf: string;
   /** The workout the user has open, when they ask from inside it. */
   workout?: string;
+  /** What the coach has learnt about the user over time; null before anything. */
+  memory?: string | null;
   conversation: { role: ChatRole; content: string }[];
 };
 
 export function buildCoachPrompt(message: string, context: CoachContext): string {
   const lines = [
+    "MEMORY:",
+    context.memory ?? "Nothing yet.",
+    "",
     "PROGRAM:",
     context.programSummary,
     "",

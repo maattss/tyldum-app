@@ -7,7 +7,15 @@ type RecentWorkout = {
   performedOn: string;
   state: string;
   perceivedExertion: number | null;
-  sets: { exercise: string; reps: number | null; weightKg: number | null }[];
+  rating: number | null;
+  notes: string | null;
+  sets: {
+    exercise: string;
+    reps: number | null;
+    weightKg: number | null;
+    rpe: number | null;
+    notes: string | null;
+  }[];
 };
 
 /**
@@ -37,25 +45,7 @@ export function describeProgram(
   const history: string[] = [];
 
   for (const workout of recent) {
-    const byExercise = new Map<string, string[]>();
-
-    for (const set of workout.sets) {
-      const text =
-        set.weightKg !== null
-          ? `${set.weightKg} kg × ${set.reps ?? "?"}`
-          : set.reps !== null
-            ? `${set.reps} reps`
-            : "done";
-      byExercise.set(set.exercise, [...(byExercise.get(set.exercise) ?? []), text]);
-    }
-
-    history.push(
-      `${workout.performedOn} ${workout.label} ${workout.name} [${workout.state}]` +
-        (workout.perceivedExertion ? `, RPE ${workout.perceivedExertion}/10` : "") +
-        [...byExercise]
-          .map(([exercise, sets]) => `\n    - ${exercise}: ${sets.join(", ")}`)
-          .join(""),
-    );
+    history.push(describeDone(workout));
   }
 
   return {
@@ -114,9 +104,12 @@ function describeSession(session: SessionTree): string {
  * targets, today's suggested weight, the sets logged so far, and where they are.
  */
 export function describeWorkout(workout: WorkoutDetail): string {
-  const current = workout.exercises.find(
-    (entry) => entry.target !== null && entry.sets.length < (entry.target.targetSets ?? 1),
-  );
+  const current =
+    workout.state === "in_progress"
+      ? workout.exercises.find(
+          (entry) => entry.target !== null && entry.sets.length < (entry.target.targetSets ?? 1),
+        )
+      : undefined;
   const lines = [
     `${workout.label} ${workout.name}, ${workout.performedOn}` +
       (workout.changedForToday ? " (changed for today only)" : ""),
@@ -153,4 +146,36 @@ export function describeWorkout(workout: WorkoutDetail): string {
   }
 
   return lines.join("\n");
+}
+
+/**
+ * A workout done, in a few lines: its sets per exercise (with RPE and notes where given)
+ * and how it felt. For the coach's recent training, and for its memory.
+ */
+export function describeDone(workout: RecentWorkout): string {
+  const byExercise = new Map<string, string[]>();
+
+  for (const set of workout.sets) {
+    const text =
+      (set.weightKg !== null
+        ? `${set.weightKg} kg × ${set.reps ?? "?"}`
+        : set.reps !== null
+          ? `${set.reps} reps`
+          : "done") +
+      (set.rpe !== null ? ` @${set.rpe}` : "") +
+      (set.notes ? ` ("${set.notes}")` : "");
+    byExercise.set(set.exercise, [...(byExercise.get(set.exercise) ?? []), text]);
+  }
+
+  const felt = [
+    workout.rating ? `went ${workout.rating}/6 (6 is great)` : null,
+    workout.perceivedExertion ? `effort ${workout.perceivedExertion}/10` : null,
+    workout.notes ? `notes: "${workout.notes}"` : null,
+  ].filter(Boolean);
+
+  return (
+    `${workout.performedOn} ${workout.label} ${workout.name} [${workout.state}]` +
+    (felt.length > 0 ? `, ${felt.join(", ")}` : "") +
+    [...byExercise].map(([exercise, sets]) => `\n    - ${exercise}: ${sets.join(", ")}`).join("")
+  );
 }

@@ -42,6 +42,11 @@ type Dependencies = {
   golfModel: LanguageModel;
   /** What is left of the AI Gateway credits, in US dollars. */
   aiCredits: () => Promise<AiCredits>;
+  /**
+   * Run work after the response has gone, such as updating the coach's memory: Vercel's
+   * waitUntil in production; tests drop it or await it.
+   */
+  defer: (task: () => Promise<void>) => void;
 };
 
 export type AiCredits = { balance: number; used: number };
@@ -67,6 +72,7 @@ export function createApp({
   trainingModel,
   golfModel,
   aiCredits,
+  defer,
 }: Dependencies) {
   return (
     new Hono<AppEnv>()
@@ -120,7 +126,7 @@ export function createApp({
       })
 
       .route("/budget", budgetRoutes({ database, lookupVehicle, prices, rates }))
-      .route("/training", trainingRoutes({ database, model: trainingModel }))
+      .route("/training", trainingRoutes({ database, model: trainingModel, defer }))
       .route("/golf", golfRoutes({ database, model: golfModel }))
       .route("/todo", todoRoutes({ database }))
       .route("/baby", babyRoutes({ database }))

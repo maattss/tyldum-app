@@ -6,12 +6,13 @@ import { trainingModule } from "./training/module";
 import type { AppModule } from "./types";
 
 /** Every module, in the order they appear in navigation. */
+// In the order they matter now (2026-10-20): the menu, the tab bar and home follow it.
 export const modules: AppModule[] = [
-  budgetModule,
-  trainingModule,
-  golfModule,
   todoModule,
+  trainingModule,
   babyModule,
+  budgetModule,
+  golfModule,
 ];
 
 /** The module a pathname belongs to, if any. */
