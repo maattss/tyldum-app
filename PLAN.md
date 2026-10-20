@@ -29,9 +29,10 @@ Mats alone: programs, profile and content are his, not a product for others.
   four practice sessions, the bag with carry, gaps and wedge ½/¾ swings, profile
   (handicap 15, main fault slice), and swing videos read for their phases and a few
   measurements (`/golf/swings`).
-- **Huskeliste:** a to-do list without due dates, with undo (`/todo`).
+- **Huskeliste:** a to-do list without due dates, with undo (`/todo`); the first five
+  open ones show on home and can be ticked off there.
 - **Baby:** the countdown to the due date (7 June 2027), with the pregnancy week, how big
-  the baby is and how far along (`/baby`).
+  the baby is (with a drawing that grows with its length) and how far along (`/baby`).
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left.

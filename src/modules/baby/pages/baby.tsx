@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { intlLocale, type Locale, useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { fromIsoDate, today } from "../../training/domain/dates";
+import { BabyFigure } from "../components/baby-figure";
 import { sizeForWeek } from "../content/sizes";
 import { type PregnancyStatus, pregnancyOn } from "../domain/pregnancy";
 import { babyMessages } from "../messages";
@@ -182,11 +183,22 @@ function Size({ status, locale }: { status: PregnancyStatus; locale: Locale }) {
 
   return (
     <section className="bg-card rounded-card p-5">
-      <p className="text-muted-foreground text-[13px]">{t.sizeOf}</p>
-      <p className="font-heading mt-0.5 text-[2rem] leading-tight font-bold">{size.like[locale]}</p>
-      <p className="text-muted-foreground mt-1 text-sm">
-        {t.about(`${number(size.lengthCm)} cm`, weight)}
-      </p>
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-muted-foreground text-[13px]">{t.sizeOf}</p>
+          <p className="font-heading mt-0.5 text-[2rem] leading-tight font-bold">
+            {size.like[locale]}
+          </p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            {t.about(`${number(size.lengthCm)} cm`, weight)}
+          </p>
+        </div>
+        <BabyFigure
+          pregnancyWeek={status.pregnancyWeek}
+          lengthCm={size.lengthCm}
+          className="size-24 sm:size-28"
+        />
+      </div>
       <p className="text-muted-foreground mt-3 text-xs">{t.sizeHint}</p>
     </section>
   );
