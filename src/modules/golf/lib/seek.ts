@@ -4,16 +4,17 @@ const SEEK_TIMEOUT_MS = 4000;
 /**
  * Seek and wait for the frame. Safari does not always say "seeked" (a seek to where the
  * video already is, or a 4K video still loading), so the wait gives up after a while
- * rather than hanging the reading or the save. Rejects if the video fails to decode.
+ * rather than hanging the reading or the save. Answers whether the seek finished (false
+ * when it gave up), and rejects if the video fails to decode.
  */
-export function seek(video: HTMLVideoElement, t: number): Promise<void> {
+export function seek(video: HTMLVideoElement, t: number): Promise<boolean> {
   return new Promise((resolve, reject) => {
     if (Math.abs(video.currentTime - t) < 1e-3 && video.readyState >= 2) {
-      resolve();
+      resolve(true);
       return;
     }
 
-    const timer = setTimeout(done, SEEK_TIMEOUT_MS);
+    const timer = setTimeout(gaveUp, SEEK_TIMEOUT_MS);
 
     function stop() {
       clearTimeout(timer);
@@ -23,7 +24,12 @@ export function seek(video: HTMLVideoElement, t: number): Promise<void> {
 
     function done() {
       stop();
-      resolve();
+      resolve(true);
+    }
+
+    function gaveUp() {
+      stop();
+      resolve(false);
     }
 
     function failed() {

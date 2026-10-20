@@ -36,6 +36,21 @@ const READ_WIDTH = 720;
 /** Frames are told apart on a copy this wide: a few thousand bytes, not a few million. */
 const SIGNATURE_WIDTH = 48;
 
+/**
+ * Seeks that give up this many times in a row stop the reading. A phone out of video
+ * decoders (2026-10-19: stuck at 1 % until a reload) gives up on every seek, and going on
+ * would take minutes and read the same frame each time.
+ */
+const MAX_STALLED_SEEKS = 3;
+
+/** The phone stopped answering seeks; reloading the page usually frees it. */
+export class StalledError extends Error {
+  constructor() {
+    super("The video stopped answering seeks");
+    this.name = "StalledError";
+  }
+}
+
 export async function createPoseReader(assets: PoseAssets): Promise<PoseLandmarker> {
   const fileset = { wasmLoaderPath: assets.wasmLoaderPath, wasmBinaryPath: assets.wasmBinaryPath };
   const options = (delegate: "GPU" | "CPU") => ({
@@ -100,12 +115,18 @@ export async function readPoses(
   // goes back in the video.
   let stamp = 0;
   let previous: Uint8ClampedArray | null = null;
+  let stalled = 0;
 
   /** The body at a time; null when `dense` and the frame is the one read just before. */
   async function readAt(t: number, dense: boolean): Promise<PoseFrame | null> {
     signal?.throwIfAborted();
 
-    await seek(video, t);
+    stalled = (await seek(video, t)) ? 0 : stalled + 1;
+
+    if (stalled >= MAX_STALLED_SEEKS) {
+      throw new StalledError();
+    }
+
     context!.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     // The same picture as the frame before (a 30 fps video read at 60): nothing new. Only

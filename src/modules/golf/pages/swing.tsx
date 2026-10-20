@@ -1,5 +1,4 @@
 import { Trash2 } from "lucide-react";
-import { useEffect, useMemo } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { BackLink } from "@/components/back-link";
@@ -19,6 +18,7 @@ import { useLocale, useMessages } from "@/lib/i18n/context";
 import { SwingCoach } from "../components/swing-coach";
 import { SwingMeasurementList } from "../components/swing-measurements";
 import { SwingPlayer } from "../components/swing-player";
+import { useObjectUrl } from "../lib/use-object-url";
 import type { StoredVideo } from "../lib/video-store";
 import {
   type SavedSwing,
@@ -223,9 +223,7 @@ function Swing({ swing }: { swing: SavedSwing }) {
 }
 
 function LocalVideo({ video }: { video: StoredVideo }) {
-  const src = useMemo(() => URL.createObjectURL(video.blob), [video.blob]);
-
-  useEffect(() => () => URL.revokeObjectURL(src), [src]);
+  const src = useObjectUrl(video.blob);
 
   return (
     <SwingPlayer

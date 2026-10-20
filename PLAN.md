@@ -40,7 +40,8 @@ Mats alone: programs, profile and content are his, not a product for others.
 
 Reordered 2026-10-19: performance first, then the desktop, then pose analysis and the
 swing coach. Practice and round logging is dropped for now. Steps 1 to 4 are built;
-**next is step 5**, fine-tuning the swing analysis and coach (not started).
+**next is step 5**, fine-tuning the swing analysis and coach (begun 2026-10-20: reading
+again, moving a phase, the stuck reading; the rest wants the iPhone).
 
 ### 1. Performance and smoothness review (M)
 
@@ -168,17 +169,17 @@ Known so far:
       a longer clip with walking up and waggles.
 - [ ] The coach's answers and its waiting screen need trying on real swings, and its
       cost per reading measuring.
-- [ ] No way to read a video again, or to fix a phase by hand when it lands wrong.
-- [ ] A reading stuck at 1 % (2026-10-19), fine again after reloading the page. 1 % is
-      shown after the first frame, so the next seeks hung or crawled (each gives up
-      after 4 s). Likely suspect: video elements that keep their decoder after they
-      leave the page (the player never clears its `src` on unmount, nor does the one
-      replaced after a reading), so an iPhone runs out of decoders until a reload.
-      Release them on unmount, and fail with "Try again" after a few seeks in a row
-      time out, instead of crawling.
+- [x] Read a video again ("Read again"), and move a phase by hand to the frame showing
+      ("Move a phase here", only where the phases stay in order); the measurements
+      follow, and the keyframes are made again on saving (2026-10-20).
+- [x] A reading stuck at 1 % (2026-10-19): the player now clears its `src` once its
+      element has left the page (also the one replaced after a reading), and a reading
+      stops with "Try again" after three seeks in a row time out (2026-10-20). Check on
+      the iPhone that it does not come back.
 - [ ] The save form on the iPhone looks off: the club select's options have too much
-      space, and a field (likely the date: Safari gives `type="date"` its own width and
-      centred value) sits outside its box. Check against a screenshot from the phone.
+      space, and a field sits outside its box. The date field now fills its box with the
+      value at the left (Safari's own width and centring); check both against a
+      screenshot from the phone.
 
 ### Later, maybe
 
@@ -261,6 +262,11 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
   `VEGVESEN_API_KEY` in all environments.
 
 ## Gotchas found so far
+
+- **A blob's object URL must not be revoked in a plain effect cleanup** while the URL
+  comes from a memo: React's strict mode unmounts and mounts again in development, so the
+  video loads a revoked URL (error 4) and never plays. `useObjectUrl` in
+  `src/modules/golf/lib/use-object-url.ts` revokes a moment later instead.
 
 - **Safari opens the passkey dialog only shortly after the tap.** Better Auth's
   `signIn.passkey()` fetches the challenge after the tap; with the function and Neon's

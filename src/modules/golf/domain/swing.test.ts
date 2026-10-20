@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test";
 import fixture from "./fixtures/swing-down-the-line.json";
 import {
   findPhases,
+  fitsBetween,
   guessCameraAngle,
   measureSwing,
   type Point,
@@ -137,5 +138,20 @@ describe("findPhases", () => {
 describe("smooth", () => {
   test("averages each value with its neighbours, fewer at the ends", () => {
     expect(smooth([0, 0, 3, 0, 0], 1)).toEqual([0, 1, 1, 1, 0]);
+  });
+});
+
+describe("fitsBetween", () => {
+  const phases = { address: 1, top: 2, impact: 2.3, finish: 3 };
+
+  test("a phase moves only between its neighbours", () => {
+    expect(fitsBetween(phases, "impact", 2.2)).toBe(true);
+    expect(fitsBetween(phases, "impact", 2)).toBe(false);
+    expect(fitsBetween(phases, "top", 2.5)).toBe(false);
+  });
+
+  test("address and finish are open at the ends", () => {
+    expect(fitsBetween(phases, "address", 0)).toBe(true);
+    expect(fitsBetween(phases, "finish", 9)).toBe(true);
   });
 });
