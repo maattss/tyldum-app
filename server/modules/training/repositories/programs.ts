@@ -435,11 +435,14 @@ export async function replaceWorkoutExercises(
     await tx.delete(workoutExercises).where(eq(workoutExercises.workoutId, workout.id));
 
     if (planned.length > 0) {
-      await tx
-        .insert(workoutExercises)
-        .values(
-          merged(planned, current, ids).map((fields) => ({ workoutId: workout.id, ...fields })),
-        );
+      await tx.insert(workoutExercises).values(
+        // A weight here is the coach's for today (the logger uses it over the progression
+        // rule's), so it is only what the proposal says, never carried over.
+        merged(planned, current, ids, { weight: "proposed" }).map((fields) => ({
+          workoutId: workout.id,
+          ...fields,
+        })),
+      );
     }
 
     return planned.length;
@@ -462,6 +465,7 @@ function merged(
   planned: PlannedExercise[],
   current: { prescription: Prescription; name: string }[],
   ids: Map<string, number>,
+  { weight = "kept" }: { weight?: "kept" | "proposed" } = {},
 ) {
   const before = new Map(current.map((row) => [row.name.toLowerCase(), row.prescription]));
 
@@ -474,7 +478,8 @@ function merged(
         exercise: exercise.exerciseName,
         sets: exercise.sets ?? was?.targetSets ?? undefined,
         reps: exercise.reps ?? was?.targetReps ?? undefined,
-        weightKg: exercise.weightKg ?? was?.targetWeightKg ?? undefined,
+        weightKg:
+          exercise.weightKg ?? (weight === "kept" ? (was?.targetWeightKg ?? undefined) : undefined),
         rpe: exercise.rpe ?? was?.targetRpe ?? undefined,
         restSeconds: exercise.restSeconds ?? was?.restSeconds ?? undefined,
         durationSeconds: exercise.durationSeconds ?? was?.targetDurationSeconds ?? undefined,

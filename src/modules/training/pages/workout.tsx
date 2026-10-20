@@ -97,6 +97,7 @@ const en = {
   today: "today",
   increase: "every rep made",
   carried: "from the last phase",
+  coach: "from the coach, today",
   deload: "eased off, about 85 %",
   addExercise: "Add an exercise",
   addTitle: "Add an exercise to this workout",
@@ -151,6 +152,7 @@ const no: typeof en = {
   today: "i dag",
   increase: "alle reps tatt",
   carried: "fra forrige fase",
+  coach: "fra coachen, i dag",
   deload: "lettere, ca. 85 %",
   addExercise: "Legg til en øvelse",
   addTitle: "Legg til en øvelse i økten",
@@ -481,7 +483,9 @@ function ExerciseCard({
                 {t.increase}
               </span>
             )}
-            {(suggestion.reason === "carried" || suggestion.reason === "deload") && (
+            {(suggestion.reason === "carried" ||
+              suggestion.reason === "deload" ||
+              suggestion.reason === "coach") && (
               <span className="text-muted-foreground text-xs">{t[suggestion.reason]}</span>
             )}
           </p>

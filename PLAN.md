@@ -200,12 +200,18 @@ To do:
       the coach, after the response (`defer`, Vercel's `waitUntil`). It goes into every
       coach prompt; the coach page shows it (the brain button) to read and correct.
 - [x] Clearing the conversation keeps the memory.
-- [ ] **Steering the next session:** before a session, the coach looks at the memory
-      and the last sessions and suggests adjustments: weights past the progression
-      rule's, a deload when effort climbs, a swap while something hurts. Each comes
-      as a proposal to accept, today only or in the program.
-- [ ] **Progress to show:** per lift, the trend (estimated 1RM or top set) and where it
-      stalls, so both Mats and the coach see it.
+- [x] **Before the session** (2026-10-20): "Ask the coach about today" on the next
+      session opens the coach, asked at once how today's should go. It sees the session
+      with today's weights by the rule, the memory, the last sessions with their ratings
+      and notes, and the progress per lift. A proposal starts the session with the change
+      for today only ("Start with this") or goes into the program. A weight in a change
+      for today is the weight to lift (the logger shows it as "from the coach, today");
+      in the program it only sets where an exercise starts.
+- [x] **Progress per lift** (2026-10-20): each lift's best set per workout as an
+      estimated one-rep max (Epley, sets of 1 to 12 reps), over 16 weeks, and its trend
+      (rising, stalled since, down since). On the log page and in every coach prompt.
+- [ ] Try it all on real sessions: whether the memory stays useful and short, and what
+      the coach's suggestions before a session are worth.
 
 ### 6. Golf: fine-tune the swing analysis and coach
 

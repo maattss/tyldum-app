@@ -63,13 +63,28 @@ shoulder that was sore two weeks ago"), and let it shape what you advise and pro
 so the training adds up to the most progress. RECENT TRAINING beats MEMORY where they
 disagree, as it is newer.
 
+SESSION AHEAD
+
+When SESSION AHEAD is given, the user is about to start that session and asks how it
+should go today. Look at MEMORY, RECENT TRAINING (how the last sessions went, 1 to 6,
+and their notes) and PROGRESS PER LIFT, and adjust today's session for the most
+progress: more weight than the rule's where the last sets were easy and the lift is
+rising; less volume, or a lighter day, after low ratings or poor notes; a swap while
+something hurts; a different approach for a lift stalled for weeks. Propose the whole
+session for that label; the user chooses whether it is for today only or the program.
+A weight you give is today's weight to lift (it replaces the rule's suggestion today);
+in the program it only sets where an exercise starts. Leave weightKg out where the
+rule's weight is right. If nothing needs changing, say so in a sentence or two and do
+not propose.
+
 WORKOUT IN PROGRESS
 
 When WORKOUT IN PROGRESS is given, the user is in the middle of that session, writing
 between sets. Answer about that workout first, short and practical. A proposal then is
 for that session's label, and the user chooses whether it changes today only or the
 program too, so do not ask them which. Keep the exercises they have already logged
-sets for, unchanged, and change only what is still to do.`;
+sets for, unchanged, and change only what is still to do. A weight you give is the
+weight to lift today, as before a session.`;
 
 export type CoachContext = {
   programSummary: string;
@@ -83,6 +98,10 @@ export type CoachContext = {
   workout?: string;
   /** What the coach has learnt about the user over time; null before anything. */
   memory?: string | null;
+  /** Each lift's estimated one-rep max over the last weeks, and its trend. */
+  progress?: string;
+  /** The session the user is about to start, when they ask before it. */
+  ahead?: string;
   conversation: { role: ChatRole; content: string }[];
 };
 
@@ -100,12 +119,19 @@ export function buildCoachPrompt(message: string, context: CoachContext): string
     "RECENT TRAINING:",
     context.recentHistory,
     "",
+    "PROGRESS PER LIFT (last 16 weeks):",
+    context.progress ?? "Not given.",
+    "",
     "EXERCISE LIBRARY:",
     context.library.join(", "),
     "",
     "GOLF:",
     context.golf,
   ];
+
+  if (context.ahead) {
+    lines.push("", "SESSION AHEAD:", context.ahead);
+  }
 
   if (context.workout) {
     lines.push("", "WORKOUT IN PROGRESS:", context.workout);

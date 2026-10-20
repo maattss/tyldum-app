@@ -28,6 +28,7 @@ export const queryKeys = {
   exercises: ["training", "exercises"],
   coach: ["training", "coach"],
   memory: ["training", "coach", "memory"],
+  progress: ["training", "progress"],
 } as const;
 
 /** This device's calendar day: the server's clock is UTC. */
@@ -258,8 +259,12 @@ export function useSendToCoach() {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: { message: string; locale: "en" | "no"; workoutId?: number }) =>
-      okJson(training.coach.$post({ query: on(), json: input })),
+    mutationFn: async (input: {
+      message: string;
+      locale: "en" | "no";
+      workoutId?: number;
+      sessionId?: number;
+    }) => okJson(training.coach.$post({ query: on(), json: input })),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.coach }),
   });
 }
@@ -271,6 +276,16 @@ export function useApplyProposal() {
     mutationFn: async (input: z.input<typeof applyProposalInput>) =>
       ok(training.coach.proposal.$put({ json: input })),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.all }),
+  });
+}
+
+export type LiftProgress = InferResponseType<typeof training.progress.$get, 200>["lifts"][number];
+
+/** How each lift has gone over the last weeks. */
+export function useProgress() {
+  return useQuery({
+    queryKey: queryKeys.progress,
+    queryFn: async () => (await okJson(training.progress.$get({ query: on() }))).lifts,
   });
 }
 

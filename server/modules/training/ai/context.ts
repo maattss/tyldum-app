@@ -1,5 +1,5 @@
 import type { ProgramTree, SessionTree } from "../repositories/programs.js";
-import type { WorkoutDetail } from "../repositories/workouts.js";
+import type { LiftProgress, WorkoutDetail } from "../repositories/workouts.js";
 
 type RecentWorkout = {
   label: string;
@@ -178,4 +178,48 @@ export function describeDone(workout: RecentWorkout): string {
     (felt.length > 0 ? `, ${felt.join(", ")}` : "") +
     [...byExercise].map(([exercise, sets]) => `\n    - ${exercise}: ${sets.join(", ")}`).join("")
   );
+}
+
+/** Progress per lift for the coach, one line each: the latest best set, its trend. */
+export function describeProgress(lifts: LiftProgress[]): string {
+  if (lifts.length === 0) {
+    return "Not enough logged yet.";
+  }
+
+  return lifts
+    .map((lift) => {
+      const first = lift.points[0]!;
+      const last = lift.points.at(-1)!;
+      const trend =
+        lift.trend.kind === "stalled"
+          ? `stalled, no new best since ${lift.trend.since}`
+          : lift.trend.kind === "falling"
+            ? `falling since ${lift.trend.since}`
+            : lift.trend.kind === "rising"
+              ? "rising"
+              : "too early to say";
+
+      return (
+        `- ${lift.name}: latest best ${last.top.weightKg} kg × ${last.top.reps} (${last.date}), ` +
+        `estimated 1RM ${first.estimate} → ${last.estimate} kg over ${lift.points.length} workouts; ${trend}`
+      );
+    })
+    .join("\n");
+}
+
+/**
+ * The session the user is about to start, for the coach before it: its exercises as the
+ * program has them, with the weight the logger will suggest today for each.
+ */
+export function describeAhead(session: SessionTree, weights: Record<number, number | null>) {
+  const lines = describeSession(session).split("\n");
+
+  return [
+    lines[0]!.trim(),
+    ...session.exercises.map((prescription, index) => {
+      const weight = weights[prescription.id];
+
+      return `${lines[index + 1]}${weight != null ? `; today ${weight} kg by the progression rule` : ""}`;
+    }),
+  ].join("\n");
 }
