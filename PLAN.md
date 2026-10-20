@@ -184,6 +184,35 @@ Known so far:
       value at the left (Safari's own width and centring); check both against a
       screenshot from the phone.
 
+### 6. Training: a coach that remembers, for the most progress
+
+Asked for 2026-10-20. The goal: the coach knows the training as a whole and steers the
+next sessions by it. That means past sessions, what Mats has written to it, his notes,
+and how a session felt. Today it sees much less:
+
+- the last 6 workouts with their sets and effort (RPE), but not the workouts' notes or
+  the notes on single sets;
+- the last 20 messages of one conversation, which "Clear conversation" wipes;
+- nothing from before those, and nothing it learnt along the way.
+
+To do:
+
+- [ ] **How a session felt:** after finishing, ask briefly (effort is there; add energy,
+      sleep, soreness or pain, and a free note), and let the coach read it.
+- [ ] **Memory:** a running summary per exercise and overall, kept by the coach and
+      updated after each workout and conversation. It should hold how the lifts are
+      progressing, what hurts or was swapped and why, what Mats prefers, and goals.
+      The summary goes into every prompt instead of an ever longer history. Mats can see
+      and correct it.
+- [ ] **Steering the next session:** before a session, the coach looks at the memory
+      and the last sessions and suggests adjustments: weights past the progression
+      rule's, a deload when effort climbs, a swap while something hurts. Each comes
+      as a proposal to accept, today only or in the program.
+- [ ] **Progress to show:** per lift, the trend (estimated 1RM or top set) and where it
+      stalls, so both Mats and the coach see it.
+- [ ] Decide what clearing the conversation does to the memory (keep the memory, clear
+      the chat).
+
 ### Later, maybe
 
 - Golf video tools beyond what pose analysis needs: drawing on the video (lines, angles,
