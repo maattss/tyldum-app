@@ -28,7 +28,7 @@ Mats alone: programs, profile and content are his, not a product for others.
   Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
   1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),
-  four practice sessions, the bag with carry, gaps and wedge ½/¾ swings, profile
+  the bag with carry, gaps and wedge ½/¾ swings, profile
   (handicap 15, main fault slice), and swing videos read for their phases and a few
   measurements (`/golf/swings`).
 - **Huskeliste:** a to-do list without due dates, with undo (`/todo`); the first five
@@ -239,8 +239,9 @@ Known so far:
 - Golf video tools beyond what pose analysis needs: drawing on the video (lines, angles,
   a circle, a head-position box, a plane line) and two swings side by side, synced by a
   chosen frame.
-- Golf practice and rounds (dropped 2026-10-19): log a practice session from the
-  Practice page's templates with a timer; rounds with score, fairways (hit, missed left,
+- Golf practice and rounds (dropped 2026-10-19; the Practice page and its four session
+  templates were removed 2026-10-20, as the drills page holds every drill): log a
+  practice session with a timer; rounds with score, fairways (hit, missed left,
   missed right), greens in regulation, putts and penalties; trends, especially "drives
   missed right". Mulligan (`~/Developer/mulligan`) stays the scoring app.
 - Chart market values on the asset page (the value history and trend show only typed
