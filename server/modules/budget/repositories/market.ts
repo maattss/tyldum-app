@@ -53,9 +53,9 @@ export async function tradesFor(db: Database, assetIds: number[]): Promise<Map<n
  * The instruments these trades name, with their closes and the rates for their
  * currencies, from the earliest trade on.
  *
- * Only the last close of each month and the very latest are sent: a month is valued at
- * its last close, and the month in progress at the latest. A few points per instrument
- * per month instead of twenty.
+ * Only the last close of each month and the latest two are sent: a month is valued at
+ * its last close, the month in progress at the latest, and the day's change against the
+ * one before. A few points per instrument per month instead of twenty.
  */
 export async function marketFor(db: Database, trades: Iterable<Trade>) {
   const all = [...trades];
@@ -128,7 +128,10 @@ function monthStart(date: string): string {
   return `${date.slice(0, 7)}-01`;
 }
 
-/** The last point of each month, plus the latest overall; input oldest first. */
+/**
+ * The last point of each month, plus the latest overall and the one before it (for the
+ * day's change); input oldest first.
+ */
 export function monthEnds(points: readonly PricePoint[]): PricePoint[] {
   const last = new Map<string, PricePoint>();
 
@@ -136,7 +139,16 @@ export function monthEnds(points: readonly PricePoint[]): PricePoint[] {
     last.set(date.slice(0, 7), { date, value });
   }
 
-  return [...last.values()];
+  const kept = [...last.values()];
+  const latest = points[points.length - 1];
+  const before = points[points.length - 2];
+
+  // In an earlier month it is that month's last point, kept already.
+  if (latest && before && before.date.slice(0, 7) === latest.date.slice(0, 7)) {
+    kept.splice(kept.length - 1, 0, { date: before.date, value: before.value });
+  }
+
+  return kept;
 }
 
 /** An instrument by symbol, stored from the provider's quote the first time it is used. */

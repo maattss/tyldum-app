@@ -30,6 +30,7 @@ import {
   type Portfolio,
   type PortfolioAsset,
 } from "@/modules/budget/domain/portfolio";
+import { isStockAccount, stockHoldings } from "@/modules/budget/domain/stocks";
 import {
   currentYearMonth,
   monthLabel,
@@ -73,6 +74,9 @@ const en = {
   recentMonths: "Recent months",
   noMonths: "No months recorded yet.",
   month: "Month",
+  stocks: "Stocks & funds",
+  accounts: (count: number) => `${count} ${count === 1 ? "account" : "accounts"}`,
+  today: "today",
 };
 
 const no: typeof en = {
@@ -99,6 +103,9 @@ const no: typeof en = {
   recentMonths: "Siste måneder",
   noMonths: "Ingen måneder registrert ennå.",
   month: "Måned",
+  stocks: "Aksjer og fond",
+  accounts: (count: number) => `${count} ${count === 1 ? "konto" : "kontoer"}`,
+  today: "i dag",
 };
 
 const messages = { en, no };
@@ -335,27 +342,72 @@ function HoldingsPanel({
         </p>
       ) : (
         <div className="divide-y">
-          {group.map((asset) => (
-            <Link
-              key={asset.id}
-              to={`/budget/assets/${asset.id}`}
-              className="tap hover:text-highlight flex min-h-14 items-center gap-3 py-3 first:pt-0 last:pb-0"
-            >
-              <AssetIcon type={asset.type} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{asset.name}</div>
-                <div className="text-muted-foreground truncate text-sm">
-                  {assetTypeLine(asset, locale)}
+          {group.map((asset) =>
+            isStockAccount(asset) ? (
+              // Every share and fund account adds up to one line, where the first one was.
+              asset === group.find(isStockAccount) && (
+                <StocksRow key="stocks" portfolio={portfolio} now={now} />
+              )
+            ) : (
+              <Link
+                key={asset.id}
+                to={`/budget/assets/${asset.id}`}
+                className="tap hover:text-highlight flex min-h-14 items-center gap-3 py-3 first:pt-0 last:pb-0"
+              >
+                <AssetIcon type={asset.type} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">{asset.name}</div>
+                  <div className="text-muted-foreground truncate text-sm">
+                    {assetTypeLine(asset, locale)}
+                  </div>
                 </div>
-              </div>
-              <div className="shrink-0 text-sm">
-                <ValuationAmount valuation={portfolio.shareOf(asset, now)} />
-              </div>
-            </Link>
-          ))}
+                <div className="shrink-0 text-sm">
+                  <ValuationAmount valuation={portfolio.shareOf(asset, now)} />
+                </div>
+              </Link>
+            ),
+          )}
         </div>
       )}
     </Panel>
+  );
+}
+
+/** Every share and fund account as one line, opening the holding's own page. */
+function StocksRow({ portfolio, now }: { portfolio: Portfolio; now: YearMonth }) {
+  const { kr } = useAmounts();
+  const t = useMessages(messages);
+  const holdings = stockHoldings(portfolio, now);
+
+  if (holdings === null) {
+    return null;
+  }
+
+  const { dayChangeOre } = holdings;
+
+  return (
+    <Link
+      to="/budget/stocks"
+      className="tap hover:text-highlight flex min-h-14 items-center gap-3 py-3 first:pt-0 last:pb-0"
+    >
+      <AssetIcon type="stock" size="sm" />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-medium">{t.stocks}</div>
+        <div className="text-muted-foreground truncate text-sm">
+          {t.accounts(holdings.accounts.length)}
+          {dayChangeOre !== null && dayChangeOre !== 0 && (
+            <>
+              {" · "}
+              <span className={dayChangeOre > 0 ? "text-good" : "text-bad"}>
+                {t.today} {dayChangeOre > 0 ? "+" : MINUS_SIGN}
+                {kr(Math.abs(dayChangeOre))}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="shrink-0 text-sm font-medium tabular-nums">{kr(holdings.valueOre)}</div>
+    </Link>
   );
 }
 

@@ -189,12 +189,12 @@ export class Portfolio {
    * Separates "worth nothing" from "not measured yet", which a chart must draw as a gap
    * rather than a plunge to zero.
    */
-  hasAnyValueBy(at: YearMonth): boolean {
+  hasAnyValueBy(at: YearMonth, assets: readonly PortfolioAsset[] = this.all): boolean {
     const target = monthKey(at);
 
     const end = lastDayOf(at);
 
-    return this.all.some(
+    return assets.some(
       (asset) =>
         asset.values.some((value) => monthKey(value) <= target) ||
         (asset.trades ?? []).some((trade) => trade.date <= end),
@@ -206,6 +206,14 @@ export class Portfolio {
    */
   netWorthSeries(window: readonly YearMonth[]): (Ore | null)[] {
     return window.map((at) => (this.hasAnyValueBy(at) ? this.netWorth(at) : null));
+  }
+
+  /**
+   * What a group of assets the user owns came to in each month of a window, null where
+   * none of them had a value yet.
+   */
+  valueSeries(assets: readonly PortfolioAsset[], window: readonly YearMonth[]): (Ore | null)[] {
+    return window.map((at) => (this.hasAnyValueBy(at, assets) ? this.sumAt(assets, at) : null));
   }
 
   /**

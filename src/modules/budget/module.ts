@@ -42,6 +42,10 @@ export const budgetModule: AppModule = {
       lazy: async () => ({ Component: (await import("./pages/rental")).RentalPage }),
     },
     {
+      path: "stocks",
+      lazy: async () => ({ Component: (await import("./pages/stocks")).StocksPage }),
+    },
+    {
       path: "assets",
       lazy: async () => ({ Component: (await import("./pages/assets")).AssetsPage }),
     },

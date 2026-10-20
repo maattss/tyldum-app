@@ -268,6 +268,21 @@ opening three views. Open it to see each account and instrument under it, with t
 change and the return since bought. The accounts stay as they are underneath; only the
 overview groups them.
 
+Built (2026-10-20), checked over mocked data on a phone and at 1280 px, not yet on
+Mats's own accounts:
+
+- [x] The overview's "What you own" shows every `stock` account as one line, "Aksjer og
+      fond", with the number of accounts and today's change, where the first one stood.
+- [x] `/budget/stocks` (`pages/stocks.tsx`, `domain/stocks.ts`): value now, today's
+      change and the return since bought, the development over 12 months, and each
+      account with its instruments (value, today's change, return). Every figure is the
+      user's share, so instruments add up to their account and accounts to the total.
+- [x] Today's change is the latest close against the one before, each at its own
+      currency rate, on the units held now; on a weekend it is Friday's. The API now
+      sends the close before the latest as well as the month ends (`monthEnds`).
+- [ ] Look at it on the phone with real prices: whether today's change matches the
+      bank's, and whether the funds (a day behind, see Gotchas) read sensibly.
+
 ### Later, maybe
 
 - Golf video tools beyond what pose analysis needs: drawing on the video (lines, angles,
