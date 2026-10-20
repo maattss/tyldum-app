@@ -40,7 +40,7 @@ export default function TrainingHomeCard() {
   const t = useMessages(messages);
 
   if (today.isPending) {
-    return <Skeleton className="h-44 rounded-card" />;
+    return <Skeleton className="h-24 rounded-card" />;
   }
 
   if (today.isError) {
@@ -82,8 +82,11 @@ export default function TrainingHomeCard() {
   const summary = [...named, ...(rest > 0 ? [t.more(rest)] : [])].join(" · ");
 
   return (
-    <Card label={t.next} title={`${next.label}: ${next.name}`} summary={summary}>
-      <span className="text-muted-foreground text-[13px]">{t.thisWeek(thisWeek)}</span>
+    <Card
+      label={`${t.next} · ${t.thisWeek(thisWeek)}`}
+      title={`${next.label}: ${next.name}`}
+      summary={summary}
+    >
       <Button size="lg" className="h-11 px-5" disabled={starting} onClick={() => begin(next.id)}>
         {t.start}
       </Button>
@@ -91,6 +94,10 @@ export default function TrainingHomeCard() {
   );
 }
 
+/**
+ * A compact card: what is next on the left in a few lines, the one button on the right,
+ * so it does not crowd out the rest of home.
+ */
 function Card({
   label,
   title,
@@ -103,19 +110,19 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-card animate-in fade-in flex flex-col gap-1 rounded-card p-5 duration-500">
+    <section className="bg-card animate-in fade-in flex items-center gap-3 rounded-card p-4 duration-500">
       {/* The card's text is the way into Training, not only the small label above it. */}
       <Link
         to="/training"
-        className="tap hover:bg-muted/50 group -m-2 flex flex-col gap-1 rounded-xl p-2"
+        className="tap hover:bg-muted/50 group -m-2 flex min-w-0 flex-1 flex-col rounded-xl p-2"
       >
         <span className="text-muted-foreground group-hover:text-highlight text-[13px]">
           {label}
         </span>
-        <h2 className="font-heading text-[2rem] leading-tight font-bold">{title}</h2>
-        {summary && <p className="text-muted-foreground text-[15px]">{summary}</p>}
+        <h2 className="font-heading truncate text-xl leading-tight font-bold">{title}</h2>
+        {summary && <p className="text-muted-foreground truncate text-[13px]">{summary}</p>}
       </Link>
-      {children && <div className="mt-4 flex items-center justify-between gap-4">{children}</div>}
+      {children && <div className="shrink-0">{children}</div>}
     </section>
   );
 }

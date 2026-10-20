@@ -7,10 +7,12 @@ import { shellMessages } from "@/lib/i18n/shell";
 import { useSignedInUser } from "@/lib/session-hint";
 import { modules } from "@/modules";
 
+/** Home's own order: the next session and the due date at a glance, then the to-dos. */
+const HOME_ORDER = ["training", "baby", "todo"];
+
 /**
- * The front page: the day, then what each module wants to say, in the modules' order (the
- * to-dos first): a card for what to do next, or a row with a figure. A module with
- * nothing for home is not on it.
+ * The front page: the day, then what each module wants to say, in HOME_ORDER: a card for
+ * what to do next, or a row with a figure. A module with nothing for home is not on it.
  */
 export function HomePage() {
   const { user } = useSignedInUser();
@@ -29,7 +31,7 @@ export function HomePage() {
   // Rows next to each other share a list; a card stands on its own between them.
   const groups: { kind: "card" | "row"; modules: typeof modules }[] = [];
 
-  for (const module of modules) {
+  for (const module of HOME_ORDER.flatMap((id) => modules.filter((each) => each.id === id))) {
     const kind = module.home?.kind;
     const last = groups.at(-1);
 
@@ -67,7 +69,7 @@ export function HomePage() {
             const Component = module.home!.Component;
 
             return (
-              <Suspense key={module.id} fallback={<Skeleton className="h-44 rounded-card" />}>
+              <Suspense key={module.id} fallback={<Skeleton className="h-24 rounded-card" />}>
                 <Component />
               </Suspense>
             );
