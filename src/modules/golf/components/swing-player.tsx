@@ -296,7 +296,19 @@ export function SwingPlayer({
         />
       </div>
 
-      <div className="flex items-center gap-2">
+      {/* The timeline across the whole width, the buttons under it, as a phone's player. */}
+      <input
+        type="range"
+        aria-label={t.position}
+        min={0}
+        max={duration || 1}
+        step={0.001}
+        value={time}
+        onChange={(event) => seek(Number(event.target.value))}
+        className="accent-highlight block h-11 w-full"
+      />
+
+      <div className="flex items-center justify-center gap-3">
         <Button
           variant="outline"
           size="icon"
@@ -305,7 +317,12 @@ export function SwingPlayer({
         >
           <ChevronLeft />
         </Button>
-        <Button size="icon" aria-label={playing ? t.pause : t.play} onClick={toggle}>
+        <Button
+          size="icon"
+          className="size-14 rounded-full md:size-14"
+          aria-label={playing ? t.pause : t.play}
+          onClick={toggle}
+        >
           {playing ? <Pause /> : <Play />}
         </Button>
         <Button
@@ -316,16 +333,6 @@ export function SwingPlayer({
         >
           <ChevronRight />
         </Button>
-        <input
-          type="range"
-          aria-label={t.position}
-          min={0}
-          max={duration || 1}
-          step={0.001}
-          value={time}
-          onChange={(event) => seek(Number(event.target.value))}
-          className="accent-highlight h-11 min-w-0 flex-1"
-        />
       </div>
 
       <Chips

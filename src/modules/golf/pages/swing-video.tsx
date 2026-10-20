@@ -164,13 +164,19 @@ function Reader({
   // Bumped when a reading is done, to give the player a new video element (see below).
   const [generation, setGeneration] = useState(0);
 
-  async function read() {
+  /**
+   * Read the video for the swing. A reading that stalls (the phone stops answering
+   * seeks, most often right after a video was added) is tried once more on its own,
+   * with a fresh copy of the video, as a second try had always worked.
+   */
+  async function read(retried = false) {
     if (running.current && !running.current.signal.aborted) {
       return;
     }
 
     const controller = new AbortController();
     running.current = controller;
+    let retry = false;
     setFailed(false);
     setProgress(0);
 
@@ -220,20 +226,29 @@ function Reader({
         hidden.release();
       }
     } catch (error) {
-      if (!controller.signal.aborted) {
+      // By name: pose.ts loads only with a reading, so its class is not imported here.
+      const stalled = error instanceof Error && error.name === "StalledError";
+
+      if (stalled && !retried && !controller.signal.aborted) {
+        retry = true;
+      } else if (!controller.signal.aborted) {
         setFailed(true);
-        // By name: pose.ts loads only with a reading, so its class is not imported here.
-        toast.error(
-          error instanceof Error && error.name === "StalledError" ? t.stalled : t.readFailed,
-        );
+        toast.error(stalled ? t.stalled : t.readFailed);
       }
     } finally {
       // A reading stopped and started again (React's strict mode does that in development)
       // leaves the new one alone.
       if (running.current === controller) {
         running.current = null;
-        setProgress(null);
+
+        if (!retry) {
+          setProgress(null);
+        }
       }
+    }
+
+    if (retry) {
+      await read(true);
     }
   }
 
