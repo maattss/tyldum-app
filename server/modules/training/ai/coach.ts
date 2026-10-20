@@ -53,7 +53,15 @@ When you do propose:
 - At most ${MAX_EXERCISES_PER_SESSION} exercises.
 - Weights are kilograms; for pull-ups and chin-ups the weight is what is added to the body.
 - Reduce volume before intensity: cut sets and exercises before cutting weight.
-- Explain what you changed and why in "reply".`;
+- Explain what you changed and why in "reply".
+
+WORKOUT IN PROGRESS
+
+When WORKOUT IN PROGRESS is given, the user is in the middle of that session, writing
+between sets. Answer about that workout first, short and practical. A proposal then is
+for that session's label, and the user chooses whether it changes today only or the
+program too, so do not ask them which. Keep the exercises they have already logged
+sets for, unchanged, and change only what is still to do.`;
 
 export type CoachContext = {
   programSummary: string;
@@ -63,6 +71,8 @@ export type CoachContext = {
   library: string[];
   /** Handicap, main fault and the latest swing analysis, in a few lines. */
   golf: string;
+  /** The workout the user has open, when they ask from inside it. */
+  workout?: string;
   conversation: { role: ChatRole; content: string }[];
 };
 
@@ -83,6 +93,10 @@ export function buildCoachPrompt(message: string, context: CoachContext): string
     "GOLF:",
     context.golf,
   ];
+
+  if (context.workout) {
+    lines.push("", "WORKOUT IN PROGRESS:", context.workout);
+  }
 
   if (context.conversation.length > 0) {
     lines.push("", "CONVERSATION SO FAR:");

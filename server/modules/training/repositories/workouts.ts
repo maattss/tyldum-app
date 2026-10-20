@@ -11,7 +11,15 @@ import {
   type Target,
 } from "../../../../src/modules/training/domain/progression.js";
 import type { Database } from "../../../db/database.js";
-import { exercises, loggedSets, phases, sessionExercises, sessions, workouts } from "../schema.js";
+import {
+  exercises,
+  loggedSets,
+  phases,
+  sessionExercises,
+  sessions,
+  workoutExercises,
+  workouts,
+} from "../schema.js";
 
 export type Workout = typeof workouts.$inferSelect;
 
@@ -289,8 +297,9 @@ export async function suggestedWeights(
 
 /**
  * A workout with what to do and what is logged: each of the session's exercises with its
- * targets, today's suggested weight and the sets so far, plus any exercise logged that the
- * session does not list. Null if it is not the user's.
+ * targets (or the workout's own, when it was changed for the day), today's suggested
+ * weight and the sets so far, plus any exercise logged that the plan does not list. Null
+ * if it is not the user's.
  */
 export async function workoutDetail(db: Database, userId: string, workoutId: number) {
   const workout = await ownWorkout(db, userId, workoutId);
@@ -301,7 +310,7 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
 
   // The session, its exercises and the sets so far, at once: each needs only the workout.
   const sessionId = workout.sessionId;
-  const [[row], prescriptions, sets] = await Promise.all([
+  const [[row], planned, own, sets] = await Promise.all([
     sessionId
       ? db
           .select({ session: sessions, phase: { id: phases.id, deload: phases.deload } })
@@ -322,6 +331,15 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
       : [],
     db
       .select({
+        prescription: workoutExercises,
+        exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
+      })
+      .from(workoutExercises)
+      .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+      .where(eq(workoutExercises.workoutId, workout.id))
+      .orderBy(asc(workoutExercises.position)),
+    db
+      .select({
         set: loggedSets,
         exercise: { id: exercises.id, name: exercises.name, modality: exercises.modality },
       })
@@ -331,6 +349,14 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
       .orderBy(asc(loggedSets.setNumber)),
   ]);
   const session = row?.session;
+  // The day's own plan wins over the session's; keys differ, so a row is never mistaken
+  // for the other table's.
+  const changed = own.length > 0;
+  const prescriptions = (changed ? own : planned).map(({ prescription, exercise }) => ({
+    key: `${changed ? "w" : "p"}${prescription.id}`,
+    prescription,
+    exercise,
+  }));
   const past = row
     ? await history(
         db,
@@ -352,10 +378,12 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
   return {
     ...workout,
     sessionNotes: session?.notes ?? null,
+    /** Whether today's exercises were changed from the session's, for today only. */
+    changedForToday: changed,
     exercises: [
-      ...prescriptions.map(({ prescription, exercise }) => {
+      ...prescriptions.map(({ key, prescription, exercise }) => {
         return {
-          key: `p${prescription.id}`,
+          key,
           exercise,
           target: prescription,
           last: past?.last(exercise.id) ?? [],

@@ -33,6 +33,7 @@ import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { ScalePicker } from "../components/scale-picker";
 import { StatusBadge } from "../components/status-badge";
+import { WorkoutCoach } from "../components/workout-coach";
 import {
   describeTargets,
   formatDay,
@@ -85,6 +86,7 @@ const en = {
   skipRest: "Skip rest",
   restOver: "Rest over",
   finish: "Finish workout",
+  changedForToday: "Changed for today by the coach; the program is as it was.",
   skip: "Skip workout",
   reopen: "Open it again",
   anotherOpen: "Another workout is in progress. Finish or discard it first.",
@@ -137,6 +139,7 @@ const no: typeof en = {
   skipRest: "Hopp over pausen",
   restOver: "Pausen er over",
   finish: "Fullfør økten",
+  changedForToday: "Endret for i dag av coachen; programmet er som før.",
   skip: "Hopp over økten",
   reopen: "Åpne den igjen",
   anotherOpen: "En annen økt er i gang. Fullfør eller forkast den først.",
@@ -271,8 +274,14 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
           <h1 className="page-title">
             {workout.label}: {workout.name}
           </h1>
-          <StatusBadge state={workout.state} />
+          <div className="flex items-center gap-2">
+            <StatusBadge state={workout.state} />
+            {workout.state === "in_progress" && <WorkoutCoach workoutId={workout.id} />}
+          </div>
         </div>
+        {workout.changedForToday && (
+          <p className="text-highlight mt-1 text-sm">{t.changedForToday}</p>
+        )}
         {workout.sessionNotes && (
           <p className="text-muted-foreground mt-1 text-sm">{workout.sessionNotes}</p>
         )}

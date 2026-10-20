@@ -1,4 +1,5 @@
 import type { ProgramTree, SessionTree } from "../repositories/programs.js";
+import type { WorkoutDetail } from "../repositories/workouts.js";
 
 type RecentWorkout = {
   label: string;
@@ -103,6 +104,52 @@ function describeSession(session: SessionTree): string {
     }
 
     lines.push(`    - ${parts.join(" ")}`);
+  }
+
+  return lines.join("\n");
+}
+
+/**
+ * The workout the user has open, for the coach mid-session: each exercise with its
+ * targets, today's suggested weight, the sets logged so far, and where they are.
+ */
+export function describeWorkout(workout: WorkoutDetail): string {
+  const current = workout.exercises.find(
+    (entry) => entry.target !== null && entry.sets.length < (entry.target.targetSets ?? 1),
+  );
+  const lines = [
+    `${workout.label} ${workout.name}, ${workout.performedOn}` +
+      (workout.changedForToday ? " (changed for today only)" : ""),
+  ];
+
+  for (const entry of workout.exercises) {
+    const target = entry.target;
+    const parts = [entry.exercise.name];
+
+    if (target?.targetSets) {
+      parts.push(`${target.targetSets}x${target.targetReps ?? "?"}`);
+    }
+
+    if (entry.suggestion?.weightKg != null) {
+      parts.push(`today ${entry.suggestion.weightKg} kg`);
+    }
+
+    if (target === null) {
+      parts.push("(not planned, added today)");
+    }
+
+    const done = entry.sets.map((set) =>
+      set.weightKg !== null
+        ? `${set.weightKg} kg × ${set.reps ?? "?"}`
+        : set.reps !== null
+          ? `${set.reps} reps`
+          : "done",
+    );
+
+    lines.push(
+      `  - ${parts.join(" ")}: ${done.length > 0 ? `logged ${done.join(", ")}` : "nothing logged"}` +
+        (entry === current ? "  <- doing now" : ""),
+    );
   }
 
   return lines.join("\n");

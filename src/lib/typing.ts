@@ -1,0 +1,58 @@
+import { useSyncExternalStore } from "react";
+
+/**
+ * Marks the page with `data-typing` on <html> while a text field has focus on a touch
+ * screen, where the keyboard is up. The phone's tab bar then steps aside and a pinned
+ * message box drops to the keyboard (`in-data-typing:`), instead of both stacking over it
+ * and leaving a sliver of the page.
+ */
+export function watchTyping(root: HTMLElement = document.documentElement): void {
+  const touch = window.matchMedia("(pointer: coarse)");
+  const update = () => {
+    const field = document.activeElement;
+    const typing =
+      touch.matches &&
+      field instanceof HTMLElement &&
+      (field.isContentEditable ||
+        field instanceof HTMLTextAreaElement ||
+        (field instanceof HTMLInputElement && TEXT_TYPES.has(field.type)));
+
+    root.toggleAttribute("data-typing", typing);
+  };
+
+  document.addEventListener("focusin", update);
+  // After focus has moved on: focusout fires before the next field has it.
+  document.addEventListener("focusout", () => setTimeout(update));
+}
+
+/** Inputs that bring up the keyboard; a checkbox or a date picker does not. */
+const TEXT_TYPES = new Set(["text", "search", "email", "url", "tel", "password", "number"]);
+
+/**
+ * How much of the bottom of the layout viewport the on-screen keyboard covers, in pixels:
+ * a fixed panel at `bottom: 0` (a sheet) sits behind an iPhone's keyboard unless it is
+ * lifted by this much. Zero without a keyboard, or where the browser resizes the page.
+ */
+export function useKeyboardInset(): number {
+  return useSyncExternalStore(subscribe, keyboardInset, () => 0);
+}
+
+function subscribe(onChange: () => void) {
+  const viewport = window.visualViewport;
+
+  viewport?.addEventListener("resize", onChange);
+  viewport?.addEventListener("scroll", onChange);
+
+  return () => {
+    viewport?.removeEventListener("resize", onChange);
+    viewport?.removeEventListener("scroll", onChange);
+  };
+}
+
+function keyboardInset(): number {
+  const viewport = window.visualViewport;
+
+  return viewport
+    ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
+    : 0;
+}

@@ -176,6 +176,13 @@
       "when": 1792414080500,
       "tag": "0024_golf_swing_coaching",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1792515867043,
+      "tag": "0025_training_workout_exercises",
+      "breakpoints": true
     }
   ]
 }

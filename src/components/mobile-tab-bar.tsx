@@ -55,7 +55,8 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label={inModule ? module.name[locale] : t.navigation}
-      className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1.25rem)] z-40 md:hidden"
+      // Out of the way while the keyboard is up (see typing.ts).
+      className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1.25rem)] z-40 in-data-typing:hidden md:hidden"
     >
       {/* Keyed by what it holds, so the tabs fade over when you go into a module or out. */}
       <div

@@ -15,6 +15,7 @@ import {
   programs,
   sessionExercises,
   sessions,
+  workoutExercises,
   workouts,
 } from "../schema.js";
 
@@ -192,8 +193,16 @@ function prescriptionRow(
   exercise: ExerciseDefinition,
   ids: Map<string, number>,
 ) {
+  return { sessionId, ...prescriptionFields(position, exercise, ids) };
+}
+
+/** An exercise's targets as a row has them, whichever table the row is in. */
+function prescriptionFields(
+  position: number,
+  exercise: ExerciseDefinition,
+  ids: Map<string, number>,
+) {
   return {
-    sessionId,
     position,
     exerciseId: ids.get(exercise.exercise.trim().toLowerCase())!,
     targetSets: exercise.sets ?? null,
@@ -379,38 +388,103 @@ export async function replaceSessionExercises(
       .from(sessionExercises)
       .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id))
       .where(eq(sessionExercises.sessionId, sessionId));
-    const before = new Map(current.map((row) => [row.name.toLowerCase(), row.prescription]));
 
     await tx.delete(sessionExercises).where(eq(sessionExercises.sessionId, sessionId));
 
     if (planned.length > 0) {
-      await tx.insert(sessionExercises).values(
-        planned.map((exercise, index) => {
-          const was = before.get(exercise.exerciseName.trim().toLowerCase());
-
-          return prescriptionRow(
-            sessionId,
-            index + 1,
-            {
-              exercise: exercise.exerciseName,
-              sets: exercise.sets ?? was?.targetSets ?? undefined,
-              reps: exercise.reps ?? was?.targetReps ?? undefined,
-              weightKg: exercise.weightKg ?? was?.targetWeightKg ?? undefined,
-              rpe: exercise.rpe ?? was?.targetRpe ?? undefined,
-              restSeconds: exercise.restSeconds ?? was?.restSeconds ?? undefined,
-              durationSeconds: exercise.durationSeconds ?? was?.targetDurationSeconds ?? undefined,
-              distanceMeters: exercise.distanceMeters ?? was?.targetDistanceMeters ?? undefined,
-              incrementKg: exercise.incrementKg ?? was?.incrementKg,
-              superset: exercise.superset ?? was?.superset ?? undefined,
-              notes: exercise.notes ?? was?.notes ?? undefined,
-            },
-            ids,
-          );
-        }),
-      );
+      await tx
+        .insert(sessionExercises)
+        .values(merged(planned, current, ids).map((fields) => ({ sessionId, ...fields })));
     }
 
     return planned.length;
+  });
+}
+
+/**
+ * Replace what a workout does today only, as accepting a coach's proposal for "today"
+ * does mid-session: the workout gets its own plan (see `workoutExercises`), and its
+ * session is left as it was. Merged with what the workout was doing, as above.
+ */
+export async function replaceWorkoutExercises(
+  db: Database,
+  userId: string,
+  workout: { id: number; sessionId: number | null },
+  planned: PlannedExercise[],
+): Promise<number> {
+  return db.transaction(async (tx) => {
+    const ids = await resolveExerciseIds(
+      tx,
+      userId,
+      planned.map((exercise) => exercise.exerciseName),
+    );
+    const own = await tx
+      .select({ prescription: workoutExercises, name: exercises.name })
+      .from(workoutExercises)
+      .innerJoin(exercises, eq(workoutExercises.exerciseId, exercises.id))
+      .where(eq(workoutExercises.workoutId, workout.id));
+    const current =
+      own.length > 0 || workout.sessionId === null
+        ? own
+        : await tx
+            .select({ prescription: sessionExercises, name: exercises.name })
+            .from(sessionExercises)
+            .innerJoin(exercises, eq(sessionExercises.exerciseId, exercises.id))
+            .where(eq(sessionExercises.sessionId, workout.sessionId));
+
+    await tx.delete(workoutExercises).where(eq(workoutExercises.workoutId, workout.id));
+
+    if (planned.length > 0) {
+      await tx
+        .insert(workoutExercises)
+        .values(
+          merged(planned, current, ids).map((fields) => ({ workoutId: workout.id, ...fields })),
+        );
+    }
+
+    return planned.length;
+  });
+}
+
+/** Back to the session's plan: a change for today is dropped when the program changes. */
+export async function clearWorkoutExercises(db: Database, workoutId: number): Promise<void> {
+  await db.delete(workoutExercises).where(eq(workoutExercises.workoutId, workoutId));
+}
+
+type Prescription = Omit<typeof sessionExercises.$inferSelect, "id" | "sessionId">;
+
+/**
+ * A proposal's exercises as rows. An exercise already planned keeps whatever the proposal
+ * leaves out (its increment, superset, rest, notes), so accepting a change to one
+ * exercise does not quietly reset the others.
+ */
+function merged(
+  planned: PlannedExercise[],
+  current: { prescription: Prescription; name: string }[],
+  ids: Map<string, number>,
+) {
+  const before = new Map(current.map((row) => [row.name.toLowerCase(), row.prescription]));
+
+  return planned.map((exercise, index) => {
+    const was = before.get(exercise.exerciseName.trim().toLowerCase());
+
+    return prescriptionFields(
+      index + 1,
+      {
+        exercise: exercise.exerciseName,
+        sets: exercise.sets ?? was?.targetSets ?? undefined,
+        reps: exercise.reps ?? was?.targetReps ?? undefined,
+        weightKg: exercise.weightKg ?? was?.targetWeightKg ?? undefined,
+        rpe: exercise.rpe ?? was?.targetRpe ?? undefined,
+        restSeconds: exercise.restSeconds ?? was?.restSeconds ?? undefined,
+        durationSeconds: exercise.durationSeconds ?? was?.targetDurationSeconds ?? undefined,
+        distanceMeters: exercise.distanceMeters ?? was?.targetDistanceMeters ?? undefined,
+        incrementKg: exercise.incrementKg ?? was?.incrementKg,
+        superset: exercise.superset ?? was?.superset ?? undefined,
+        notes: exercise.notes ?? was?.notes ?? undefined,
+      },
+      ids,
+    );
   });
 }
 

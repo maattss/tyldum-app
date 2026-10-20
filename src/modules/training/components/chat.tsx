@@ -10,11 +10,14 @@ export function ChatLog({
   turns,
   thinking,
   thinkingLabel,
+  docked = false,
   children,
 }: {
   turns: ChatTurn[];
   thinking: boolean;
   thinkingLabel: string;
+  /** In a sheet, which scrolls on its own with the message box below it. */
+  docked?: boolean;
   /** Shown after the last message, e.g. a proposal to accept. */
   children?: ReactNode;
 }) {
@@ -51,7 +54,7 @@ export function ChatLog({
       )}
       {children}
       {/* Scrolled to with room below, clear of the pinned message box and the tab bar. */}
-      <div ref={end} className="scroll-mb-44 md:scroll-mb-24" />
+      <div ref={end} className={docked ? "scroll-mb-4" : "scroll-mb-44 md:scroll-mb-24"} />
     </div>
   );
 }
@@ -64,11 +67,14 @@ export function ChatComposer({
   placeholder,
   sendLabel,
   disabled,
+  docked = false,
   onSend,
 }: {
   placeholder: string;
   sendLabel: string;
   disabled: boolean;
+  /** At the bottom of a sheet rather than pinned over the page's tab bar. */
+  docked?: boolean;
   /** False when the message did not get through: it goes back in the box to try again. */
   onSend: (message: string) => Promise<boolean>;
 }) {
@@ -93,9 +99,14 @@ export function ChatComposer({
   return (
     <form
       onSubmit={(event) => void submit(event)}
-      // Pinned above the phone's tab bar (bottom offset + its 4rem + a gap), so it can be
-      // reached without scrolling to the end of a long conversation.
-      className="bg-background sticky bottom-[calc(max(env(safe-area-inset-bottom),1.25rem)+4.5rem)] z-30 flex items-end gap-2 rounded-2xl border p-2 shadow-lg shadow-black/10 md:bottom-4"
+      // On a page, pinned above the phone's tab bar (bottom offset + its 4rem + a gap), so
+      // it can be reached without scrolling to the end of a long conversation. While typing
+      // the tab bar steps aside for the keyboard (see typing.ts), and the box drops to it.
+      className={cn(
+        "bg-background flex items-end gap-2 rounded-2xl border p-2",
+        !docked &&
+          "sticky bottom-[calc(max(env(safe-area-inset-bottom),1.25rem)+4.5rem)] z-30 shadow-lg shadow-black/10 in-data-typing:bottom-2 md:bottom-4",
+      )}
     >
       <textarea
         value={text}

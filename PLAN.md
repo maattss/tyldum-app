@@ -22,7 +22,9 @@ Mats alone: programs, profile and content are his, not a product for others.
   session with suggested weights across phases and deloads, the workout logger with a
   rest timer and undo, log, program, exercise library, and a coach on
   `anthropic/claude-haiku-5.5` through AI Gateway that can propose a session's
-  exercises. **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
+  exercises. Mid-session the coach opens in a sheet from the logger, sees what is
+  logged, and a proposal can change today only (`training_workout_exercises`) or the
+  program. **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
   Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
   1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),
@@ -40,9 +42,10 @@ Mats alone: programs, profile and content are his, not a product for others.
 ## Next steps, in order
 
 Reordered 2026-10-19: performance first, then the desktop, then pose analysis and the
-swing coach. Practice and round logging is dropped for now. Steps 1 to 4 are built;
-**next is step 5**, fine-tuning the swing analysis and coach (begun 2026-10-20: reading
-again, moving a phase, the stuck reading; the rest wants the iPhone).
+swing coach. Practice and round logging is dropped for now. Steps 1 to 4 are built.
+Reordered again 2026-10-20: **next is step 5**, a training coach that remembers, then
+step 6, fine-tuning the swing analysis and coach (begun 2026-10-20: reading again, moving
+a phase, the stuck reading; the rest wants the iPhone).
 
 ### 1. Performance and smoothness review (M)
 
@@ -155,7 +158,36 @@ Left:
 - [ ] Try the swing coach in production on a few swings: whether its points are useful,
       and what a reading costs in AI Gateway credits.
 
-### 5. Golf: fine-tune the swing analysis and coach (next)
+### 5. Training: a coach that remembers, for the most progress (next)
+
+Asked for 2026-10-20. The goal: the coach knows the training as a whole and steers the
+next sessions by it. That means past sessions, what Mats has written to it, his notes,
+and how a session felt. Today it sees much less:
+
+- the last 6 workouts with their sets and effort (RPE), but not the workouts' notes or
+  the notes on single sets;
+- the last 20 messages of one conversation, which "Clear conversation" wipes;
+- nothing from before those, and nothing it learnt along the way.
+
+To do:
+
+- [ ] **How a session felt:** after finishing, ask briefly (effort is there; add energy,
+      sleep, soreness or pain, and a free note), and let the coach read it.
+- [ ] **Memory:** a running summary per exercise and overall, kept by the coach and
+      updated after each workout and conversation. It should hold how the lifts are
+      progressing, what hurts or was swapped and why, what Mats prefers, and goals.
+      The summary goes into every prompt instead of an ever longer history. Mats can see
+      and correct it.
+- [ ] **Steering the next session:** before a session, the coach looks at the memory
+      and the last sessions and suggests adjustments: weights past the progression
+      rule's, a deload when effort climbs, a swap while something hurts. Each comes
+      as a proposal to accept, today only or in the program.
+- [ ] **Progress to show:** per lift, the trend (estimated 1RM or top set) and where it
+      stalls, so both Mats and the coach see it.
+- [ ] Decide what clearing the conversation does to the memory (keep the memory, clear
+      the chat).
+
+### 6. Golf: fine-tune the swing analysis and coach
 
 Asked for 2026-10-19: it works, but not well enough, with many bugs. Start by going
 through it on the iPhone with Mats and listing what goes wrong before changing code.

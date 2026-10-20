@@ -257,7 +257,7 @@ export function useSendToCoach() {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: { message: string; locale: "en" | "no" }) =>
+    mutationFn: async (input: { message: string; locale: "en" | "no"; workoutId?: number }) =>
       okJson(training.coach.$post({ query: on(), json: input })),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.coach }),
   });

@@ -64,13 +64,26 @@ export const exerciseInput = z.object({
 export const coachMessageInput = z.object({
   message: z.string().trim().min(1).max(2000),
   locale,
+  /** The workout the user is asking from, mid-session; the coach then sees it. */
+  workoutId: z.number().int().positive().optional(),
 });
 
-/** Accept a coach proposal: the session's exercises as they should be afterwards. */
-export const applyProposalInput = z.object({
-  sessionId: z.number().int().positive(),
-  exercises: z.array(plannedExerciseSchema).min(1).max(MAX_EXERCISES_PER_SESSION),
-});
+/**
+ * Accept a coach proposal: the session's exercises as they should be afterwards. "today"
+ * changes only the open workout (`workoutId`); "program" changes the session, and the
+ * open workout follows it.
+ */
+export const applyProposalInput = z
+  .object({
+    sessionId: z.number().int().positive(),
+    exercises: z.array(plannedExerciseSchema).min(1).max(MAX_EXERCISES_PER_SESSION),
+    scope: z.enum(["today", "program"]).default("program"),
+    workoutId: z.number().int().positive().optional(),
+  })
+  .refine((input) => input.scope === "program" || input.workoutId !== undefined, {
+    message: "A change for today needs the workout.",
+    path: ["workoutId"],
+  });
 
 export type LogSetInput = z.infer<typeof logSetInput>;
 export type UpdateSetInput = z.infer<typeof updateSetInput>;
