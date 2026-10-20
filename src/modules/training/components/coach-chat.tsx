@@ -143,7 +143,7 @@ export function CoachChat({
   return docked ? (
     // The conversation scrolls; the box stays at the bottom of the sheet.
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
         {log}
       </div>
       {/* Clear of the home indicator, but not while the keyboard is up and covers it. */}

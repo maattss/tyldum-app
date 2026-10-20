@@ -36,6 +36,8 @@ export const trainingModule: AppModule = {
     {
       path: "coach",
       lazy: async () => ({ Component: (await import("./pages/coach")).CoachPage }),
+      // A chat of its own, as a phone's messages app: no tab bar under the conversation.
+      handle: { focused: true },
     },
     {
       // Under the program, so the Program tab stays current: four tabs fit a phone.
