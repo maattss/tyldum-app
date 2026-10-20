@@ -259,6 +259,15 @@ Known so far:
       videos (he is to send 5 to 10 originals: down the line and face on, driver and
       irons, sun and cloud, one long clip with walking up and waggles).
 
+### 7. Budget: shares and funds as one holding
+
+Asked for 2026-10-20. On the net worth overview, every share and fund account (each
+stock account, fund account, or whatever account it sits in) should add up to one line,
+"Aksjer og fond", with its value and development over time. Following them now means
+opening three views. Open it to see each account and instrument under it, with today's
+change and the return since bought. The accounts stay as they are underneath; only the
+overview groups them.
+
 ### Later, maybe
 
 - Golf video tools beyond what pose analysis needs: drawing on the video (lines, angles,
