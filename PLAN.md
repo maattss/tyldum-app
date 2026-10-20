@@ -42,9 +42,10 @@ Mats alone: programs, profile and content are his, not a product for others.
 ## Next steps, in order
 
 Reordered 2026-10-19: performance first, then the desktop, then pose analysis and the
-swing coach. Practice and round logging is dropped for now. Steps 1 to 4 are built;
-**next is step 5**, fine-tuning the swing analysis and coach (begun 2026-10-20: reading
-again, moving a phase, the stuck reading; the rest wants the iPhone).
+swing coach. Practice and round logging is dropped for now. Steps 1 to 4 are built.
+Reordered again 2026-10-20: **next is step 5**, a training coach that remembers, then
+step 6, fine-tuning the swing analysis and coach (begun 2026-10-20: reading again, moving
+a phase, the stuck reading; the rest wants the iPhone).
 
 ### 1. Performance and smoothness review (M)
 
@@ -157,34 +158,7 @@ Left:
 - [ ] Try the swing coach in production on a few swings: whether its points are useful,
       and what a reading costs in AI Gateway credits.
 
-### 5. Golf: fine-tune the swing analysis and coach (next)
-
-Asked for 2026-10-19: it works, but not well enough, with many bugs. Start by going
-through it on the iPhone with Mats and listing what goes wrong before changing code.
-Known so far:
-
-- [ ] The video on screen went black or froze after reading (the lines still moved);
-      fixed by a new player element, but it came back twice in different forms, so
-      check it on every change.
-- [ ] "Hands outside" is noisy: 0.1, 3.6 and 4.9 cm for the same video depending on
-      how it was read. Below the 8 cm line, but not a number to trust on its own.
-- [ ] Phases and lines need checking on more swings: face on, other clubs, other light,
-      a longer clip with walking up and waggles.
-- [ ] The coach's answers and its waiting screen need trying on real swings, and its
-      cost per reading measuring.
-- [x] Read a video again ("Read again"), and move a phase by hand to the frame showing
-      ("Move a phase here", only where the phases stay in order); the measurements
-      follow, and the keyframes are made again on saving (2026-10-20).
-- [x] A reading stuck at 1 % (2026-10-19): the player now clears its `src` once its
-      element has left the page (also the one replaced after a reading), and a reading
-      stops with "Try again" after three seeks in a row time out (2026-10-20). Check on
-      the iPhone that it does not come back.
-- [ ] The save form on the iPhone looks off: the club select's options have too much
-      space, and a field sits outside its box. The date field now fills its box with the
-      value at the left (Safari's own width and centring); check both against a
-      screenshot from the phone.
-
-### 6. Training: a coach that remembers, for the most progress
+### 5. Training: a coach that remembers, for the most progress (next)
 
 Asked for 2026-10-20. The goal: the coach knows the training as a whole and steers the
 next sessions by it. That means past sessions, what Mats has written to it, his notes,
@@ -212,6 +186,33 @@ To do:
       stalls, so both Mats and the coach see it.
 - [ ] Decide what clearing the conversation does to the memory (keep the memory, clear
       the chat).
+
+### 6. Golf: fine-tune the swing analysis and coach
+
+Asked for 2026-10-19: it works, but not well enough, with many bugs. Start by going
+through it on the iPhone with Mats and listing what goes wrong before changing code.
+Known so far:
+
+- [ ] The video on screen went black or froze after reading (the lines still moved);
+      fixed by a new player element, but it came back twice in different forms, so
+      check it on every change.
+- [ ] "Hands outside" is noisy: 0.1, 3.6 and 4.9 cm for the same video depending on
+      how it was read. Below the 8 cm line, but not a number to trust on its own.
+- [ ] Phases and lines need checking on more swings: face on, other clubs, other light,
+      a longer clip with walking up and waggles.
+- [ ] The coach's answers and its waiting screen need trying on real swings, and its
+      cost per reading measuring.
+- [x] Read a video again ("Read again"), and move a phase by hand to the frame showing
+      ("Move a phase here", only where the phases stay in order); the measurements
+      follow, and the keyframes are made again on saving (2026-10-20).
+- [x] A reading stuck at 1 % (2026-10-19): the player now clears its `src` once its
+      element has left the page (also the one replaced after a reading), and a reading
+      stops with "Try again" after three seeks in a row time out (2026-10-20). Check on
+      the iPhone that it does not come back.
+- [ ] The save form on the iPhone looks off: the club select's options have too much
+      space, and a field sits outside its box. The date field now fills its box with the
+      value at the left (Safari's own width and centring); check both against a
+      screenshot from the phone.
 
 ### Later, maybe
 
