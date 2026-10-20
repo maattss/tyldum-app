@@ -139,33 +139,47 @@ export async function completedBetween(db: Database, userId: string, from: IsoDa
 }
 
 /** The latest finished workouts with every set, for the coach's prompt. */
-export async function recentWorkoutsWithSets(db: Database, userId: string, limit = 6) {
+export async function recentWorkoutsWithSets(db: Database, userId: string, limit = 10) {
   const recent = await db
     .select()
     .from(workouts)
     .where(and(eq(workouts.userId, userId), ne(workouts.state, "in_progress")))
     .orderBy(desc(workouts.performedOn), desc(workouts.id))
     .limit(limit);
-  const sets = recent.length
+
+  return withSets(db, recent.reverse());
+}
+
+/** One workout with its sets, as recentWorkoutsWithSets gives them; null if not the user's. */
+export async function workoutWithSets(db: Database, userId: string, workoutId: number) {
+  const workout = await ownWorkout(db, userId, workoutId);
+
+  return workout === null ? null : (await withSets(db, [workout]))[0]!;
+}
+
+async function withSets(db: Database, list: Workout[]) {
+  const sets = list.length
     ? await db
         .select({
           workoutId: loggedSets.workoutId,
           exercise: exercises.name,
           reps: loggedSets.reps,
           weightKg: loggedSets.weightKg,
+          rpe: loggedSets.rpe,
+          notes: loggedSets.notes,
         })
         .from(loggedSets)
         .innerJoin(exercises, eq(loggedSets.exerciseId, exercises.id))
         .where(
           inArray(
             loggedSets.workoutId,
-            recent.map((workout) => workout.id),
+            list.map((workout) => workout.id),
           ),
         )
         .orderBy(asc(loggedSets.exerciseId), asc(loggedSets.setNumber))
     : [];
 
-  return recent.reverse().map((workout) => ({
+  return list.map((workout) => ({
     ...workout,
     sets: sets.filter((set) => set.workoutId === workout.id),
   }));
@@ -497,6 +511,9 @@ export async function finishWorkout(
       state: input.state,
       completedAt: input.state === "completed" ? new Date() : null,
       ...(input.perceivedExertion !== undefined && { perceivedExertion: input.perceivedExertion }),
+      ...(input.energy !== undefined && { energy: input.energy }),
+      ...(input.sleep !== undefined && { sleep: input.sleep }),
+      ...(input.pain !== undefined && { pain: input.pain }),
       ...(input.notes !== undefined && { notes: input.notes }),
     })
     .where(eq(workouts.id, workoutId))

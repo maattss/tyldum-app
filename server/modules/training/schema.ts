@@ -188,6 +188,11 @@ export const workouts = pgTable(
     completedAt: timestamp("completed_at", { withTimezone: true }),
     /** How hard the session felt as a whole, 1-10. */
     perceivedExertion: smallint("perceived_exertion"),
+    /** How the body was that day, 1 (flat, slept badly) to 5 (fresh, slept well). */
+    energy: smallint("energy"),
+    sleep: smallint("sleep"),
+    /** Where it hurt or was sore, in the user's words; the coach keeps it in mind. */
+    pain: text("pain"),
     notes: text("notes"),
     createdAt,
   },
@@ -201,6 +206,11 @@ export const workouts = pgTable(
       "training_workouts_perceived_exertion",
       sql`${table.perceivedExertion} is null or ${table.perceivedExertion} between 1 and 10`,
     ),
+    check(
+      "training_workouts_energy",
+      sql`${table.energy} is null or ${table.energy} between 1 and 5`,
+    ),
+    check("training_workouts_sleep", sql`${table.sleep} is null or ${table.sleep} between 1 and 5`),
   ],
 );
 
@@ -260,3 +270,15 @@ export const chatMessages = pgTable(
   },
   (table) => [index("training_chat_messages_user_id").on(table.userId, table.createdAt)],
 );
+
+/**
+ * What the coach remembers about the user's training, beyond the last few workouts and
+ * messages: how the lifts are going, what hurts or was swapped and why, preferences and
+ * goals. Plain text the coach rewrites after each workout and conversation, and the user
+ * can read and correct. One per user; clearing the conversation leaves it.
+ */
+export const coachMemory = pgTable("training_coach_memory", {
+  userId: text("user_id").primaryKey(),
+  content: text("content").notNull(),
+  updatedAt,
+});

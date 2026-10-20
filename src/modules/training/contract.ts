@@ -50,7 +50,22 @@ export const startWorkoutInput = z.object({
 export const finishWorkoutInput = z.object({
   state: z.enum(["completed", "skipped", "in_progress"]).default("completed"),
   perceivedExertion: z.number().int().min(1).max(10).nullable().optional(),
+  /** How the body was that day: energy and last night's sleep, 1 (poor) to 5 (great). */
+  energy: z.number().int().min(1).max(5).nullable().optional(),
+  sleep: z.number().int().min(1).max(5).nullable().optional(),
+  /** Where it hurt or was sore, if anywhere. */
+  pain: z.string().trim().max(500).nullable().optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
+  /** The language the coach's memory of this workout is written in. */
+  locale: locale.optional(),
+});
+
+/** How long the coach's memory may grow; it is rewritten to stay under this. */
+export const MAX_MEMORY_LENGTH = 4000;
+
+/** The user's own correction of what the coach remembers. */
+export const memoryInput = z.object({
+  content: z.string().trim().max(MAX_MEMORY_LENGTH),
 });
 
 export const exerciseInput = z.object({

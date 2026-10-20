@@ -29,12 +29,17 @@ export function watchTyping(root: HTMLElement = document.documentElement): void 
 const TEXT_TYPES = new Set(["text", "search", "email", "url", "tel", "password", "number"]);
 
 /**
- * How much of the bottom of the layout viewport the on-screen keyboard covers, in pixels:
- * a fixed panel at `bottom: 0` (a sheet) sits behind an iPhone's keyboard unless it is
- * lifted by this much. Zero without a keyboard, or where the browser resizes the page.
+ * Where the on-screen keyboard leaves room, in pixels: how much of the bottom of the
+ * layout viewport it covers (a fixed panel at `bottom: 0`, a sheet, sits behind an
+ * iPhone's keyboard unless lifted by this much) and how tall the visible part is (the
+ * page may also be scrolled up, so a panel taller than this loses its top, and its close
+ * button, off screen). Null without a keyboard.
  */
-export function useKeyboardInset(): number {
-  return useSyncExternalStore(subscribe, keyboardInset, () => 0);
+export function useKeyboard(): { inset: number; height: number } | null {
+  const inset = useSyncExternalStore(subscribe, keyboardInset, () => 0);
+  const height = useSyncExternalStore(subscribe, visibleHeight, () => 0);
+
+  return inset > 0 ? { inset, height } : null;
 }
 
 function subscribe(onChange: () => void) {
@@ -55,4 +60,8 @@ function keyboardInset(): number {
   return viewport
     ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
     : 0;
+}
+
+function visibleHeight(): number {
+  return Math.round(window.visualViewport?.height ?? window.innerHeight);
 }

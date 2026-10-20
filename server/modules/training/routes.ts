@@ -9,6 +9,7 @@ import {
   exerciseInput,
   finishWorkoutInput,
   logSetInput,
+  memoryInput,
   startWorkoutInput,
   updateProgramInput,
   updateSetInput,
@@ -20,9 +21,11 @@ import { type AppEnv, idFrom, json } from "../../http.js";
 // The golf module's summary, so the coach can train for the golf too.
 import { golfSummary } from "../golf/summary.js";
 import { askCoach } from "./ai/coach.js";
-import { describeProgram, describeWorkout } from "./ai/context.js";
+import { describeDone, describeProgram, describeWorkout } from "./ai/context.js";
+import { updateMemory } from "./ai/memory.js";
 import { appendMessages, clearMessages, recentMessages } from "./repositories/chat.js";
 import { createExercise, listExercises } from "./repositories/exercises.js";
+import { getMemory, saveMemory } from "./repositories/memory.js";
 import {
   currentProgram,
   deleteProgram,
@@ -53,12 +56,15 @@ import {
   suggestedWeights,
   updateSet,
   workoutDetail,
+  workoutWithSets,
 } from "./repositories/workouts.js";
 
 type Dependencies = {
   database: () => Database;
   /** The model behind the coach; a fake in tests. */
   model: LanguageModel;
+  /** Run work after the response has gone (Vercel's waitUntil); see `remember`. */
+  defer: (task: () => Promise<void>) => void;
 };
 
 /** How many earlier messages the coach sees. */
@@ -120,7 +126,40 @@ async function withModel<T>(
  * The training module's routes, mounted at /api/training behind the session check.
  * Another user's ids answer 404, exactly as ids that do not exist.
  */
-export function trainingRoutes({ database, model }: Dependencies) {
+export function trainingRoutes({ database, model, defer }: Dependencies) {
+  /**
+   * Fold something new into what the coach remembers, after the response, so neither
+   * finishing a workout nor the coach's reply waits for a second model call. A failure
+   * only means the memory misses this one; it is logged, not shown.
+   */
+  function remember(
+    db: Database,
+    userId: string,
+    locale: Locale,
+    event: () => Promise<string | null>,
+  ) {
+    defer(async () => {
+      try {
+        const what = await event();
+
+        if (what === null) {
+          return;
+        }
+
+        const memory = await getMemory(db, userId);
+        const updated = await updateMemory(model, {
+          memory: memory?.content ?? null,
+          event: what,
+          locale,
+        });
+
+        await saveMemory(db, userId, updated);
+      } catch (error) {
+        console.error("Updating the coach's memory failed:", error);
+      }
+    });
+  }
+
   return (
     new Hono<AppEnv>()
       // The front page: what to train next, and how the week is going.
@@ -258,12 +297,24 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "not_found" }, 404);
         }
 
-        const workout = await finishWorkout(db, c.get("userId"), id, c.req.valid("json"));
+        const input = c.req.valid("json");
+        const workout = await finishWorkout(db, c.get("userId"), id, input);
 
         // Another workout is already in progress; finish or delete that one first.
-        return workout === null
-          ? c.json({ error: "another_in_progress" }, 409)
-          : c.json({ workout });
+        if (workout === null) {
+          return c.json({ error: "another_in_progress" }, 409);
+        }
+
+        // A workout done (or skipped) is something the coach should remember.
+        if (workout.state !== "in_progress") {
+          remember(db, c.get("userId"), input.locale ?? "en", async () => {
+            const done = await workoutWithSets(db, c.get("userId"), id);
+
+            return done && `A workout was ${done.state}:\n${describeDone(done)}`;
+          });
+        }
+
+        return c.json({ workout });
       })
 
       .delete("/workouts/:id", async (c) => {
@@ -334,12 +385,13 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "no_program" }, 409);
         }
 
-        const [history, recent, library, golf, open] = await Promise.all([
+        const [history, recent, library, golf, open, memory] = await Promise.all([
           recentMessages(db, userId, COACH_HISTORY),
           recentWorkoutsWithSets(db, userId),
           listExercises(db, userId),
           golfSummary(db, userId),
           workoutId === undefined ? null : workoutDetail(db, userId, workoutId),
+          getMemory(db, userId),
         ]);
         // Only a workout still going: a finished one is history, and the coach sees it there.
         const workout = open?.state === "in_progress" ? open : null;
@@ -352,6 +404,7 @@ export function trainingRoutes({ database, model }: Dependencies) {
               library: library.map((exercise) => exercise.name),
               golf,
               workout: workout ? describeWorkout(workout) : undefined,
+              memory: memory?.content ?? null,
               conversation: history.map(({ role, content }) => ({ role, content })),
             },
             locale,
@@ -383,6 +436,14 @@ export function trainingRoutes({ database, model }: Dependencies) {
           { role: "user", content: message },
           { role: "assistant", content: reply },
         ]);
+
+        // What was said may be worth keeping: a sore knee, a goal, a dislike.
+        remember(db, userId, locale, async () =>
+          [
+            `The user wrote to the coach${workout ? " during a workout" : ""}: "${message}"`,
+            `The coach answered: "${reply}"`,
+          ].join("\n"),
+        );
 
         return c.json({
           messages,
@@ -445,6 +506,18 @@ export function trainingRoutes({ database, model }: Dependencies) {
         return c.json({ exercises: count });
       })
 
+      // What the coach remembers, to read and correct.
+      .get("/coach/memory", async (c) => {
+        return c.json({ memory: await getMemory(database(), c.get("userId")) });
+      })
+
+      .put("/coach/memory", json(memoryInput), async (c) => {
+        return c.json({
+          memory: await saveMemory(database(), c.get("userId"), c.req.valid("json").content),
+        });
+      })
+
+      // The conversation only: what the coach remembers stays.
       .delete("/coach", async (c) => {
         await clearMessages(database(), c.get("userId"));
 

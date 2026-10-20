@@ -162,7 +162,7 @@ Left:
 
 Asked for 2026-10-20. The goal: the coach knows the training as a whole and steers the
 next sessions by it. That means past sessions, what Mats has written to it, his notes,
-and how a session felt. Today it sees much less:
+and how a session felt. Before this step it saw much less:
 
 - the last 6 workouts with their sets and effort (RPE), but not the workouts' notes or
   the notes on single sets;
@@ -171,21 +171,22 @@ and how a session felt. Today it sees much less:
 
 To do:
 
-- [ ] **How a session felt:** after finishing, ask briefly (effort is there; add energy,
-      sleep, soreness or pain, and a free note), and let the coach read it.
-- [ ] **Memory:** a running summary per exercise and overall, kept by the coach and
-      updated after each workout and conversation. It should hold how the lifts are
-      progressing, what hurts or was swapped and why, what Mats prefers, and goals.
-      The summary goes into every prompt instead of an ever longer history. Mats can see
-      and correct it.
+- [x] **How a session felt** (2026-10-20): finishing asks effort, energy and sleep (1 to
+      5), anything sore or painful, and notes; all optional (`training_workouts.energy`,
+      `sleep`, `pain`, migration 0026). The coach's recent training shows them, with
+      the notes on single sets and their RPE, over the last 10 workouts instead of 6.
+- [x] **Memory** (2026-10-20): `training_coach_memory`, plain text in five sections
+      (lifts, body, how sessions go, preferences, goals and dates), rewritten by the
+      training model after every finished or skipped workout and every exchange with
+      the coach, after the response (`defer`, Vercel's `waitUntil`). It goes into every
+      coach prompt; the coach page shows it (the brain button) to read and correct.
+- [x] Clearing the conversation keeps the memory.
 - [ ] **Steering the next session:** before a session, the coach looks at the memory
       and the last sessions and suggests adjustments: weights past the progression
       rule's, a deload when effort climbs, a swap while something hurts. Each comes
       as a proposal to accept, today only or in the program.
 - [ ] **Progress to show:** per lift, the trend (estimated 1RM or top set) and where it
       stalls, so both Mats and the coach see it.
-- [ ] Decide what clearing the conversation does to the memory (keep the memory, clear
-      the chat).
 
 ### 6. Golf: fine-tune the swing analysis and coach
 

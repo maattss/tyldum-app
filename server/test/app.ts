@@ -26,6 +26,9 @@ export function testApp(db: Database, overrides: Partial<Dependencies> = {}) {
     trainingModel: "unused/in-these-tests",
     golfModel: "unused/in-these-tests",
     aiCredits: async () => ({ balance: 14.5, used: 0.5 }),
+    // Dropped: work after the response would take the fake model's replies meant for the
+    // next request. A test about it passes its own.
+    defer: () => {},
     ...overrides,
   });
 }

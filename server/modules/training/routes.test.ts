@@ -703,6 +703,97 @@ describe("coach", () => {
   });
 });
 
+describe("the coach's memory", () => {
+  /** Work deferred past the response, to await in the test. */
+  let deferred: Promise<void>[] = [];
+  let remembering: ReturnType<typeof testApp>;
+
+  beforeAll(() => {
+    remembering = testApp(db, {
+      trainingModel: model,
+      defer: (task) => void deferred.push(task()),
+    });
+  });
+
+  const ask = (user: string, method: string, path: string, body?: unknown) =>
+    remembering.request(`/api/training${path}`, {
+      method,
+      headers: { "content-type": "application/json", "x-test-user": user },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  const settle = async () => {
+    await Promise.all(deferred);
+    deferred = [];
+  };
+
+  test("folds in a finished workout with how it felt, and the coach reads it", async () => {
+    const user = await withSeason();
+    const a = await startNext(user, "2026-10-12");
+    const squat = byName(a, "Back Squat").exercise.id;
+
+    await call(user, "POST", `/workouts/${a.id}/sets`, {
+      exerciseId: squat,
+      reps: 5,
+      weightKg: 85,
+      rpe: 9,
+      notes: "Kneet murret",
+    });
+
+    replies.push({ memory: "Lifts:\n- Back Squat: 85 kg × 5 @9 (2026-10-12)" });
+    await ask(user, "POST", `/workouts/${a.id}/finish`, {
+      perceivedExertion: 8,
+      energy: 2,
+      sleep: 3,
+      pain: "Venstre kne",
+      notes: "Sliten",
+      locale: "no",
+    });
+    await settle();
+
+    // The model got the workout with its check-in and the set's RPE and note.
+    expect(prompts[0]).toContain("MEMORY SO FAR:");
+    expect(prompts[0]).toContain("effort 8/10, energy 2/5, sleep 3/5");
+    expect(prompts[0]).toContain('pain or soreness: \\"Venstre kne\\"');
+    expect(prompts[0]).toContain('85 kg × 5 @9 (\\"Kneet murret\\")');
+    expect(prompts[0]).toContain("Norwegian (bokmål)");
+
+    const { memory } = await read(ask(user, "GET", "/coach/memory"));
+    expect(memory.content).toBe("Lifts:\n- Back Squat: 85 kg × 5 @9 (2026-10-12)");
+
+    // The coach sees the memory and the check-in, then remembers the exchange too.
+    replies.push({ reply: "Vi holder 85 kg til kneet er bra." });
+    replies.push({ memory: "Body:\n- Venstre kne murrer (2026-10-12)" });
+    await ask(user, "POST", "/coach?on=2026-10-13", { message: "Kneet?", locale: "no" });
+    await settle();
+
+    expect(prompts[1]).toContain("MEMORY:");
+    expect(prompts[1]).toContain("Back Squat: 85 kg × 5 @9 (2026-10-12)");
+    expect(prompts[1]).toContain("energy 2/5");
+    expect(prompts[2]).toContain('The user wrote to the coach: \\"Kneet?\\"');
+    expect((await read(ask(user, "GET", "/coach/memory"))).memory.content).toBe(
+      "Body:\n- Venstre kne murrer (2026-10-12)",
+    );
+  });
+
+  test("can be corrected by the user, survives clearing the chat, and a failure keeps it", async () => {
+    const user = await withSeason();
+
+    expect((await read(ask(user, "GET", "/coach/memory"))).memory).toBeNull();
+    await ask(user, "PUT", "/coach/memory", { content: "Goals and dates:\n- Golf i mars" });
+    await ask(user, "DELETE", "/coach");
+
+    replies.push({ reply: "Ok." }, new Error("gateway down"));
+    await ask(user, "POST", "/coach?on=2026-10-13", { message: "Hei", locale: "no" });
+    await settle();
+
+    expect((await read(ask(user, "GET", "/coach/memory"))).memory.content).toBe(
+      "Goals and dates:\n- Golf i mars",
+    );
+    // Another user's is their own.
+    expect((await read(ask(newUser(), "GET", "/coach/memory"))).memory).toBeNull();
+  });
+});
+
 describe("exercises", () => {
   test("the library is there for every user, and names are unique ignoring case", async () => {
     const user = newUser();

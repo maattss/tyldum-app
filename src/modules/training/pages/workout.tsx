@@ -102,10 +102,17 @@ const en = {
   addTitle: "Add an exercise to this workout",
   search: "Search exercises",
   finishTitle: "How did it go?",
-  finishBody: "How hard the session felt as a whole helps the coach plan the next ones.",
+  finishBody:
+    "How it felt, and how you were, is what the coach remembers to plan the next ones. Everything is optional.",
   setsLogged: (count: number) => (count === 1 ? "1 set logged" : `${count} sets logged`),
   backToWorkout: "Back to the workout",
   effort: "Effort (RPE)",
+  energy: "Energy",
+  sleep: "Sleep last night",
+  poor: "Poor",
+  great: "Great",
+  pain: "Anything sore or painful?",
+  painPlaceholder: 'Where, and how: "left knee on deep squats"',
   easy: "Easy",
   maximal: "All out",
   notes: "Notes",
@@ -155,10 +162,17 @@ const no: typeof en = {
   addTitle: "Legg til en øvelse i økten",
   search: "Søk i øvelser",
   finishTitle: "Hvordan gikk det?",
-  finishBody: "Hvor tung økten føltes totalt hjelper coachen å planlegge de neste.",
+  finishBody:
+    "Hvordan den føltes, og hvordan du var, er det coachen husker for å planlegge de neste. Alt er valgfritt.",
   setsLogged: (count: number) => (count === 1 ? "1 sett logget" : `${count} sett logget`),
   backToWorkout: "Tilbake til økten",
   effort: "Innsats (RPE)",
+  energy: "Energi",
+  sleep: "Søvn i natt",
+  poor: "Dårlig",
+  great: "Veldig bra",
+  pain: "Noe vondt eller stølt?",
+  painPlaceholder: "Hvor, og hvordan: «venstre kne på dype knebøy»",
   easy: "Lett",
   maximal: "Alt du har",
   notes: "Notater",
@@ -970,6 +984,9 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
   const [effort, setEffort] = useState<number | null>(workout.perceivedExertion);
+  const [energy, setEnergy] = useState<number | null>(workout.energy);
+  const [sleep, setSleep] = useState<number | null>(workout.sleep);
+  const [pain, setPain] = useState(workout.pain ?? "");
   const [notes, setNotes] = useState(workout.notes ?? "");
   const complete = useFinishWorkout(workout.id);
   const navigate = useNavigate();
@@ -977,7 +994,15 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
 
   function finish() {
     complete.mutate(
-      { state: "completed", perceivedExertion: effort, notes: notes.trim() || null },
+      {
+        state: "completed",
+        perceivedExertion: effort,
+        energy,
+        sleep,
+        pain: pain.trim() || null,
+        notes: notes.trim() || null,
+        locale,
+      },
       {
         // Back to the front page and the next session, not the workout just finished.
         onSuccess: () => {
@@ -1011,6 +1036,35 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
         lowLabel={t.easy}
         highLabel={t.maximal}
       />
+
+      <div className="grid gap-7 sm:grid-cols-2">
+        <ScalePicker
+          label={t.energy}
+          value={energy}
+          onChange={setEnergy}
+          max={5}
+          lowLabel={t.poor}
+          highLabel={t.great}
+        />
+        <ScalePicker
+          label={t.sleep}
+          value={sleep}
+          onChange={setSleep}
+          max={5}
+          lowLabel={t.poor}
+          highLabel={t.great}
+        />
+      </div>
+
+      <label className="block">
+        <span className="mb-2 block text-sm font-medium">{t.pain}</span>
+        <Input
+          value={pain}
+          onChange={(event) => setPain(event.target.value)}
+          placeholder={t.painPlaceholder}
+          maxLength={500}
+        />
+      </label>
 
       <label className="block">
         <span className="mb-2 block text-sm font-medium">{t.notes}</span>

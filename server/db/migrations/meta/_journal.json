@@ -183,6 +183,13 @@
       "when": 1792515867043,
       "tag": "0025_training_workout_exercises",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1792517048396,
+      "tag": "0026_training_check_in_and_memory",
+      "breakpoints": true
     }
   ]
 }

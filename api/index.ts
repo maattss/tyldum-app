@@ -1,6 +1,7 @@
 // Vercel type-checks this entry with its own settings, not tsconfig.server.json, so it
 // needs Node's types (for process.env) named explicitly.
 /// <reference types="node" />
+import { waitUntil } from "@vercel/functions";
 import { gateway } from "ai";
 import { handle } from "hono/vercel";
 import { createApp } from "../server/app.js";
@@ -29,6 +30,8 @@ const integrations = {
   // authenticates to with its OIDC token, so there is no provider key to keep.
   trainingModel: TRAINING_MODEL,
   golfModel: GOLF_MODEL,
+  // The function stays alive until the task is done, after the response has gone.
+  defer: (task: () => Promise<void>) => waitUntil(task()),
   aiCredits: async () => {
     const { balance, totalUsed } = await gateway.getCredits();
 

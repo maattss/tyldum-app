@@ -1,7 +1,8 @@
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -10,7 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/lib/i18n/context";
-import { useKeyboardInset } from "@/lib/typing";
+import { useKeyboard } from "@/lib/typing";
 import { trainingMessages } from "../messages";
 import { useCoachMessages } from "../queries";
 import { CoachChat } from "./coach-chat";
@@ -19,12 +20,14 @@ const en = {
   open: "Coach",
   title: "Ask the coach",
   description: "About this session, between sets. A change can be for today only.",
+  close: "Close",
 };
 
 const no: typeof en = {
   open: "Coach",
   title: "Spør coachen",
   description: "Om økten, mellom settene. En endring kan gjelde bare i dag.",
+  close: "Lukk",
 };
 
 const messages = { en, no };
@@ -36,8 +39,9 @@ const messages = { en, no };
  */
 export function WorkoutCoach({ workoutId }: { workoutId: number }) {
   const t = useMessages(messages);
-  // Lifted above an iPhone's keyboard, which otherwise covers the bottom of the sheet.
-  const keyboard = useKeyboardInset();
+  // Lifted above an iPhone's keyboard, and no taller than what is left visible, so its
+  // header and close button stay on screen (they did not, and it could not be closed).
+  const keyboard = useKeyboard();
 
   return (
     <Sheet>
@@ -49,16 +53,22 @@ export function WorkoutCoach({ workoutId }: { workoutId: number }) {
       </SheetTrigger>
       <SheetContent
         side="bottom"
-        className="mx-auto h-[85dvh] max-w-2xl gap-0 rounded-t-3xl p-0"
-        style={
-          keyboard > 0
-            ? { bottom: keyboard, height: `calc(100dvh - ${keyboard}px - 1rem)` }
-            : undefined
-        }
+        showCloseButton={false}
+        className="mx-auto max-w-2xl gap-0 rounded-t-3xl p-0 data-[side=bottom]:h-[85dvh]"
+        style={keyboard ? { bottom: keyboard.inset, height: keyboard.height - 8 } : undefined}
       >
-        <SheetHeader className="pr-14">
-          <SheetTitle>{t.title}</SheetTitle>
-          <SheetDescription>{t.description}</SheetDescription>
+        <SheetHeader className="flex-row items-start justify-between gap-3">
+          <div className="min-w-0">
+            <SheetTitle>{t.title}</SheetTitle>
+            {/* The description gives way to the conversation while typing. */}
+            {!keyboard && <SheetDescription>{t.description}</SheetDescription>}
+          </div>
+          <SheetClose asChild>
+            <Button variant="secondary" size="sm" className="shrink-0">
+              <X />
+              {t.close}
+            </Button>
+          </SheetClose>
         </SheetHeader>
         <Conversation workoutId={workoutId} />
       </SheetContent>

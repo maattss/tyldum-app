@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/lib/i18n/context";
 import { CoachChat } from "../components/coach-chat";
+import { CoachMemory } from "../components/coach-memory";
 import { trainingMessages } from "../messages";
 import { useClearCoach, useCoachMessages, useToday } from "../queries";
 
@@ -24,7 +25,8 @@ const en = {
   subtitle: "Ask about your program, or ask for it to change.",
   clear: "Clear conversation",
   clearTitle: "Clear the conversation?",
-  clearBody: "The coach forgets what you have talked about. Your program stays as it is.",
+  clearBody:
+    "The conversation is cleared. Your program, and what the coach remembers about your training, stay as they are.",
 };
 
 const no: typeof en = {
@@ -32,7 +34,8 @@ const no: typeof en = {
   subtitle: "Spør om programmet ditt, eller be om å endre det.",
   clear: "Tøm samtalen",
   clearTitle: "Tømme samtalen?",
-  clearBody: "Coachen glemmer det dere har snakket om. Programmet ditt forblir som det er.",
+  clearBody:
+    "Samtalen tømmes. Programmet ditt, og det coachen husker om treningen din, blir som før.",
 };
 
 const messages = { en, no };
@@ -65,6 +68,7 @@ export function CoachPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       <PageHeader title={t.title} subtitle={t.subtitle}>
+        <CoachMemory />
         {history.data.length > 0 && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
