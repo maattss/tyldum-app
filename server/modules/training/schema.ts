@@ -135,32 +135,37 @@ export const sessions = pgTable(
   (table) => [unique("training_sessions_phase_position").on(table.phaseId, table.position)],
 );
 
+/** One exercise and its targets, as a session plans it or a workout changes it for the day. */
+const prescription = () => ({
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  exerciseId: integer("exercise_id")
+    .notNull()
+    .references(() => exercises.id),
+  position: smallint("position").notNull(),
+  targetSets: smallint("target_sets"),
+  /** Free text, so "6-8" and "AMRAP" are both expressible. */
+  targetReps: varchar("target_reps", { length: 20 }),
+  /** Where the exercise starts; after that, the progression rule suggests the weight. */
+  targetWeightKg: real("target_weight_kg"),
+  targetRpe: real("target_rpe"),
+  restSeconds: integer("rest_seconds"),
+  targetDurationSeconds: integer("target_duration_seconds"),
+  targetDistanceMeters: integer("target_distance_meters"),
+  /** What to add once every set makes every rep. */
+  incrementKg: real("increment_kg").notNull().default(2.5),
+  /** Exercises sharing a letter are done as a superset. */
+  superset: varchar("superset", { length: 4 }),
+  notes: text("notes"),
+});
+
 /** What to do in a session: one exercise and its targets. */
 export const sessionExercises = pgTable(
   "training_session_exercises",
   {
-    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    ...prescription(),
     sessionId: integer("session_id")
       .notNull()
       .references(() => sessions.id, { onDelete: "cascade" }),
-    exerciseId: integer("exercise_id")
-      .notNull()
-      .references(() => exercises.id),
-    position: smallint("position").notNull(),
-    targetSets: smallint("target_sets"),
-    /** Free text, so "6-8" and "AMRAP" are both expressible. */
-    targetReps: varchar("target_reps", { length: 20 }),
-    /** Where the exercise starts; after that, the progression rule suggests the weight. */
-    targetWeightKg: real("target_weight_kg"),
-    targetRpe: real("target_rpe"),
-    restSeconds: integer("rest_seconds"),
-    targetDurationSeconds: integer("target_duration_seconds"),
-    targetDistanceMeters: integer("target_distance_meters"),
-    /** What to add once every set makes every rep. */
-    incrementKg: real("increment_kg").notNull().default(2.5),
-    /** Exercises sharing a letter are done as a superset. */
-    superset: varchar("superset", { length: 4 }),
-    notes: text("notes"),
   },
   (table) => [index("training_session_exercises_session_id").on(table.sessionId, table.position)],
 );
@@ -224,6 +229,22 @@ export const loggedSets = pgTable(
     index("training_logged_sets_exercise_id").on(table.exerciseId),
     check("training_logged_sets_rpe", sql`${table.rpe} is null or ${table.rpe} between 1 and 10`),
   ],
+);
+
+/**
+ * A workout's own plan, when it was changed for the day only (the coach, mid-session:
+ * "swap the bench, the shoulder is sore"). While a workout has rows here, they are its
+ * exercises instead of its session's; the session, and so the program, is left alone.
+ */
+export const workoutExercises = pgTable(
+  "training_workout_exercises",
+  {
+    ...prescription(),
+    workoutId: integer("workout_id")
+      .notNull()
+      .references(() => workouts.id, { onDelete: "cascade" }),
+  },
+  (table) => [index("training_workout_exercises_workout_id").on(table.workoutId, table.position)],
 );
 
 /** The conversation with the coach, about whichever program was current at the time. */

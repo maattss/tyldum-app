@@ -583,6 +583,107 @@ describe("coach", () => {
     expect((await read(call(user, "GET", "/exercises"))).exercises).toHaveLength(exercises.length);
   });
 
+  test("mid-session, sees the open workout, and a change can be for today only or the program", async () => {
+    const user = await withSeason();
+    const a = await startNext(user, "2026-10-12");
+    const names = a.exercises.map((entry: any) => entry.exercise.name);
+    const squat = byName(a, "Back Squat").exercise.id;
+
+    await call(user, "POST", `/workouts/${a.id}/sets`, {
+      exerciseId: squat,
+      reps: 6,
+      weightKg: 80,
+    });
+
+    // Back squat stays (one set logged); the second exercise is swapped for a plank.
+    const swapped = [names[0], "Plank", ...names.slice(2)].map((exerciseName: string) => ({
+      exerciseName,
+    }));
+    const proposal = { summary: "Planke i dag", sessionLabel: a.label, exercises: swapped };
+
+    replies.push({ reply: "Ta planke i stedet.", proposal });
+
+    const answer = await read(
+      call(user, "POST", "/coach?on=2026-10-12", {
+        message: "Korsryggen kjennes stiv",
+        locale: "no",
+        workoutId: a.id,
+      }),
+    );
+
+    expect(prompts[0]).toContain("WORKOUT IN PROGRESS:");
+    expect(prompts[0]).toContain("Back Squat");
+    expect(prompts[0]).toContain("logged 80 kg × 6");
+    expect(prompts[0]).toContain("<- doing now");
+    expect(answer.proposal).toMatchObject({ sessionId: a.sessionId, workoutId: a.id });
+
+    // Today only: the workout changes, the program does not.
+    expect(
+      (
+        await call(user, "PUT", "/coach/proposal", {
+          sessionId: a.sessionId,
+          exercises: swapped,
+          scope: "today",
+          workoutId: a.id,
+        })
+      ).status,
+    ).toBe(200);
+
+    const today1 = (await read(call(user, "GET", `/workouts/${a.id}`))).workout;
+    const { phase } = await today(user, "2026-10-12");
+    const sessionA = () => phase.sessions.find((s: any) => s.id === a.sessionId);
+
+    expect(today1.changedForToday).toBe(true);
+    expect(today1.exercises.map((entry: any) => entry.exercise.name)).toEqual(
+      swapped.map((entry) => entry.exerciseName),
+    );
+    // The squat keeps its targets and its logged set.
+    expect(byName(today1, "Back Squat")).toMatchObject({
+      target: { targetSets: byName(a, "Back Squat").target.targetSets },
+      sets: [{ reps: 6, weightKg: 80 }],
+    });
+    expect(sessionA().exercises.map((e: any) => e.exercise.name)).toEqual(names);
+
+    // The program: the session changes, and the open workout follows it again.
+    const program = [...swapped].reverse();
+
+    await call(user, "PUT", "/coach/proposal", {
+      sessionId: a.sessionId,
+      exercises: program,
+      scope: "program",
+      workoutId: a.id,
+    });
+
+    const today2 = (await read(call(user, "GET", `/workouts/${a.id}`))).workout;
+
+    expect(today2.changedForToday).toBe(false);
+    expect(today2.exercises.map((entry: any) => entry.exercise.name)).toEqual(
+      program.map((entry) => entry.exerciseName),
+    );
+
+    // Only an open workout of that session can change for today.
+    await call(user, "POST", `/workouts/${a.id}/finish`, {});
+    expect(
+      (
+        await call(user, "PUT", "/coach/proposal", {
+          sessionId: a.sessionId,
+          exercises: swapped,
+          scope: "today",
+          workoutId: a.id,
+        })
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await call(user, "PUT", "/coach/proposal", {
+          sessionId: a.sessionId,
+          exercises: swapped,
+          scope: "today",
+        })
+      ).status,
+    ).toBe(422);
+  });
+
   test("needs a program, and rewrites only the user's own sessions", async () => {
     const user = newUser();
 

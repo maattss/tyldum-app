@@ -22,7 +22,9 @@ Mats alone: programs, profile and content are his, not a product for others.
   session with suggested weights across phases and deloads, the workout logger with a
   rest timer and undo, log, program, exercise library, and a coach on
   `anthropic/claude-haiku-5.5` through AI Gateway that can propose a session's
-  exercises. **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
+  exercises. Mid-session the coach opens in a sheet from the logger, sees what is
+  logged, and a proposal can change today only (`training_workout_exercises`) or the
+  program. **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
   Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
   1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),

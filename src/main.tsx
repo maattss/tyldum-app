@@ -9,10 +9,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { LocaleProvider } from "@/lib/i18n/provider";
 import { createQueryClient } from "@/lib/query-client";
 import { ThemeProvider } from "@/lib/theme/provider";
+import { watchTyping } from "@/lib/typing";
 import { router } from "@/router";
 import "./index.css";
 
 const queryClient = createQueryClient();
+
+watchTyping();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

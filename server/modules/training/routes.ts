@@ -20,7 +20,7 @@ import { type AppEnv, idFrom, json } from "../../http.js";
 // The golf module's summary, so the coach can train for the golf too.
 import { golfSummary } from "../golf/summary.js";
 import { askCoach } from "./ai/coach.js";
-import { describeProgram } from "./ai/context.js";
+import { describeProgram, describeWorkout } from "./ai/context.js";
 import { appendMessages, clearMessages, recentMessages } from "./repositories/chat.js";
 import { createExercise, listExercises } from "./repositories/exercises.js";
 import {
@@ -32,7 +32,9 @@ import {
   ownProgram,
   ownSession,
   programTree,
+  clearWorkoutExercises,
   replaceSessionExercises,
+  replaceWorkoutExercises,
   updateProgram,
   type Program,
 } from "./repositories/programs.js";
@@ -324,7 +326,7 @@ export function trainingRoutes({ database, model }: Dependencies) {
       .post("/coach", day, json(coachMessageInput), async (c) => {
         const db = database();
         const userId = c.get("userId");
-        const { message, locale } = c.req.valid("json");
+        const { message, locale, workoutId } = c.req.valid("json");
         const on = c.req.valid("query").on ?? today();
         const current = await rotation(db, userId, on);
 
@@ -332,12 +334,15 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "no_program" }, 409);
         }
 
-        const [history, recent, library, golf] = await Promise.all([
+        const [history, recent, library, golf, open] = await Promise.all([
           recentMessages(db, userId, COACH_HISTORY),
           recentWorkoutsWithSets(db, userId),
           listExercises(db, userId),
           golfSummary(db, userId),
+          workoutId === undefined ? null : workoutDetail(db, userId, workoutId),
         ]);
+        // Only a workout still going: a finished one is history, and the coach sees it there.
+        const workout = open?.state === "in_progress" ? open : null;
         const answer = await withModel(() =>
           askCoach(
             model,
@@ -346,6 +351,7 @@ export function trainingRoutes({ database, model }: Dependencies) {
               ...describeProgram(current.tree, current.next, recent),
               library: library.map((exercise) => exercise.name),
               golf,
+              workout: workout ? describeWorkout(workout) : undefined,
               conversation: history.map(({ role, content }) => ({ role, content })),
             },
             locale,
@@ -382,7 +388,14 @@ export function trainingRoutes({ database, model }: Dependencies) {
           messages,
           proposal:
             proposal && session
-              ? { ...proposal, sessionId: session.id, sessionName: session.name }
+              ? {
+                  ...proposal,
+                  sessionId: session.id,
+                  sessionName: session.name,
+                  // The open workout, when the proposal is for its session: then it can
+                  // change today only.
+                  workoutId: workout?.sessionId === session.id ? workout.id : null,
+                }
               : null,
         });
       })
@@ -390,10 +403,21 @@ export function trainingRoutes({ database, model }: Dependencies) {
       .put("/coach/proposal", json(applyProposalInput), async (c) => {
         const db = database();
         const userId = c.get("userId");
-        const { sessionId, exercises } = c.req.valid("json");
+        const { sessionId, exercises, scope, workoutId } = c.req.valid("json");
+        const workout = workoutId === undefined ? null : await ownWorkout(db, userId, workoutId);
 
-        if ((await ownSession(db, userId, sessionId)) === null) {
+        if (
+          (await ownSession(db, userId, sessionId)) === null ||
+          (workoutId !== undefined && workout === null)
+        ) {
           return c.json({ error: "not_found" }, 404);
+        }
+
+        if (
+          workout !== null &&
+          (workout.state !== "in_progress" || workout.sessionId !== sessionId)
+        ) {
+          return c.json({ error: "not_open" }, 409);
         }
 
         const unknown = unknownExercises(
@@ -405,9 +429,20 @@ export function trainingRoutes({ database, model }: Dependencies) {
           return c.json({ error: "unknown_exercises", names: unknown }, 422);
         }
 
-        return c.json({
-          exercises: await replaceSessionExercises(db, userId, sessionId, exercises),
-        });
+        if (scope === "today") {
+          return c.json({
+            exercises: await replaceWorkoutExercises(db, userId, workout!, exercises),
+          });
+        }
+
+        const count = await replaceSessionExercises(db, userId, sessionId, exercises);
+
+        // A change for today made earlier would hide this one from the open workout.
+        if (workout !== null) {
+          await clearWorkoutExercises(db, workout.id);
+        }
+
+        return c.json({ exercises: count });
       })
 
       .delete("/coach", async (c) => {
