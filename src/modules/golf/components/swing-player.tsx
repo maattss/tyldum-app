@@ -1,9 +1,23 @@
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, MoveHorizontal, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chips } from "@/components/chips";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useMessages } from "@/lib/i18n/context";
-import { frameAt, type Phases, type PoseFrame, SKELETON, SWING_PHASES } from "../domain/swing";
+import {
+  fitsBetween,
+  frameAt,
+  type Phases,
+  type PoseFrame,
+  SKELETON,
+  SWING_PHASES,
+  type SwingPhase,
+} from "../domain/swing";
 import { phaseLabels } from "../swing-messages";
 
 const en = {
@@ -14,6 +28,7 @@ const en = {
   speed: "Speed",
   position: "Position in the video",
   phases: "Jump to a phase",
+  movePhase: "Move a phase here",
 };
 
 const no: typeof en = {
@@ -24,6 +39,7 @@ const no: typeof en = {
   speed: "Hastighet",
   position: "Posisjon i videoen",
   phases: "Hopp til en fase",
+  movePhase: "Flytt en fase hit",
 };
 
 const messages = { en, no };
@@ -45,6 +61,7 @@ export function SwingPlayer({
   phases,
   startAt,
   onVideo,
+  onMovePhase,
 }: {
   src: string;
   /** Width over height; until known, a phone's portrait 9:16. */
@@ -55,6 +72,8 @@ export function SwingPlayer({
   startAt?: number;
   /** The video element, for a page that reads frames from it. */
   onVideo?: (element: HTMLVideoElement | null) => void;
+  /** With it, a phase that landed wrong can be moved to the frame showing. */
+  onMovePhase?: (phase: SwingPhase, time: number) => void;
 }) {
   const t = useMessages(messages);
   const phaseLabel = useMessages(phaseLabels);
@@ -207,6 +226,25 @@ export function SwingPlayer({
     }
   }, [speed]);
 
+  // A video element keeps its decoder until its source is cleared, even after it leaves
+  // the page, and an iPhone has only a few: a reading stuck at 1 % (2026-10-19) was likely
+  // the phone out of them. So the source goes when the player does. Only once the element
+  // is out of the page: React's strict mode unmounts and mounts again in development,
+  // leaving it in place, and by then the page has revoked the video's address.
+  useEffect(() => {
+    const element = video.current;
+
+    return () => {
+      setTimeout(() => {
+        if (element && !element.isConnected) {
+          element.pause();
+          element.removeAttribute("src");
+          element.load();
+        }
+      });
+    };
+  }, [src]);
+
   function seek(to: number) {
     const element = video.current;
 
@@ -310,6 +348,29 @@ export function SwingPlayer({
             </Button>
           ))}
         </div>
+      )}
+
+      {phases && onMovePhase && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm">
+              <MoveHorizontal />
+              {t.movePhase}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {SWING_PHASES.map((phase) => (
+              <DropdownMenuItem
+                key={phase}
+                // Only where the phases stay in order: address, top, impact, finish.
+                disabled={!fitsBetween(phases, phase, time)}
+                onSelect={() => onMovePhase(phase, time)}
+              >
+                {phaseLabel[phase]}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
     </div>
   );

@@ -34,9 +34,11 @@ import {
   findPhases,
   guessCameraAngle,
   measureSwing,
+  type SwingPhase,
 } from "../domain/swing";
 import { captureKeyframes } from "../lib/keyframes";
 import { readingVideo } from "../lib/reading-video";
+import { useObjectUrl } from "../lib/use-object-url";
 import {
   addVideo,
   deleteVideo,
@@ -51,12 +53,14 @@ const en = {
   title: "Swing",
   notFound: "This video is not on this phone.",
   retry: "Try again",
+  readAgain: "Read again",
   replace: "Choose another video",
   readHint: "Finding the swing, then the body in each of its frames. Keep the app open.",
   reading: (percent: number) => `Reading the swing… ${percent} %`,
   loadingModel: "Loading the pose model…",
   finishing: "Making the keyframes…",
   readFailed: "Could not read the video. Try again, or try a shorter clip.",
+  stalled: "The phone stopped answering while reading the video. Reload the page and try again.",
   noSwing:
     "No whole swing found: the body must be in the frame from address to finish. See the filming tips on Swings.",
   camera: "Filmed from",
@@ -78,12 +82,14 @@ const no: typeof en = {
   title: "Sving",
   notFound: "Denne videoen er ikke på denne telefonen.",
   retry: "Prøv igjen",
+  readAgain: "Les på nytt",
   replace: "Velg en annen video",
   readHint: "Finner svingen, og så kroppen i hvert bilde av den. Hold appen åpen.",
   reading: (percent: number) => `Leser svingen … ${percent} %`,
   loadingModel: "Laster modellen …",
   finishing: "Lager nøkkelbildene …",
   readFailed: "Kunne ikke lese videoen. Prøv igjen, eller prøv et kortere klipp.",
+  stalled: "Telefonen sluttet å svare mens videoen ble lest. Last inn siden på nytt og prøv igjen.",
   noSwing:
     "Fant ingen hel sving: kroppen må være i bildet fra adresse til finish. Se tipsene om filming under Svinger.",
   camera: "Filmet",
@@ -148,7 +154,7 @@ function Reader({
   const t = useMessages(messages);
   const client = useQueryClient();
   const navigate = useNavigate();
-  const src = useMemo(() => URL.createObjectURL(blob), [blob]);
+  const src = useObjectUrl(blob);
   const element = useRef<HTMLVideoElement | null>(null);
   const picker = useRef<HTMLInputElement | null>(null);
   const running = useRef<AbortController | null>(null);
@@ -157,8 +163,6 @@ function Reader({
   const [failed, setFailed] = useState(false);
   // Bumped when a reading is done, to give the player a new video element (see below).
   const [generation, setGeneration] = useState(0);
-
-  useEffect(() => () => URL.revokeObjectURL(src), [src]);
 
   async function read() {
     if (running.current && !running.current.signal.aborted) {
@@ -215,10 +219,13 @@ function Reader({
         reader.close();
         hidden.release();
       }
-    } catch {
+    } catch (error) {
       if (!controller.signal.aborted) {
         setFailed(true);
-        toast.error(t.readFailed);
+        // By name: pose.ts loads only with a reading, so its class is not imported here.
+        toast.error(
+          error instanceof Error && error.name === "StalledError" ? t.stalled : t.readFailed,
+        );
       }
     } finally {
       // A reading stopped and started again (React's strict mode does that in development)
@@ -251,6 +258,26 @@ function Reader({
     },
     [],
   );
+
+  // A phase that landed on the wrong frame, moved by hand. The keyframes were of the old
+  // frames, so they are made again when the swing is saved.
+  async function movePhase(phase: SwingPhase, time: number) {
+    if (!reading?.phases) {
+      return;
+    }
+
+    const next: Reading = {
+      ...reading,
+      phases: { ...reading.phases, [phase]: time },
+      keyframes: undefined,
+    };
+
+    setReading(next);
+    await saveReading(videoKey, next);
+    client.setQueryData<StoredVideo | null>([...videosKey, videoKey], (old) =>
+      old ? { ...old, reading: next } : old,
+    );
+  }
 
   // Another video instead: the reading stops, this one is dropped from the phone.
   async function replace(event: ChangeEvent<HTMLInputElement>) {
@@ -294,7 +321,14 @@ function Reader({
         </Button>
       )}
 
-      {reading?.phases === null && <p className="text-sm">{t.noSwing}</p>}
+      {reading?.phases === null && progress === null && <p className="text-sm">{t.noSwing}</p>}
+
+      {reading !== null && progress === null && !failed && (
+        <Button variant="ghost" size="sm" onClick={() => void read()}>
+          <RotateCcw />
+          {t.readAgain}
+        </Button>
+      )}
 
       {(reading === null || reading.phases === null) && (
         <Button variant="outline" className="w-full" onClick={() => picker.current?.click()}>
@@ -322,7 +356,7 @@ function Reader({
           frozen (the lines still moving) while the phone's decoder and GPU were busy with
           the reading, however it was read, and only a new element recovers it. */}
       <SwingPlayer
-        key={generation}
+        key={`player-${generation}`}
         src={src}
         startAt={reading?.phases?.address}
         aspect={reading?.aspect ?? null}
@@ -331,10 +365,16 @@ function Reader({
         onVideo={(video) => {
           element.current = video;
         }}
+        onMovePhase={(phase, time) => void movePhase(phase, time)}
       />
+
+      {/* Under the video once there is a reading to look at, as when it is read again. */}
+      {reading?.phases && status}
 
       {reading?.phases && (
         <Results
+          // A new reading starts the form over; a moved phase keeps what was typed.
+          key={`results-${generation}`}
           videoKey={videoKey}
           reading={{ ...reading, phases: reading.phases }}
           element={element}
@@ -432,6 +472,8 @@ function Results({
             <Input
               id="swing-date"
               type="date"
+              // Safari gives a date field its own width and centres the value in it.
+              className="block appearance-none [&::-webkit-date-and-time-value]:text-left"
               value={date}
               onChange={(event) => setDate(event.target.value)}
               required

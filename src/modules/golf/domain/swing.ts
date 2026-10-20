@@ -29,6 +29,15 @@ export type SwingPhase = (typeof SWING_PHASES)[number];
 /** Each phase's time in seconds. */
 export type Phases = Record<SwingPhase, number>;
 
+/** Whether `phase` can move to `time` and still come after the one before and before the next. */
+export function fitsBetween(phases: Phases, phase: SwingPhase, time: number): boolean {
+  const index = SWING_PHASES.indexOf(phase);
+  const before = index > 0 ? phases[SWING_PHASES[index - 1]!] : -Infinity;
+  const after = index < SWING_PHASES.length - 1 ? phases[SWING_PHASES[index + 1]!] : Infinity;
+
+  return time > before && time < after;
+}
+
 /** MediaPipe's landmark numbers for the joints used here. */
 export const LANDMARK = {
   nose: 0,
