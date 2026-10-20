@@ -221,3 +221,37 @@ export function marketValueAt(
 
   return { ore, asOf };
 }
+
+/**
+ * A position's change since the close before its latest: today's change once the day's
+ * price is in, and the last trading day's on a weekend. On the units held now, so a buy
+ * today counts as though held at yesterday's close. Null without two closes (or a rate
+ * for the earlier one).
+ */
+export function dayChange(position: ValuedPosition, market: MarketData): Ore | null {
+  if (position.valueOre === null || position.priceDate === null) {
+    return null;
+  }
+
+  const latest = position.priceDate;
+  const series = market.prices.get(position.instrumentId) ?? [];
+  let previous: PricePoint | undefined;
+
+  for (const point of series) {
+    if (point.date < latest && (previous === undefined || point.date > previous.date)) {
+      previous = point;
+    }
+  }
+
+  const currency = position.instrument?.currency;
+  const rate =
+    currency === "NOK"
+      ? 1
+      : previous && pointOnOrBefore(market.rates.get(currency ?? "") ?? [], previous.date)?.value;
+
+  if (previous === undefined || rate === undefined) {
+    return null;
+  }
+
+  return position.valueOre - Math.round(position.units * previous.value * rate * 100);
+}

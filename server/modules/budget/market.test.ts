@@ -4,6 +4,7 @@ import type { Database } from "../../db/database.js";
 import { testApp } from "../../test/app.js";
 import { createTestDatabase } from "../../test/database.js";
 import type { PriceProvider, RateProvider } from "./integrations/market.js";
+import { monthEnds } from "./repositories/market.js";
 
 let db: Database;
 let app: ReturnType<typeof testApp>;
@@ -176,5 +177,35 @@ describe("trades and market prices", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ instruments: 2, failed: [] });
+  });
+});
+
+describe("monthEnds", () => {
+  test("keeps each month's last point, and the one before the latest for the day's change", () => {
+    expect(
+      monthEnds([
+        { date: "2026-09-29", value: 1 },
+        { date: "2026-09-30", value: 2 },
+        { date: "2026-10-16", value: 3 },
+        { date: "2026-10-19", value: 4 },
+        { date: "2026-10-20", value: 5 },
+      ]),
+    ).toEqual([
+      { date: "2026-09-30", value: 2 },
+      { date: "2026-10-19", value: 4 },
+      { date: "2026-10-20", value: 5 },
+    ]);
+  });
+
+  test("adds nothing when the one before is the previous month's last", () => {
+    expect(
+      monthEnds([
+        { date: "2026-09-30", value: 2 },
+        { date: "2026-10-01", value: 3 },
+      ]),
+    ).toEqual([
+      { date: "2026-09-30", value: 2 },
+      { date: "2026-10-01", value: 3 },
+    ]);
   });
 });
