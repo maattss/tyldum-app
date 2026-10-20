@@ -53,7 +53,12 @@ close. Either that run failed (Yahoo, a timeout, the cron secret) or stored noth
 Read the cron's logs for 19 and 20 October in Vercel (`/api/cron/market-prices` returns
 `failed` per symbol), and check the `parseCloses` change from 16 October against what
 Yahoo answers now. Yahoo is not reachable from the coding sandbox, so this wants the
-logs or a run from Vercel.
+logs or a run from Vercel. Since 2026-10-20 the cron runs every hour on weekdays from
+07:00 to 20:00 UTC (the day's price as it moves, stored as that day's close until the
+real one replaces it), three times after New York closes (21:30, 22:30, 23:30) and
+Saturday at 07:00 for Friday's fund prices. A failed run is caught by the next. The
+Hobby plan allows a cron job once a day only, so these are 18 daily jobs on the same
+path rather than one hourly job; Hobby runs each within its hour, not on the minute.
 
 **Menu and home (2026-10-20):** the modules are in the order that matters now: to-do,
 training, baby, budget, golf. The sidebar, the tab bar and home follow it. Home has
