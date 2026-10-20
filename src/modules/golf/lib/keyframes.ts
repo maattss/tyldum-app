@@ -7,6 +7,7 @@ import {
   SWING_PHASES,
   type SwingPhase,
 } from "../domain/swing";
+import { note, videoState } from "./diagnostics";
 import { seek } from "./seek";
 
 /** Keyframes this wide: enough to see a position, small enough for four in a saved swing. */
@@ -21,8 +22,15 @@ export async function captureKeyframes(
   frames: readonly PoseFrame[],
   phases: Phases,
 ): Promise<{ phase: SwingPhase; image: string }[]> {
+  // A video not loaded has no size; a zero-high canvas gives "data:," for an image, which
+  // failed the whole save on the server.
+  if (video.videoWidth === 0 || video.videoHeight === 0) {
+    note("keyframes skipped: video has no size", videoState(video));
+    return [];
+  }
+
   const canvas = document.createElement("canvas");
-  const height = Math.round((WIDTH * video.videoHeight) / Math.max(1, video.videoWidth));
+  const height = Math.round((WIDTH * video.videoHeight) / video.videoWidth);
 
   canvas.width = WIDTH;
   canvas.height = height;
@@ -36,7 +44,13 @@ export async function captureKeyframes(
   const shots: { phase: SwingPhase; image: string }[] = [];
 
   for (const phase of SWING_PHASES) {
-    await seek(video, phases[phase]);
+    // A seek that gave up shows another frame; once more, then without this phase rather
+    // than with the wrong picture.
+    if (!(await seek(video, phases[phase])) && !(await seek(video, phases[phase]))) {
+      note("keyframe skipped: seek gave up", { phase, ...videoState(video) });
+      continue;
+    }
+
     context.drawImage(video, 0, 0, WIDTH, height);
 
     const frame = frameAt(frames, phases[phase]);

@@ -1,6 +1,6 @@
 import { ChevronRight, MessageCircle, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,6 +56,7 @@ export function SwingCoach({ swing, autoAsk }: { swing: SavedSwing; autoAsk: boo
   const { locale } = useLocale();
   const coach = useCoachSwing();
   const asked = useRef(false);
+  const navigate = useNavigate();
 
   function ask() {
     coach.mutate({ id: swing.id, locale }, { onError: () => toast.error(t.failed) });
@@ -65,6 +66,8 @@ export function SwingCoach({ swing, autoAsk }: { swing: SavedSwing; autoAsk: boo
   useEffect(() => {
     if (autoAsk && swing.coaching === null && !asked.current) {
       asked.current = true;
+      // Used once: left in the history entry, a reload asked the coach again.
+      void navigate(".", { replace: true, state: null });
       ask();
     }
   });

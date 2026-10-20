@@ -30,13 +30,27 @@ export type Reading = {
 
 const DATABASE = "tyldum-golf";
 const STORE = "videos";
+/**
+ * Readings apart from their videos (version 2): a reading is saved after each read and
+ * each phase moved by hand, and with the video it rewrote the whole 4K clip every time.
+ * A video stored before keeps its reading inline, read as a fallback.
+ */
+const READINGS = "readings";
+
+type ReadingRow = { key: string; reading: Reading };
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1);
+    const request = indexedDB.open(DATABASE, 2);
 
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(STORE, { keyPath: "key" });
+    request.onupgradeneeded = (event) => {
+      if (event.oldVersion < 1) {
+        request.result.createObjectStore(STORE, { keyPath: "key" });
+      }
+
+      if (event.oldVersion < 2) {
+        request.result.createObjectStore(READINGS, { keyPath: "key" });
+      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error("IndexedDB would not open"));
@@ -46,12 +60,13 @@ function open(): Promise<IDBDatabase> {
 async function run<T>(
   mode: IDBTransactionMode,
   action: (store: IDBObjectStore) => IDBRequest<T>,
+  name: string = STORE,
 ): Promise<T> {
   const db = await open();
 
   try {
     return await new Promise<T>((resolve, reject) => {
-      const request = action(db.transaction(STORE, mode).objectStore(STORE));
+      const request = action(db.transaction(name, mode).objectStore(name));
 
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"));
@@ -76,24 +91,43 @@ export async function addVideo(file: File): Promise<StoredVideo> {
 }
 
 export async function getVideo(key: string): Promise<StoredVideo | null> {
-  return (await run<StoredVideo | undefined>("readonly", (store) => store.get(key))) ?? null;
+  const [video, row] = await Promise.all([
+    run<StoredVideo | undefined>("readonly", (store) => store.get(key)),
+    run<ReadingRow | undefined>("readonly", (store) => store.get(key), READINGS),
+  ]);
+
+  return video ? { ...video, reading: row?.reading ?? video.reading } : null;
 }
 
 /** Every video on this phone, newest first. */
 export async function listVideos(): Promise<StoredVideo[]> {
-  const all = await run<StoredVideo[]>("readonly", (store) => store.getAll());
+  const [all, rows] = await Promise.all([
+    run<StoredVideo[]>("readonly", (store) => store.getAll()),
+    run<ReadingRow[]>("readonly", (store) => store.getAll(), READINGS),
+  ]);
+  const readings = new Map(rows.map((row) => [row.key, row.reading]));
 
-  return all.toSorted((a, b) => (a.addedAt < b.addedAt ? 1 : -1));
+  return all
+    .map((video) => ({ ...video, reading: readings.get(video.key) ?? video.reading }))
+    .toSorted((a, b) => (a.addedAt < b.addedAt ? 1 : -1));
 }
 
-export async function saveReading(key: string, reading: Reading): Promise<void> {
-  const video = await getVideo(key);
+/** Saves one after another, so a quick second phase move cannot be overwritten by the first. */
+let saving: Promise<unknown> = Promise.resolve();
 
-  if (video !== null) {
-    await run("readwrite", (store) => store.put({ ...video, reading }));
-  }
+export function saveReading(key: string, reading: Reading): Promise<void> {
+  const next = saving.then(() =>
+    run("readwrite", (store) => store.put({ key, reading } satisfies ReadingRow), READINGS),
+  );
+
+  saving = next.catch(() => undefined);
+
+  return next.then(() => undefined);
 }
 
 export async function deleteVideo(key: string): Promise<void> {
-  await run("readwrite", (store) => store.delete(key));
+  await Promise.all([
+    run("readwrite", (store) => store.delete(key)),
+    run("readwrite", (store) => store.delete(key), READINGS),
+  ]);
 }

@@ -18,6 +18,7 @@ import {
   SWING_PHASES,
   type SwingPhase,
 } from "../domain/swing";
+import { note, videoState } from "../lib/diagnostics";
 import { phaseLabels } from "../swing-messages";
 
 const en = {
@@ -245,6 +246,12 @@ export function SwingPlayer({
     };
   }, [src]);
 
+  /** A frame back or forward from where the video is, not from the last drawn time: quick
+   * taps arrive before the seek before them has finished, and were one step. */
+  function step(by: number) {
+    seek((video.current?.currentTime ?? time) + by);
+  }
+
   function seek(to: number) {
     const element = video.current;
 
@@ -288,6 +295,9 @@ export function SwingPlayer({
           preload="auto"
           className="absolute inset-0 size-full object-contain"
           onClick={toggle}
+          // What the phone says when the player fails, for the diagnostics log.
+          onError={(event) => note("player error", videoState(event.currentTarget))}
+          onStalled={(event) => note("player stalled", videoState(event.currentTarget))}
         />
         <canvas
           ref={canvas}
@@ -312,12 +322,7 @@ export function SwingPlayer({
           speed on the right. */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t.back}
-            onClick={() => seek(time - FRAME)}
-          >
+          <Button variant="outline" size="icon" aria-label={t.back} onClick={() => step(-FRAME)}>
             <ChevronLeft />
           </Button>
           <Button
@@ -328,12 +333,7 @@ export function SwingPlayer({
           >
             {playing ? <Pause /> : <Play />}
           </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t.forward}
-            onClick={() => seek(time + FRAME)}
-          >
+          <Button variant="outline" size="icon" aria-label={t.forward} onClick={() => step(FRAME)}>
             <ChevronRight />
           </Button>
         </div>
