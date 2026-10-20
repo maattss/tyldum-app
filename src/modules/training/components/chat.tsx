@@ -1,5 +1,12 @@
 import { LoaderCircle, SendHorizontal } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +68,9 @@ export function ChatLog({
   );
 }
 
+/** The message box's tallest, in pixels: about seven lines, then it scrolls. */
+const MAX_HEIGHT = 168;
+
 /**
  * Where the user writes. Enter sends and Shift+Enter makes a new line, except on a phone,
  * whose keyboard has no Shift worth reaching for: there the send button sends.
@@ -81,6 +91,18 @@ export function ChatComposer({
   onSend: (message: string) => Promise<boolean>;
 }) {
   const [text, setText] = useState("");
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  // One line to start, growing with what is written up to about seven: by hand, as
+  // Safari does not size a textarea to its content (`field-sizing`).
+  useLayoutEffect(() => {
+    const element = box.current;
+
+    if (element) {
+      element.style.height = "auto";
+      element.style.height = `${Math.min(element.scrollHeight, MAX_HEIGHT)}px`;
+    }
+  }, [text]);
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -105,12 +127,13 @@ export function ChatComposer({
       // it can be reached without scrolling to the end of a long conversation. While typing
       // the tab bar steps aside for the keyboard (see typing.ts), and the box drops to it.
       className={cn(
-        "bg-background flex items-end gap-2 rounded-2xl border p-2",
+        "bg-background flex items-end gap-1.5 rounded-3xl border p-1",
         !docked &&
           "sticky bottom-[calc(max(env(safe-area-inset-bottom),1.25rem)+4.5rem)] z-30 shadow-lg shadow-black/10 in-data-typing:bottom-2 md:bottom-4",
       )}
     >
       <textarea
+        ref={box}
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
@@ -126,12 +149,12 @@ export function ChatComposer({
         placeholder={placeholder}
         rows={1}
         maxLength={2000}
-        className="placeholder:text-muted-foreground max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-base outline-none md:text-sm"
-        style={{ fieldSizing: "content" } as React.CSSProperties}
+        className="placeholder:text-muted-foreground block flex-1 resize-none bg-transparent py-1.5 pl-3 text-base leading-6 outline-none md:text-sm"
       />
       <Button
         type="submit"
         size="icon"
+        className="size-9 shrink-0 rounded-full md:size-9"
         aria-label={sendLabel}
         disabled={disabled || text.trim() === ""}
       >

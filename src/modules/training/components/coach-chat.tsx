@@ -146,7 +146,8 @@ export function CoachChat({
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4">
         {log}
       </div>
-      <div className="border-t px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+      {/* Clear of the home indicator, but not while the keyboard is up and covers it. */}
+      <div className="border-t px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] in-data-typing:pb-2">
         {composer}
       </div>
     </div>
