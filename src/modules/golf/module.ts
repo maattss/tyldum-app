@@ -1,4 +1,4 @@
-import { BookOpen, Flag, ListChecks, Stethoscope, UserRound } from "lucide-react";
+import { BookOpen, Flag, ListChecks, Stethoscope, UserRound, Video } from "lucide-react";
 import { lazy } from "react";
 import type { AppModule } from "../types";
 
@@ -16,6 +16,7 @@ export const golfModule: AppModule = {
     { path: "", label: { en: "Fault finder", no: "Feilsøking" }, icon: Stethoscope },
     { path: "/practice", label: { en: "Practice", no: "Øving" }, icon: ListChecks },
     { path: "/drills", label: { en: "Drills", no: "Drills" }, icon: BookOpen },
+    { path: "/video", label: { en: "Video", no: "Video" }, icon: Video },
     { path: "/profile", label: { en: "Profile", no: "Profil" }, icon: UserRound },
   ],
   routes: [
@@ -38,6 +39,19 @@ export const golfModule: AppModule = {
     {
       path: "drills/:id",
       lazy: async () => ({ Component: (await import("./pages/drill")).DrillPage }),
+    },
+    {
+      path: "video",
+      lazy: async () => ({ Component: (await import("./pages/video")).VideoPage }),
+    },
+    {
+      // Before `video/:id`, so "compare" is not taken for a video's id.
+      path: "video/compare",
+      lazy: async () => ({ Component: (await import("./pages/compare")).ComparePage }),
+    },
+    {
+      path: "video/:id",
+      lazy: async () => ({ Component: (await import("./pages/swing")).SwingPage }),
     },
     {
       path: "profile",

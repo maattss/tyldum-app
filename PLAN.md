@@ -5,7 +5,7 @@ Work goes through a pull request: its preview gets its own database branch, CI c
 and merging to `main` deploys. Done work lives in git history and the PRs; this file keeps
 what the app is now and what is left.
 
-## Status — 2026-10-17
+## Status — 2026-10-20
 
 **Live:** https://tyldum.app (Mats signs in as `ma.tyldum@gmail.com`). The app is for
 Mats alone: programs, profile and content are his, not a product for others.
@@ -27,7 +27,11 @@ Mats alone: programs, profile and content are his, not a product for others.
   1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),
   four practice sessions, the bag with carry, gaps and wedge ½/¾ swings, profile
-  (handicap 15, main fault slice).
+  (handicap 15, main fault slice). Swing video (`/golf/video`): record or choose a video,
+  kept on the device in IndexedDB (`src/modules/golf/video/store.ts`); ¼×/½×/1×, frame
+  stepping and a thumb scrubber; lines, angles, circles, a head box and a plane line;
+  address/top/impact/finish marked by hand; two swings side by side, synced on a marked
+  moment.
 - **Huskeliste:** a to-do list without due dates, with undo (`/todo`).
 - **Baby:** the countdown to the due date (7 June 2027), with the pregnancy week, how big
   the baby is and how far along (`/baby`).
@@ -37,18 +41,11 @@ Mats alone: programs, profile and content are his, not a product for others.
 
 ## Next steps, in order
 
-### 1. Golf: swing video tools
-
-- [ ] Record with the phone camera (`<input type="file" accept="video/*" capture>`) or
-      upload. Videos stay on the device (IndexedDB); nothing large goes to the server.
-- [ ] Player: 0.25×/0.5×/1×, frame stepping, a scrubber that works with a thumb.
-- [ ] Drawing on the video: lines, angles, a circle, a head-position box, a plane line.
-- [ ] Side by side: two swings synced by a chosen frame (e.g. address or impact).
-
-### 2. Golf: pose analysis
+### 1. Golf: pose analysis
 
 - [ ] MediaPipe Pose Landmarker in the browser (WASM), on the recorded video.
-- [ ] Swing phases: address, top, impact, finish, with jump-to buttons.
+- [ ] Swing phases found automatically (address, top, impact, finish); today they are
+      marked by hand and stored with the video as `marks`.
 - [ ] Measurements: spine angle at address vs impact, hip and shoulder turn, head
       movement, early extension; for the slice, over-the-top and shoulders open at impact.
 - [ ] Say plainly what video cannot measure (club face, true path); these are signs, not
@@ -56,20 +53,20 @@ Mats alone: programs, profile and content are his, not a product for others.
 - [ ] `swing_analyses` table: date, club, camera angle, measurements (jsonb), notes,
       keyframe thumbnails (small, e.g. in Vercel Blob or as data URLs).
 
-### 3. Golf: AI swing coach
+### 2. Golf: AI swing coach
 
 - [ ] "Analyse my swing": measurements plus four keyframes to the coach's model; feedback
       and recommended drills from the library, saved with the analysis.
 - [ ] The training coach can see golf data (e.g. rotation and mobility work).
 
-### 4. Golf: practice and rounds
+### 3. Golf: practice and rounds
 
 - [ ] Log a practice session from the Practice page's templates, with a timer.
 - [ ] Rounds: score, fairways (hit, missed left, missed right), greens in regulation, putts,
       penalties. Mulligan (`~/Developer/mulligan`) stays the scoring app for now.
 - [ ] Stats: trends over time, especially "drives missed right" for the slice.
 
-### 5. Desktop polish (M)
+### 4. Desktop polish (M)
 
 The phone had its review; the desktop has not had one since the redesign.
 
@@ -81,7 +78,7 @@ The phone had its review; the desktop has not had one since the redesign.
 - [ ] Layouts that only make sense on a phone (stacked tiles, full-width buttons) use
       the room on a desktop: the budget overview, the month page, the workout logger.
 
-### 6. Performance and smoothness review (M)
+### 5. Performance and smoothness review (M)
 
 How fast and smooth the app is on the phone, and what to fix first.
 

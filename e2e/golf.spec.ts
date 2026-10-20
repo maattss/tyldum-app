@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+
 import { expect, test } from "@playwright/test";
 import { hasAccount, signInAt } from "./sign-in.js";
 
@@ -95,5 +97,44 @@ test.describe("golf", () => {
     await threeQuarter.fill(before[1]);
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  test("a swing video kept on the device, marked and deleted", async ({ page }) => {
+    await signInAt(page, "/golf/video");
+    await expect(page.getByText("No swings yet.")).toBeVisible();
+
+    // A short WebM made in the browser stands in for a phone's recording.
+    const bytes = await page.evaluate(async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 180;
+      canvas.height = 320;
+      const context = canvas.getContext("2d")!;
+      const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: "video/webm" });
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (event) => chunks.push(event.data);
+      recorder.start();
+      for (let frame = 0; frame < 30; frame++) {
+        context.fillStyle = `hsl(${frame * 12}, 50%, 40%)`;
+        context.fillRect(0, 0, 180, 320);
+        await new Promise((resolve) => setTimeout(resolve, 33));
+      }
+      recorder.stop();
+      await new Promise((resolve) => (recorder.onstop = resolve));
+      return [...new Uint8Array(await new Blob(chunks).arrayBuffer())];
+    });
+    await page
+      .locator('input[type="file"]:not([capture])')
+      .setInputFiles({ name: "swing.webm", mimeType: "video/webm", buffer: Buffer.from(bytes) });
+
+    await expect(page).toHaveURL(/\/golf\/video\/[\w-]+$/);
+    await expect(page.getByRole("heading", { name: "Swing" })).toBeVisible();
+    await page.getByRole("button", { name: "Mark this frame" }).click();
+    await page.getByRole("menuitem", { name: "Impact" }).click();
+    await expect(page.getByRole("button", { name: /Impact\s*0\.00 s/ })).toBeEnabled();
+
+    await page.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+    await expect(page).toHaveURL(/\/golf\/video$/);
+    await expect(page.getByText("No swings yet.")).toBeVisible();
   });
 });
