@@ -1,14 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { RotateCcw, Video } from "lucide-react";
-import {
-  type ChangeEvent,
-  type FormEvent,
-  type RefObject,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { BackLink } from "@/components/back-link";
@@ -26,6 +18,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { SwingMeasurementList } from "../components/swing-measurements";
+import { DiagnosticsButton } from "../components/diagnostics-button";
 import { SwingPlayer } from "../components/swing-player";
 import { defaultClubs } from "../content/bag";
 import {
@@ -36,6 +29,7 @@ import {
   measureSwing,
   type SwingPhase,
 } from "../domain/swing";
+import { note } from "../lib/diagnostics";
 import { captureKeyframes } from "../lib/keyframes";
 import { readingVideo } from "../lib/reading-video";
 import { useObjectUrl } from "../lib/use-object-url";
@@ -75,6 +69,8 @@ const en = {
   saving: "Saving…",
   saved: "Swing saved.",
   saveFailed: "Could not save. Try again.",
+  keepFailed: "Could not keep the moved phase on this phone. Try again.",
+  addFailed: "Could not keep the video on this phone. Is the storage full?",
 };
 
 const no: typeof en = {
@@ -104,9 +100,14 @@ const no: typeof en = {
   saving: "Lagrer …",
   saved: "Svingen er lagret.",
   saveFailed: "Kunne ikke lagre. Prøv igjen.",
+  keepFailed: "Kunne ikke lagre den flyttede fasen på telefonen. Prøv igjen.",
+  addFailed: "Kunne ikke lagre videoen på telefonen. Er lagringen full?",
 };
 
 const messages = { en, no };
+
+/** How long to let the phone free the first try's video before reading again. */
+const RETRY_DELAY_MS = 1000;
 
 /** Radix's select has no empty value; this stands for "not chosen". */
 const NO_CLUB = "-";
@@ -155,7 +156,6 @@ function Reader({
   const client = useQueryClient();
   const navigate = useNavigate();
   const src = useObjectUrl(blob);
-  const element = useRef<HTMLVideoElement | null>(null);
   const picker = useRef<HTMLInputElement | null>(null);
   const running = useRef<AbortController | null>(null);
   const [reading, setReading] = useState<Reading | null>(stored);
@@ -181,18 +181,21 @@ function Reader({
     setProgress(0);
 
     try {
-      // MediaPipe (and its 12 MB runtime) loads only when a swing is read.
-      const [{ createPoseReader, readPoses }, { poseAssets }, hidden] = await Promise.all([
+      note("reading started", { retried, size: blob.size, type: blob.type });
+
+      // MediaPipe (and its 12 MB runtime) loads only when a swing is read; the model once,
+      // and kept for every reading after (see getPoseReader).
+      const [{ getPoseReader, readPoses }, { poseAssets }] = await Promise.all([
         import("../lib/pose"),
         import("../lib/pose-assets"),
-        // A copy to read from, so the player on screen is left alone (see readingVideo).
-        readingVideo(src),
       ]);
+      const reader = await getPoseReader(poseAssets);
+
+      controller.signal.throwIfAborted();
+
+      // A copy to read from, so the player on screen is left alone (see readingVideo).
+      const hidden = await readingVideo(src, controller.signal);
       const video = hidden.video;
-      const reader = await createPoseReader(poseAssets).catch((error: unknown) => {
-        hidden.release();
-        throw error;
-      });
 
       try {
         const frames = await readPoses(reader, video, {
@@ -222,12 +225,16 @@ function Reader({
         setReading(next);
         setGeneration((value) => value + 1);
       } finally {
-        reader.close();
         hidden.release();
       }
     } catch (error) {
       // By name: pose.ts loads only with a reading, so its class is not imported here.
       const stalled = error instanceof Error && error.name === "StalledError";
+
+      note(controller.signal.aborted ? "reading stopped" : "reading failed", {
+        reason: String(error),
+        retried,
+      });
 
       if (stalled && !retried && !controller.signal.aborted) {
         retry = true;
@@ -247,8 +254,14 @@ function Reader({
       }
     }
 
+    // A moment for the phone to let go of the video the first try held, then the retry,
+    // unless the page has gone meanwhile.
     if (retry) {
-      await read(true);
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+
+      if (!gone.current) {
+        await read(true);
+      }
     }
   }
 
@@ -264,15 +277,20 @@ function Reader({
 
   // Leaving the page stops a reading in progress; coming back to it (strict mode's second
   // mount) starts it again.
-  useEffect(
-    () => () => {
+  const gone = useRef(false);
+
+  useEffect(() => {
+    gone.current = false;
+
+    return () => {
+      gone.current = true;
+
       if (running.current) {
         running.current.abort();
         autoRead.current = true;
       }
-    },
-    [],
-  );
+    };
+  }, []);
 
   // A phase that landed on the wrong frame, moved by hand. The keyframes were of the old
   // frames, so they are made again when the swing is saved.
@@ -288,10 +306,16 @@ function Reader({
     };
 
     setReading(next);
-    await saveReading(videoKey, next);
     client.setQueryData<StoredVideo | null>([...videosKey, videoKey], (old) =>
       old ? { ...old, reading: next } : old,
     );
+
+    try {
+      await saveReading(videoKey, next);
+    } catch (error) {
+      note("saving a moved phase failed", { reason: String(error) });
+      toast.error(t.keepFailed);
+    }
   }
 
   // Another video instead: the reading stops, this one is dropped from the phone.
@@ -305,11 +329,21 @@ function Reader({
 
     running.current?.abort();
 
-    const next = await addVideo(file);
+    try {
+      const next = await addVideo(file);
 
-    await deleteVideo(videoKey);
-    await client.invalidateQueries({ queryKey: videosKey, exact: true });
-    void navigate(`/golf/swings/video/${next.key}`, { replace: true });
+      note("video added", { size: file.size, type: file.type, replacing: true });
+      await deleteVideo(videoKey);
+      // The new one from the file in hand, not read back from IndexedDB just written; the
+      // old one gone from the cache too.
+      client.setQueryData([...videosKey, next.key], next);
+      client.removeQueries({ queryKey: [...videosKey, videoKey], exact: true });
+      await client.invalidateQueries({ queryKey: videosKey, exact: true });
+      void navigate(`/golf/swings/video/${next.key}`, { replace: true });
+    } catch (error) {
+      note("replacing the video failed", { reason: String(error) });
+      toast.error(t.addFailed);
+    }
   }
 
   const status = (
@@ -370,18 +404,29 @@ function Reader({
       {/* A fresh element once read: on an iPhone the one on screen could be left black or
           frozen (the lines still moving) while the phone's decoder and GPU were busy with
           the reading, however it was read, and only a new element recovers it. */}
-      <SwingPlayer
-        key={`player-${generation}`}
-        src={src}
-        startAt={reading?.phases?.address}
-        aspect={reading?.aspect ?? null}
-        frames={reading?.frames ?? null}
-        phases={reading?.phases ?? null}
-        onVideo={(video) => {
-          element.current = video;
-        }}
-        onMovePhase={(phase, time) => void movePhase(phase, time)}
-      />
+      {/* While reading, a box the video's shape rather than the player: the player is a
+          second decoder of the same 4K video next to the reading's own, and an iPhone ran
+          out of them ("the phone stopped answering", most often right after adding). */}
+      {progress !== null ? (
+        <div
+          aria-hidden
+          className="bg-muted mx-auto animate-pulse rounded-card"
+          style={{
+            aspectRatio: reading?.aspect ?? 9 / 16,
+            width: `min(100%, calc(70svh * ${reading?.aspect ?? 9 / 16}))`,
+          }}
+        />
+      ) : (
+        <SwingPlayer
+          key={`player-${generation}`}
+          src={src}
+          startAt={reading?.phases?.address}
+          aspect={reading?.aspect ?? null}
+          frames={reading?.frames ?? null}
+          phases={reading?.phases ?? null}
+          onMovePhase={(phase, time) => void movePhase(phase, time)}
+        />
+      )}
 
       {/* Under the video once there is a reading to look at, as when it is read again. */}
       {reading?.phases && status}
@@ -392,10 +437,12 @@ function Reader({
           key={`results-${generation}`}
           videoKey={videoKey}
           reading={{ ...reading, phases: reading.phases }}
-          element={element}
+          src={src}
           blob={blob}
         />
       )}
+
+      <DiagnosticsButton />
     </div>
   );
 }
@@ -403,12 +450,12 @@ function Reader({
 function Results({
   videoKey,
   reading,
-  element,
+  src,
   blob,
 }: {
   videoKey: string;
   reading: Reading & { phases: NonNullable<Reading["phases"]> };
-  element: RefObject<HTMLVideoElement | null>;
+  src: string;
   blob: Blob;
 }) {
   const t = useMessages(messages);
@@ -416,6 +463,9 @@ function Results({
   const navigate = useNavigate();
   const bag = useGolfBag();
   const save = useSaveSwing();
+  // From the first tap: making keyframes takes a few seconds before the save is sent, and
+  // a second tap meanwhile saved the swing twice.
+  const [saving, setSaving] = useState(false);
   const [camera, setCamera] = useState<CameraAngle>(reading.cameraAngle);
   const [date, setDate] = useState(() =>
     isoDay(blob instanceof File ? blob.lastModified : Date.now()),
@@ -431,11 +481,15 @@ function Results({
   async function submit(event: FormEvent) {
     event.preventDefault();
 
-    // Made after reading; a reading stored before keyframes were kept makes them now.
-    const video = element.current;
-    const keyframes =
-      reading.keyframes ??
-      (video ? await captureKeyframes(video, reading.frames, reading.phases).catch(() => []) : []);
+    if (saving) {
+      return;
+    }
+
+    setSaving(true);
+
+    // Made after reading; after a phase was moved they are made again, from a hidden copy
+    // of the video so the one on screen is not seeked (that left it black on an iPhone).
+    const keyframes = reading.keyframes ?? (await freshKeyframes(src, reading));
 
     save.mutate(
       {
@@ -454,7 +508,10 @@ function Results({
           // The coach is asked as the saved swing opens: saving was asking for a verdict.
           void navigate(`/golf/swings/${swing.id}`, { replace: true, state: { coach: true } });
         },
-        onError: () => toast.error(t.saveFailed),
+        onError: () => {
+          setSaving(false);
+          toast.error(t.saveFailed);
+        },
       },
     );
   }
@@ -481,26 +538,30 @@ function Results({
 
       <form onSubmit={(event) => void submit(event)} className="bg-card space-y-4 rounded-card p-4">
         <h2 className="font-medium">{t.save}</h2>
+        {/* min-w-0 on the columns too: as grid items they keep their content's width, and
+            Safari's date field has a minimum of its own that pushed past the box. */}
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-2">
+          <div className="grid min-w-0 gap-2">
             <Label htmlFor="swing-date">{t.date}</Label>
             <Input
               id="swing-date"
               type="date"
               // Safari gives a date field its own width and centres the value in it.
-              className="block appearance-none [&::-webkit-date-and-time-value]:text-left"
+              className="block min-h-11 w-full min-w-0 appearance-none [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-left"
               value={date}
               onChange={(event) => setDate(event.target.value)}
               required
             />
           </div>
-          <div className="grid gap-2">
+          <div className="grid min-w-0 gap-2">
             <Label htmlFor="swing-club">{t.club}</Label>
             <Select value={club} onValueChange={setClub}>
               <SelectTrigger id="swing-club" className="w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              {/* Under the field, as a list: aligned over the chosen item it covered the
+                  field and spread out oddly on a phone. */}
+              <SelectContent position="popper" className="max-h-72">
                 <SelectItem value={NO_CLUB}>{t.noClub}</SelectItem>
                 {clubs.map((option) => (
                   <SelectItem key={option.id} value={option.name}>
@@ -522,10 +583,29 @@ function Results({
             className="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-2xl border bg-transparent px-3.5 py-3 text-base outline-none focus-visible:ring-3"
           />
         </div>
-        <Button type="submit" size="cta" pending={save.isPending}>
-          {save.isPending ? t.saving : t.save}
+        <Button type="submit" size="cta" pending={saving}>
+          {saving ? t.saving : t.save}
         </Button>
       </form>
     </>
   );
+}
+
+/** Keyframes from a hidden copy of the video; none if it will not load. */
+async function freshKeyframes(
+  src: string,
+  reading: Reading & { phases: NonNullable<Reading["phases"]> },
+) {
+  try {
+    const hidden = await readingVideo(src);
+
+    try {
+      return await captureKeyframes(hidden.video, reading.frames, reading.phases);
+    } finally {
+      hidden.release();
+    }
+  } catch (error) {
+    note("keyframes failed", { reason: String(error) });
+    return [];
+  }
 }

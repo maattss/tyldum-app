@@ -1,5 +1,6 @@
 import { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { type Point, type PoseFrame, swingWindow } from "../domain/swing";
+import { note, videoState } from "./diagnostics";
 import { seek } from "./seek";
 
 /**
@@ -51,7 +52,52 @@ export class StalledError extends Error {
   }
 }
 
-export async function createPoseReader(assets: PoseAssets): Promise<PoseLandmarker> {
+/** How long loading the model may take (9 MB on a phone's network) before giving up. */
+const MODEL_TIMEOUT_MS = 60_000;
+
+let shared: Promise<PoseLandmarker> | null = null;
+
+/**
+ * The pose model, loaded once and kept for every reading. Each new one took a WebGL
+ * context, which Safari frees only when it gets round to it and caps in number; a lost
+ * context makes the model find no body at all, with no error.
+ */
+export function getPoseReader(assets: PoseAssets): Promise<PoseLandmarker> {
+  shared ??= withTimeout(createPoseReader(assets), MODEL_TIMEOUT_MS, "The pose model").catch(
+    (error: unknown) => {
+      shared = null;
+      note("pose model failed", { reason: String(error) });
+      throw error;
+    },
+  );
+
+  return shared;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${what} took too long`)), ms);
+
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/**
+ * The model's timestamps must rise across every reading it does, as it is shared: each
+ * reading carries on from the last.
+ */
+let stamp = 0;
+
+async function createPoseReader(assets: PoseAssets): Promise<PoseLandmarker> {
   const fileset = { wasmLoaderPath: assets.wasmLoaderPath, wasmBinaryPath: assets.wasmBinaryPath };
   const options = (delegate: "GPU" | "CPU") => ({
     baseOptions: { modelAssetPath: assets.modelPath, delegate },
@@ -61,8 +107,14 @@ export async function createPoseReader(assets: PoseAssets): Promise<PoseLandmark
 
   // The GPU is much faster on a phone; a browser without WebGL2 falls back to the CPU.
   try {
-    return await PoseLandmarker.createFromOptions(fileset, options("GPU"));
-  } catch {
+    const reader = await PoseLandmarker.createFromOptions(fileset, options("GPU"));
+
+    note("pose model ready", { delegate: "GPU" });
+
+    return reader;
+  } catch (error) {
+    note("pose model on the GPU failed, using the CPU", { reason: String(error) });
+
     return await PoseLandmarker.createFromOptions(fileset, options("CPU"));
   }
 }
@@ -111,20 +163,31 @@ export async function readPoses(
     throw new Error("No canvas to draw the frames on");
   }
 
-  // Each reading gets the next timestamp: the model wants them rising, and the second pass
-  // goes back in the video.
-  let stamp = 0;
   let previous: Uint8ClampedArray | null = null;
   let stalled = 0;
 
-  /** The body at a time; null when `dense` and the frame is the one read just before. */
-  async function readAt(t: number, dense: boolean): Promise<PoseFrame | null> {
+  let gaveUp = 0;
+
+  /**
+   * The body at a time; null when `dense` and the frame is the one read just before, or
+   * "skipped" when the seek gave up: the picture is then an older frame than `t`, and
+   * its landmarks would be stamped at the wrong time.
+   */
+  async function readAt(t: number, dense: boolean): Promise<PoseFrame | null | "skipped"> {
     signal?.throwIfAborted();
 
-    stalled = (await seek(video, t)) ? 0 : stalled + 1;
+    const reached = await seek(video, t);
+
+    stalled = reached ? 0 : stalled + 1;
 
     if (stalled >= MAX_STALLED_SEEKS) {
+      note("reading stalled", { at: Math.round(t * 1000) / 1000, gaveUp, ...videoState(video) });
       throw new StalledError();
+    }
+
+    if (!reached) {
+      gaveUp += 1;
+      return "skipped";
     }
 
     context!.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -165,7 +228,7 @@ export async function readPoses(
   for (let t = 0; t < duration; t += lookStep) {
     const frame = await readAt(t, false);
 
-    if (frame) {
+    if (frame && frame !== "skipped") {
       look.push(frame);
     }
 
@@ -184,6 +247,10 @@ export async function readPoses(
   for (let t = window.from; t < to; t += step) {
     const frame = await readAt(t, true);
 
+    if (frame === "skipped") {
+      continue;
+    }
+
     if (frame) {
       swing.push(frame);
     } else {
@@ -201,6 +268,14 @@ export async function readPoses(
 
     onProgress?.(0.3 + 0.7 * Math.min(1, (t + step - window.from) / (to - window.from)));
   }
+
+  note("reading done", {
+    look: look.length,
+    swing: swing.length,
+    gaveUp,
+    window: [Math.round(window.from * 100) / 100, Math.round(to * 100) / 100],
+    step: Math.round(step * 1000) / 1000,
+  });
 
   // The quick look outside the swing, every frame inside it.
   return [...look.filter((frame) => frame.t < window.from || frame.t >= to), ...swing].toSorted(

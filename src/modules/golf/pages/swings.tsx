@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, Video } from "lucide-react";
-import { type ChangeEvent, useRef } from "react";
+import { type ChangeEvent, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { swingSigns } from "../domain/swing";
+import { DiagnosticsButton } from "../components/diagnostics-button";
+import { note } from "../lib/diagnostics";
 import { addVideo, deleteVideo } from "../lib/video-store";
 import { type SavedSwing, useLocalVideos, useSwings, videosKey } from "../queries";
 import { signNames } from "../swing-messages";
@@ -25,6 +27,8 @@ const en = {
   remove: (name: string) => `Remove ${name} from this phone`,
   removed: "Removed from this phone.",
   addFailed: "Could not keep the video on this phone. Is the storage full?",
+  adding: "Adding…",
+  removeFailed: "Could not remove it. Try again.",
   loadFailed: "Could not load your swings. Try reloading.",
   tipsTitle: "Filming",
   tips: [
@@ -48,6 +52,8 @@ const no: typeof en = {
   remove: (name: string) => `Fjern ${name} fra denne telefonen`,
   removed: "Fjernet fra denne telefonen.",
   addFailed: "Kunne ikke lagre videoen på telefonen. Er lagringen full?",
+  adding: "Legger til …",
+  removeFailed: "Kunne ikke fjerne den. Prøv igjen.",
   loadFailed: "Kunne ikke hente svingene dine. Prøv å laste inn siden på nytt.",
   tipsTitle: "Filming",
   tips: [
@@ -65,6 +71,7 @@ export function SwingsPage() {
   const navigate = useNavigate();
   const client = useQueryClient();
   const input = useRef<HTMLInputElement | null>(null);
+  const [adding, setAdding] = useState(false);
   const saved = useSwings();
   const videos = useLocalVideos();
   const savedKeys = new Set((saved.data ?? []).map((swing) => swing.videoKey));
@@ -78,27 +85,43 @@ export function SwingsPage() {
       return;
     }
 
+    // Keeping a 4K clip on the phone takes a few seconds, which looked like the picker
+    // hanging; the button says so meanwhile.
+    setAdding(true);
+    note("video picked", { size: file.size, type: file.type, name: file.name });
+
     try {
       const video = await addVideo(file);
+
+      // The video page gets the file in hand rather than reading it back from IndexedDB
+      // just written.
+      client.setQueryData([...videosKey, video.key], video);
       await client.invalidateQueries({ queryKey: videosKey, exact: true });
       void navigate(`/golf/swings/video/${video.key}`);
-    } catch {
+    } catch (error) {
+      note("keeping the video failed", { reason: String(error) });
       toast.error(t.addFailed);
+    } finally {
+      setAdding(false);
     }
   }
 
   async function remove(key: string) {
-    await deleteVideo(key);
-    await client.invalidateQueries({ queryKey: videosKey, exact: true });
-    toast(t.removed);
+    try {
+      await deleteVideo(key);
+      await client.invalidateQueries({ queryKey: videosKey, exact: true });
+      toast(t.removed);
+    } catch {
+      toast.error(t.removeFailed);
+    }
   }
 
   return (
     <div className="max-w-3xl">
       <PageHeader title={t.title} subtitle={t.subtitle}>
-        <Button onClick={() => input.current?.click()}>
+        <Button pending={adding} onClick={() => input.current?.click()}>
           <Plus />
-          {t.add}
+          {adding ? t.adding : t.add}
         </Button>
       </PageHeader>
       {/* No `capture`: the phone then offers both the camera and the videos already taken. */}
@@ -162,6 +185,10 @@ export function SwingsPage() {
           ))}
         </ul>
       </section>
+
+      <div className="mt-4">
+        <DiagnosticsButton />
+      </div>
     </div>
   );
 }

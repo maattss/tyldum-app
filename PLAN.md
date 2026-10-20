@@ -239,6 +239,34 @@ Known so far:
       space, and a field sits outside its box. The date field now fills its box with the
       value at the left (Safari's own width and centring); check both against a
       screenshot from the phone.
+- [x] Review of the swing pages (2026-10-20), fixed: a reading could hang for ever on a
+      video that never loaded (now 15 s, and the model 60 s); the player held a second
+      decoder of the same 4K video while reading (now a placeholder until read); the
+      automatic retry waits a second; one pose model for every reading (each new one took
+      a WebGL context); frames from seeks that gave up are skipped; saving could post a
+      swing twice, and made keyframes from the player on screen (now a hidden copy, and
+      none rather than a broken image); readings are kept apart from the videos in
+      IndexedDB (version 2), so a moved phase no longer rewrites the 4K clip, and saves
+      run one after another; adding a video says "Adding…" and hands the page the file
+      itself; the save form's columns, date field and club list on a phone; frame steps
+      no longer collapse when tapped fast; the coach is not asked again on a reload.
+- [x] **Diagnostics** (2026-10-20): the swing pages note what happens (video picked,
+      loaded, read, stalled, failed, player errors) on the phone; "Copy diagnostics" at
+      the bottom of Swings and of a video copies it with the phone's browser, to paste
+      to Claude.
+- [ ] "Hands outside" is still computed from raw wrist midpoints with no regard for
+      visibility; smooth the path and weigh by visibility, checked against Mats's test
+      videos (he is to send 5 to 10 originals: down the line and face on, driver and
+      irons, sun and cloud, one long clip with walking up and waggles).
+
+### 7. Budget: shares and funds as one holding
+
+Asked for 2026-10-20. On the net worth overview, every share and fund account (each
+stock account, fund account, or whatever account it sits in) should add up to one line,
+"Aksjer og fond", with its value and development over time. Following them now means
+opening three views. Open it to see each account and instrument under it, with today's
+change and the return since bought. The accounts stay as they are underneath; only the
+overview groups them.
 
 ### Later, maybe
 
