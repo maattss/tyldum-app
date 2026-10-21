@@ -2,7 +2,14 @@ import type { Localized } from "../../../lib/i18n/locale.js";
 import { type AssetType, assetType } from "./asset-type.js";
 import { type Estimator, type IndexSeries, type Valuation, valuation } from "./estimate.js";
 import type { LoanTerms } from "./loan.js";
-import { EMPTY_MARKET, lastDayOf, type MarketData, marketValueAt, type Trade } from "./market.js";
+import {
+  EMPTY_MARKET,
+  lastDayOf,
+  type MarketData,
+  marketValueAt,
+  marketValueOn,
+  type Trade,
+} from "./market.js";
 import type { Ore } from "./money.js";
 import { type YearMonth, monthKey, todayIso } from "./year-month.js";
 
@@ -237,6 +244,54 @@ export class Portfolio {
    */
   netWorthSeries(window: readonly YearMonth[]): (Ore | null)[] {
     return window.map((at) => (this.hasAnyValueBy(at) ? this.netWorth(at) : null));
+  }
+
+  /**
+   * What an asset was worth on a day, or null before it had a value: an account with
+   * trades at that day's closes, anything else at its valuation for the month (so a
+   * home moves with each quarter's index, a loan with each term). The whole asset, or
+   * with `share` the user's share of it.
+   */
+  valueOn(asset: PortfolioAsset, date: string, share = false): Ore | null {
+    const at = { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) };
+    const priced = asset.trades?.length
+      ? marketValueOn(asset.trades, date < this.today ? date : this.today, this.market)
+      : null;
+    // Unpriced on the day (before the first trade), it is worth what was typed, never the
+    // month's market value, which may rest on trades still to come.
+    const typed = asset.trades?.length ? { ...asset, trades: [] } : asset;
+    const ore =
+      priced?.ore ?? (this.hasAnyValueBy(at, [typed]) ? this.valuationOf(typed, at).ore : null);
+
+    return ore === null || !share ? ore : applyShare(ore, shareBp(asset));
+  }
+
+  /**
+   * The user's share of a group on a day, liabilities counted against it; null on a day
+   * none of the group had a value.
+   */
+  totalOn(assets: readonly PortfolioAsset[], date: string): Ore | null {
+    let total: Ore | null = null;
+
+    for (const asset of assets) {
+      const ore = this.valueOn(asset, date, true);
+
+      if (ore !== null) {
+        total = (total ?? 0) + (assetType(asset.type).isLiability ? -ore : ore);
+      }
+    }
+
+    return total;
+  }
+
+  /** The first day any of a group had a value: its first recorded month, or first trade. */
+  firstDate(assets: readonly PortfolioAsset[]): string | null {
+    const dates = assets.flatMap((asset) => [
+      ...asset.values.map((value) => `${value.year}-${String(value.month).padStart(2, "0")}-01`),
+      ...(asset.trades ?? []).map((trade) => trade.date),
+    ]);
+
+    return dates.length === 0 ? null : dates.reduce((first, date) => (date < first ? date : first));
   }
 
   /**

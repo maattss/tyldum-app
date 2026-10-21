@@ -8,7 +8,8 @@ import {
 } from "./market.js";
 import { kr } from "./money.js";
 import { Portfolio, type PortfolioAsset } from "./portfolio.js";
-import { dailyValues, daysBetween, stockHoldings } from "./stocks.js";
+import { stockHoldings } from "./stocks.js";
+import { daysBetween } from "./timeline.js";
 
 const bank: Instrument = {
   id: 1,
@@ -143,7 +144,7 @@ describe("stockHoldings", () => {
   });
 });
 
-describe("dailyValues", () => {
+describe("Portfolio.totalOn for stock accounts", () => {
   test("prices each day at its closes, carrying the last over days without one", () => {
     const account: PortfolioAsset = {
       id: 20,
@@ -157,7 +158,7 @@ describe("dailyValues", () => {
 
     expect(days).toEqual(["2026-10-18", "2026-10-19", "2026-10-20", "2026-10-21"]);
     // Before the first trade the typed value stands; then 198, 200, and 200 carried.
-    expect(dailyValues(portfolio, [account], days)).toEqual([
+    expect(days.map((day) => portfolio.totalOn([account], day))).toEqual([
       kr(10_000),
       kr(19_800),
       kr(20_000),
@@ -175,7 +176,7 @@ describe("dailyValues", () => {
     };
     const portfolio = new Portfolio([account], new Map(), market, today);
 
-    expect(dailyValues(portfolio, [account], ["2026-10-19", "2026-10-20"])).toEqual([
+    expect(["2026-10-19", "2026-10-20"].map((day) => portfolio.totalOn([account], day))).toEqual([
       null,
       kr(200),
     ]);

@@ -7,7 +7,7 @@ import { Holdings } from "@/modules/budget/components/holdings";
 import { ValueDialog } from "@/modules/budget/components/value-dialog";
 import { Sparkline } from "@/modules/budget/components/sparkline";
 import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
-import { TrendChart } from "@/modules/budget/components/charts";
+import { ValueChart } from "@/modules/budget/components/value-chart";
 import { BackLink } from "@/components/back-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -28,7 +28,7 @@ import {
   sharePercent,
 } from "@/modules/budget/domain/portfolio";
 import { currentYearMonth, monthLabel } from "@/modules/budget/domain/year-month";
-import { assetTypeLine, budgetMessages, tickMonthFormat } from "@/modules/budget/messages";
+import { assetTypeLine, budgetMessages } from "@/modules/budget/messages";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { NotFoundPage } from "@/pages/not-found";
@@ -47,8 +47,9 @@ const en = {
   monthsRecorded: "Months recorded",
   latest: (month: string) => `Latest ${month}`,
   trend: "Trend",
-  valueHistory: "Value history",
-  valueHistoryHint: "Every month you have recorded a value for this asset.",
+  valueHistory: "Development",
+  valueHistoryHint:
+    "What the whole asset was worth: the values you entered, and between them its prices, estimate or repayment.",
   noValues: "No values recorded yet.",
   enterOne: "Enter one for this month.",
   historyDescription: (name: string) => `${name} value history`,
@@ -71,8 +72,9 @@ const no: typeof en = {
   monthsRecorded: "Måneder registrert",
   latest: (month: string) => `Sist ${month.toLowerCase()}`,
   trend: "Trend",
-  valueHistory: "Verdihistorikk",
-  valueHistoryHint: "Hver måned du har registrert en verdi for denne eiendelen.",
+  valueHistory: "Utvikling",
+  valueHistoryHint:
+    "Hva hele eiendelen var verdt: verdiene du har skrevet inn, og mellom dem kursene, estimatet eller nedbetalingen.",
   noValues: "Ingen verdier registrert ennå.",
   enterOne: "Fyll inn en for denne måneden.",
   historyDescription: (name: string) => `Verdihistorikk for ${name}`,
@@ -115,7 +117,6 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
   const { locale } = useLocale();
   const t = useMessages(messages);
   const common = useMessages(budgetMessages);
-  const shortMonth = tickMonthFormat(locale, true);
   const { isLiability, seriesSlot } = assetType(asset.type);
   const color = `var(--viz-${seriesSlot})`;
   const values = chronological(asset.values);
@@ -229,7 +230,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       <section className="mt-8 border-t pt-6">
         <h2 className="font-medium">{t.valueHistory}</h2>
         <p className="text-muted-foreground text-sm">{t.valueHistoryHint}</p>
-        {values.length === 0 ? (
+        {values.length === 0 && (asset.trades ?? []).length === 0 ? (
           <p className="mt-4 text-sm">
             {t.noValues}{" "}
             <Link to="/budget/month" className="underline underline-offset-4">
@@ -238,14 +239,14 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
           </p>
         ) : (
           <div className="mt-4">
-            <TrendChart
+            <ValueChart
               name={asset.name}
               description={t.historyDescription(asset.name)}
               color={color}
-              points={values.map((value) => ({
-                label: shortMonth.format(Date.UTC(value.year, value.month - 1, 1)),
-                ore: value.ore,
-              }))}
+              first={portfolio.firstDate([asset])}
+              today={portfolio.today}
+              valueOn={(date) => portfolio.valueOn(asset, date)}
+              upIsGood={!isLiability}
             />
           </div>
         )}
