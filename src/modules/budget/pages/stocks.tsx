@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Chips } from "@/components/chips";
 import { AssetIcon } from "@/modules/budget/components/asset-icon";
 import { TrendChart } from "@/modules/budget/components/charts";
 import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
@@ -13,21 +15,24 @@ import {
   sharePercent,
 } from "@/modules/budget/domain/portfolio";
 import {
+  dailyValues,
+  daysBetween,
   isStockAccount,
   type StockAccount,
   type StockPosition,
   stockHoldings,
 } from "@/modules/budget/domain/stocks";
-import { currentYearMonth, monthWindow } from "@/modules/budget/domain/year-month";
-import { tickMonthFormat } from "@/modules/budget/messages";
+import { currentYearMonth } from "@/modules/budget/domain/year-month";
 import { type Locale, useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { NotFoundPage } from "@/pages/not-found";
 import { useAmounts } from "../amounts";
 import { AmountsToggle } from "../components/amounts-toggle";
 
-/** As on the overview: a design decision, not a setting. */
-const CHART_MONTHS = 12;
+/** The periods the development can be shown over, in days back from today. */
+const RANGES = [30, 91, 366] as const;
+
+type Range = (typeof RANGES)[number];
 
 const en = {
   title: "Stocks & funds",
@@ -43,8 +48,10 @@ const en = {
   sinceBought: (percent: string) => `${percent} since bought`,
   noReturn: "no trades priced yet",
   development: "Development",
-  developmentCaption: (months: number) => `Every account together, last ${months} months`,
-  developmentDescription: (months: number) => `Stocks and funds over the last ${months} months`,
+  developmentCaption: "Every account together, day by day",
+  developmentDescription: "Stocks and funds day by day",
+  period: "Period",
+  ranges: { 30: "1 month", 91: "3 months", 366: "1 year" } satisfies Record<Range, string>,
   units: (units: string, stock: boolean) => `${units} ${stock ? "shares" : "units"}`,
   todayShort: "today",
   noPrice: "no price yet",
@@ -67,8 +74,10 @@ const no: typeof en = {
   sinceBought: (percent: string) => `${percent} siden kjøp`,
   noReturn: "ingen handler med kurs ennå",
   development: "Utvikling",
-  developmentCaption: (months: number) => `Alle kontoene samlet, siste ${months} måneder`,
-  developmentDescription: (months: number) => `Aksjer og fond de siste ${months} månedene`,
+  developmentCaption: "Alle kontoene samlet, dag for dag",
+  developmentDescription: "Aksjer og fond dag for dag",
+  period: "Periode",
+  ranges: { 30: "1 måned", 91: "3 måneder", 366: "1 år" },
   units: (units: string, stock: boolean) => `${units} ${stock ? "aksjer" : "andeler"}`,
   todayShort: "i dag",
   noPrice: "ingen kurs ennå",
@@ -143,9 +152,19 @@ function Stocks({
   const { kr } = useAmounts();
   const { locale } = useLocale();
   const t = useMessages(messages);
-  const window = monthWindow(currentYearMonth(), CHART_MONTHS);
-  const series = portfolio.valueSeries(portfolio.owned().filter(isStockAccount), window);
-  const tick = tickMonthFormat(locale);
+  const [range, setRange] = useState<Range>(91);
+  const days = daysBetween(
+    new Date(Date.parse(`${portfolio.today}T00:00:00Z`) - range * 86_400_000)
+      .toISOString()
+      .slice(0, 10),
+    portfolio.today,
+  );
+  const values = dailyValues(portfolio, portfolio.owned().filter(isStockAccount), days);
+  // From the first day with a value, so a short history fills the chart.
+  const first = Math.max(
+    values.findIndex((value) => value !== null),
+    0,
+  );
   const valuations = holdings.accounts.map((account) => account.valuation);
   // The oldest close the value rests on, when every account is priced.
   const asOf = valuations.every((valuation) => valuation.source === "market")
@@ -209,15 +228,24 @@ function Stocks({
 
       <section className="mt-8 border-t pt-5">
         <h2 className="font-medium">{t.development}</h2>
-        <p className="text-muted-foreground text-sm">{t.developmentCaption(CHART_MONTHS)}</p>
+        <p className="text-muted-foreground text-sm">{t.developmentCaption}</p>
+        <div className="mt-3">
+          <Chips
+            label={t.period}
+            value={range}
+            onChange={setRange}
+            options={RANGES.map((value) => ({ value, label: t.ranges[value] }))}
+          />
+        </div>
         <div className="mt-4">
           <TrendChart
             name={t.title}
-            description={t.developmentDescription(CHART_MONTHS)}
+            description={t.developmentDescription}
             color="var(--viz-3)"
-            points={window.map((at, index) => ({
-              label: tick.format(Date.UTC(at.year, at.month - 1, 1)),
-              ore: series[index] ?? null,
+            zoom
+            points={days.slice(first).map((date, index) => ({
+              label: formatDate(date, locale),
+              ore: values[first + index] ?? null,
             }))}
           />
         </div>
@@ -295,12 +323,16 @@ function Position({ position, kr }: { position: StockPosition; kr: (ore: Ore) =>
         </>
       }
       trailing={
-        <Performance
-          valueOre={valueOre}
-          returnOre={valueOre === null ? null : valueOre - position.costOre}
-          costOre={position.costOre}
-          kr={kr}
-        />
+        <>
+          <Performance
+            valueOre={valueOre}
+            returnOre={valueOre === null ? null : valueOre - position.costOre}
+            costOre={position.costOre}
+            kr={kr}
+          />
+          {/* As wide as the account row's chevron, so the amounts line up under it. */}
+          <span className="size-4 shrink-0" aria-hidden />
+        </>
       }
     />
   );

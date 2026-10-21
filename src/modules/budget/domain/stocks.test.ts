@@ -8,7 +8,7 @@ import {
 } from "./market.js";
 import { kr } from "./money.js";
 import { Portfolio, type PortfolioAsset } from "./portfolio.js";
-import { stockHoldings } from "./stocks.js";
+import { dailyValues, daysBetween, stockHoldings } from "./stocks.js";
 
 const bank: Instrument = {
   id: 1,
@@ -141,17 +141,43 @@ describe("stockHoldings", () => {
   test("is null without a share or fund account", () => {
     expect(stockHoldings(new Portfolio([house], new Map(), market, today), october)).toBeNull();
   });
+});
 
-  test("its series is null before the first trade, and the accounts summed after", () => {
-    const portfolio = new Portfolio([ask, house], new Map(), market, today);
-    const series = portfolio.valueSeries(
-      [ask],
-      [
-        { year: 2026, month: 8 },
-        { year: 2026, month: 9 },
-      ],
-    );
+describe("dailyValues", () => {
+  test("prices each day at its closes, carrying the last over days without one", () => {
+    const account: PortfolioAsset = {
+      id: 20,
+      name: "Aksjesparekonto",
+      type: "stock",
+      values: [{ year: 2026, month: 9, ore: kr(10_000) }],
+      trades: [trade(bank, "2026-10-19", 100, 19_800)],
+    };
+    const portfolio = new Portfolio([account], new Map(), market, today);
+    const days = daysBetween("2026-10-18", "2026-10-21");
 
-    expect(series).toEqual([null, kr(100 * 190 + 2 * 400 * 10)]);
+    expect(days).toEqual(["2026-10-18", "2026-10-19", "2026-10-20", "2026-10-21"]);
+    // Before the first trade the typed value stands; then 198, 200, and 200 carried.
+    expect(dailyValues(portfolio, [account], days)).toEqual([
+      kr(10_000),
+      kr(19_800),
+      kr(20_000),
+      kr(20_000),
+    ]);
+  });
+
+  test("is null before any account had a value", () => {
+    const account: PortfolioAsset = {
+      id: 21,
+      name: "Fond",
+      type: "stock",
+      values: [],
+      trades: [trade(bank, "2026-10-20", 1, 200)],
+    };
+    const portfolio = new Portfolio([account], new Map(), market, today);
+
+    expect(dailyValues(portfolio, [account], ["2026-10-19", "2026-10-20"])).toEqual([
+      null,
+      kr(200),
+    ]);
   });
 });

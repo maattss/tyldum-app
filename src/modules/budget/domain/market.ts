@@ -200,7 +200,19 @@ export function marketValueAt(
   today: string,
 ): MarketValue | null {
   const end = lastDayOf(at);
-  const date = end < today ? end : today;
+
+  return marketValueOn(trades, end < today ? end : today, market);
+}
+
+/**
+ * What an account's holdings were worth on a day, at the latest closes by then, or null
+ * when it held nothing or a held instrument has no price yet.
+ */
+export function marketValueOn(
+  trades: readonly Trade[],
+  date: string,
+  market: MarketData,
+): MarketValue | null {
   const positions = valuePositions(trades, date, market);
 
   if (positions.length === 0) {

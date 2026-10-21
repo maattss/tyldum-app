@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { niceDomain, niceStep, shares, sparklinePoints, ticks } from "./chart.js";
+import { niceDomain, niceStep, shares, sparklinePoints, ticks, zoomedDomain } from "./chart.js";
 
 describe("niceDomain", () => {
   test("always contains zero", () => {
@@ -27,6 +27,17 @@ describe("niceDomain", () => {
 
   test("ignores nulls rather than counting them as zero", () => {
     expect(niceDomain([null, 900, null])).toEqual(niceDomain([900]));
+  });
+});
+
+describe("zoomedDomain", () => {
+  test("hugs the values on round numbers, leaving zero out", () => {
+    expect(zoomedDomain([352_000, null, 398_500])).toEqual([340_000, 400_000]);
+  });
+
+  test("gives a flat or empty series a band", () => {
+    expect(zoomedDomain([20_000, 20_000])).toEqual([19_800, 20_200]);
+    expect(zoomedDomain([])).toEqual([0, 1]);
   });
 });
 

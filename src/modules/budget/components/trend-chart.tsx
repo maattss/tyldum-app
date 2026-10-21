@@ -5,7 +5,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { niceDomain, ticks } from "@/modules/budget/domain/chart";
+import { niceDomain, ticks, zoomedDomain } from "@/modules/budget/domain/chart";
 import { type Ore } from "@/modules/budget/domain/money";
 import { useAmounts } from "../amounts";
 
@@ -20,6 +20,11 @@ type TrendChartProps = {
   name: string;
   /** Describes the chart for screen readers. */
   description: string;
+  /**
+   * Fits the axis to the values instead of starting it at zero, and draws the line
+   * without its area wash, which would otherwise read as measured from the floor.
+   */
+  zoom?: boolean;
 };
 
 /**
@@ -31,9 +36,9 @@ type TrendChartProps = {
  * show a plunge that never happened. Hovering gives exact values; each page also shows
  * the same numbers as text.
  */
-export function TrendChart({ points, color, name, description }: TrendChartProps) {
+export function TrendChart({ points, color, name, description, zoom = false }: TrendChartProps) {
   const { kr, compact } = useAmounts();
-  const domain = niceDomain(points.map((point) => point.ore));
+  const domain = (zoom ? zoomedDomain : niceDomain)(points.map((point) => point.ore));
   const config = { ore: { label: name, color } } satisfies ChartConfig;
 
   // A recorded month with gaps on both sides has no line to draw, so it gets a dot.
@@ -78,7 +83,7 @@ export function TrendChart({ points, color, name, description }: TrendChartProps
           stroke="var(--color-ore)"
           strokeWidth={2}
           fill="var(--color-ore)"
-          fillOpacity={0.12}
+          fillOpacity={zoom ? 0 : 0.12}
           dot={({ index, cx, cy }) =>
             isolated(index) ? (
               <circle key={index} cx={cx} cy={cy} r={4} fill="var(--color-ore)" />

@@ -240,14 +240,6 @@ export class Portfolio {
   }
 
   /**
-   * What a group of assets the user owns came to in each month of a window, null where
-   * none of them had a value yet.
-   */
-  valueSeries(assets: readonly PortfolioAsset[], window: readonly YearMonth[]): (Ore | null)[] {
-    return window.map((at) => (this.hasAnyValueBy(at, assets) ? this.sumAt(assets, at) : null));
-  }
-
-  /**
    * This month's owned value grouped by type, largest first, for the allocation bar.
    *
    * Assets only: a part-to-whole chart mixing what you own with what you owe has no

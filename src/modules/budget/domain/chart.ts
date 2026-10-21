@@ -29,6 +29,28 @@ export function niceDomain(values: readonly (number | null)[]): [number, number]
 }
 
 /**
+ * A y-axis domain around the values alone, ending on round numbers: for a line whose
+ * movement matters more than its distance from zero, such as share prices day by day.
+ * Only for a chart without an area fill, which would read as measured from the floor.
+ */
+export function zoomedDomain(values: readonly (number | null)[]): [number, number] {
+  const present = values.filter((value): value is number => value !== null);
+
+  if (present.length === 0) {
+    return [0, 1];
+  }
+
+  const min = Math.min(...present);
+  const max = Math.max(...present);
+  // A flat series still gets a band around it, a hundredth of its size.
+  const step = niceStep(max > min ? (max - min) / 4 : Math.abs(max) / 100 || 1);
+  const low = Math.floor(min / step) * step;
+  const high = Math.ceil(max / step) * step;
+
+  return high > low ? [low || 0, high] : [low - step || 0, high + step];
+}
+
+/**
  * Round a raw interval up to a human one: 1, 2, 2.5 or 5 times a power of ten.
  *
  * Ticks then land on numbers a reader recognises (0 / 5 000 / 10 000).

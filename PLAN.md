@@ -34,7 +34,8 @@ Mats alone: programs, profile and content are his, not a product for others.
 - **Huskeliste:** a to-do list without due dates, with undo (`/todo`); the first five
   open ones show on home and can be ticked off there.
 - **Baby:** the countdown to the due date (7 June 2027), with the pregnancy week, how big
-  the baby is (with a drawing that grows with its length) and how far along (`/baby`).
+  the baby is in cm and grams ("under 1 g" before week 8; with a drawing that grows with
+  its length) and how far along (`/baby`).
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left.
@@ -280,6 +281,9 @@ Mats's own accounts:
 - [x] Today's change is the latest close against the one before, each at its own
       currency rate, on the units held now; on a weekend it is Friday's. The API now
       sends the close before the latest as well as the month ends (`monthEnds`).
+- [x] The development day by day over 1 month, 3 months or a year, its axis fitted to
+      the values (a line without the area wash); the API sends every close of the last
+      year, and month ends before that (2026-10-21).
 - [ ] Look at it on the phone with real prices: whether today's change matches the
       bank's, and whether the funds (a day behind, see Gotchas) read sensibly.
 

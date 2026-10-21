@@ -197,6 +197,21 @@ describe("monthEnds", () => {
     ]);
   });
 
+  test("keeps every point from the day given on", () => {
+    expect(
+      monthEnds(
+        [
+          { date: "2026-08-28", value: 1 },
+          { date: "2026-08-31", value: 2 },
+          { date: "2026-09-29", value: 3 },
+          { date: "2026-09-30", value: 4 },
+          { date: "2026-10-01", value: 5 },
+        ],
+        "2026-09-29",
+      ).map((point) => point.date),
+    ).toEqual(["2026-08-31", "2026-09-29", "2026-09-30", "2026-10-01"]);
+  });
+
   test("adds nothing when the one before is the previous month's last", () => {
     expect(
       monthEnds([
