@@ -200,7 +200,19 @@ export function marketValueAt(
   today: string,
 ): MarketValue | null {
   const end = lastDayOf(at);
-  const date = end < today ? end : today;
+
+  return marketValueOn(trades, end < today ? end : today, market);
+}
+
+/**
+ * What an account's holdings were worth on a day, at the latest closes by then, or null
+ * when it held nothing or a held instrument has no price yet.
+ */
+export function marketValueOn(
+  trades: readonly Trade[],
+  date: string,
+  market: MarketData,
+): MarketValue | null {
   const positions = valuePositions(trades, date, market);
 
   if (positions.length === 0) {
@@ -254,4 +266,18 @@ export function dayChange(position: ValuedPosition, market: MarketData): Ore | n
   }
 
   return position.valueOre - Math.round(position.units * previous.value * rate * 100);
+}
+
+/**
+ * The trade that takes a position from the units held to the units wanted, or null when
+ * they are the same. Rounded to millionths, as fund units are, so floating point dust
+ * never becomes a trade.
+ */
+export function adjustment(
+  held: number,
+  wanted: number,
+): { side: TradeSide; units: number } | null {
+  const units = Math.round(Math.abs(wanted - held) * 1e6) / 1e6;
+
+  return units === 0 ? null : { side: wanted > held ? "buy" : "sell", units };
 }

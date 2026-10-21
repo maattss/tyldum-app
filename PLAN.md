@@ -34,7 +34,8 @@ Mats alone: programs, profile and content are his, not a product for others.
 - **Huskeliste:** a to-do list without due dates, with undo (`/todo`); the first five
   open ones show on home and can be ticked off there.
 - **Baby:** the countdown to the due date (7 June 2027), with the pregnancy week, how big
-  the baby is (with a drawing that grows with its length) and how far along (`/baby`).
+  the baby is in cm and grams ("under 1 g" before week 8; with a drawing that grows with
+  its length) and how far along (`/baby`).
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left.
@@ -280,8 +281,28 @@ Mats's own accounts:
 - [x] Today's change is the latest close against the one before, each at its own
       currency rate, on the units held now; on a weekend it is Friday's. The API now
       sends the close before the latest as well as the month ends (`monthEnds`).
+- [x] The development day by day over 1 month, 3 months or a year, its axis fitted to
+      the values (a line without the area wash); the API sends every close of the last
+      year, and month ends before that (2026-10-21).
 - [ ] Look at it on the phone with real prices: whether today's change matches the
       bank's, and whether the funds (a day behind, see Gotchas) read sensibly.
+
+**Assets keep themselves up to date** (asked for 2026-10-20, built 2026-10-21):
+
+- [x] An account with trades goes by its holdings: a value typed for a month no longer
+      wins over the prices (it stands in only before the first trade or without a price).
+      Values typed earlier are kept, not deleted.
+- [x] The month page asks only for what is entered by hand (bank accounts, cash, other,
+      and homes, cars and loans without an estimate or terms, with a link to set one up).
+      Shares and funds, loans with terms and homes or cars with an estimate show their
+      value and where it comes from (`isAutomatic`, `automaticSetup` in `portfolio.ts`).
+- [x] "Override value" on an asset's page sets this month's value of a home, car or
+      loan (the estimate or the repayment carries on from it), with a way back to the
+      automatic value; "Update value" for one entered by hand.
+- [x] "Adjust count" on each holding: the count the bank shows, saved as a purchase or
+      sale today; a purchase needs what it cost, so the return stays right.
+- [ ] Check on production which homes and cars have an estimate turned on, and that the
+      loans have their terms.
 
 ### Later, maybe
 

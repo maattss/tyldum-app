@@ -25,6 +25,8 @@ import { formatNumber, MINUS_SIGN, type Ore } from "@/modules/budget/domain/mone
 import { toInputValue } from "@/modules/budget/domain/money-input";
 import {
   applyShare,
+  automaticSetup,
+  isAutomatic,
   type Portfolio,
   type PortfolioAsset,
   recordedValueIn,
@@ -67,7 +69,7 @@ const en = {
   dueThisMonth: (bills: string) => `Due this month: ${bills}.`,
   assetValues: "Asset values",
   assetValuesHint:
-    "What each asset was worth this month. A faded ≈ figure is what the budget assumes if you leave a field empty: your last value, or its automatic estimate. It is not saved. Enter the whole asset's value even where you own a share; totals count your share.",
+    "Shares and funds, loans with their terms and homes or cars with an estimate keep themselves up to date; override one on its own page. Enter the rest when they change: an empty field keeps the last value, shown faded, and saves nothing. Enter the whole asset's value even where you own a share; totals count your share.",
   noAssets: "No assets yet.",
   addOneFirst: "Add one first.",
   savedLabel: "Saved:",
@@ -75,6 +77,13 @@ const en = {
   valuesSaved: "Values saved",
   saveValues: "Save values",
   valueOf: (name: string) => `Value of ${name} this month`,
+  sourceMarket: (date: string) => `from the holdings, prices of ${date}`,
+  sourceLoan: "paid down by its terms",
+  sourceEstimate: "estimated",
+  sourceRecorded: "overridden this month",
+  sourceCarried: "last value",
+  setUpEstimate: "Turn on the estimate",
+  setUpLoan: "Add the repayment plan",
   loadFailed: "Could not load this. Try reloading the page.",
 };
 
@@ -97,7 +106,7 @@ const no: typeof en = {
   dueThisMonth: (bills: string) => `Forfaller denne måneden: ${bills}.`,
   assetValues: "Verdier",
   assetValuesHint:
-    "Hva hver eiendel var verdt denne måneden. Et svakt ≈-tall er det budsjettet regner med hvis du lar feltet stå tomt: siste verdi, eller det automatiske estimatet. Det blir ikke lagret. Skriv verdien av hele eiendelen også der du eier en andel; summene teller din andel.",
+    "Aksjer og fond, lån med nedbetalingsplan og bolig eller bil med estimat holder seg oppdatert selv; overstyr dem på eiendelens side. Fyll inn resten når de endrer seg: et tomt felt beholder siste verdi, vist svakt, og lagrer ingenting. Skriv verdien av hele eiendelen også der du eier en andel; summene teller din andel.",
   noAssets: "Ingen eiendeler ennå.",
   addOneFirst: "Legg til en først.",
   savedLabel: "Spart:",
@@ -105,6 +114,13 @@ const no: typeof en = {
   valuesSaved: "Verdiene er lagret",
   saveValues: "Lagre verdier",
   valueOf: (name: string) => `Verdien av ${name} denne måneden`,
+  sourceMarket: (date: string) => `fra beholdningen, kurs ${date}`,
+  sourceLoan: "nedbetalt etter planen",
+  sourceEstimate: "estimert",
+  sourceRecorded: "overstyrt denne måneden",
+  sourceCarried: "siste verdi",
+  setUpEstimate: "Slå på estimat",
+  setUpLoan: "Legg inn nedbetalingsplan",
   loadFailed: "Kunne ikke hente dette. Prøv å laste inn siden på nytt.",
 };
 
@@ -379,10 +395,12 @@ function AssetValuesForm({
   assets: PortfolioAsset[];
   portfolio: Portfolio;
 }) {
+  // Only the assets that do not keep themselves up to date are asked for.
+  const typed = assets.filter((asset) => !isAutomatic(asset));
   // Prefilled with what was recorded for this month only, never a carried-forward value:
   // saving would write a figure the user never typed back as though they had.
   const [drafts, setDrafts] = useState<Record<number, string>>(() =>
-    Object.fromEntries(assets.map((asset) => [asset.id, toInputValue(recordedValueIn(asset, at))])),
+    Object.fromEntries(typed.map((asset) => [asset.id, toInputValue(recordedValueIn(asset, at))])),
   );
   const [errors, setErrors] = useState<Record<number, string>>({});
   const save = useSaveMonthValues(at);
@@ -391,12 +409,17 @@ function AssetValuesForm({
   const common = useMessages(budgetMessages);
   const { kr } = useAmounts();
 
-  // Values are typed for the whole asset; totals and net worth count the user's share.
+  // What each asset counts for this month as the form stands: the value typed, or else
+  // what the budget assumes. Typed for the whole asset; totals count the user's share.
+  const shareOf = (asset: PortfolioAsset): Ore => {
+    const draft = drafts[asset.id];
+
+    return draft === undefined || draft.trim() === ""
+      ? portfolio.shareOf(asset, at).ore
+      : applyShare(draftOre(draft), shareBp(asset));
+  };
   const totalOf = (group: PortfolioAsset[]): Ore =>
-    group.reduce(
-      (total, asset) => total + applyShare(draftOre(drafts[asset.id]), shareBp(asset)),
-      0,
-    );
+    group.reduce((total, asset) => total + shareOf(asset), 0);
 
   // Grouped because what you own and what you owe pull net worth in opposite directions;
   // one alphabetical list would put a mortgage next to the flat it cancels out.
@@ -410,7 +433,7 @@ function AssetValuesForm({
   function submit(event: FormEvent) {
     event.preventDefault();
     const result = readMonthValues(
-      assets.map((asset) => asset.id),
+      typed.map((asset) => asset.id),
       drafts,
     );
 
@@ -432,42 +455,68 @@ function AssetValuesForm({
         <div key={heading}>
           <h3 className="mb-2 text-sm font-medium">{heading}</h3>
           <div className="bg-card divide-y overflow-hidden rounded-card">
-            {group.map((asset) => (
-              // Stacked on a phone, side by side from sm up, so the field gets the whole
-              // width when there is none to spare.
-              <div
-                key={asset.id}
-                className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:gap-4"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <AssetIcon type={asset.type} size="sm" />
-                  <div className="min-w-0">
-                    <Link
-                      to={`/budget/assets/${asset.id}`}
-                      className="block truncate font-medium hover:underline"
-                    >
-                      {asset.name}
-                    </Link>
-                    <div className="text-muted-foreground text-sm">
-                      {assetTypeLine(asset, locale)}
+            {group.map((asset) => {
+              const automatic = isAutomatic(asset);
+              const setup = automaticSetup(asset);
+
+              return (
+                // Stacked on a phone, side by side from sm up, so the field gets the whole
+                // width when there is none to spare. An automatic asset keeps one line.
+                <div
+                  key={asset.id}
+                  className={cn(
+                    "flex gap-2 p-4",
+                    automatic
+                      ? "items-center gap-4"
+                      : "flex-col sm:flex-row sm:items-center sm:gap-4",
+                  )}
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <AssetIcon type={asset.type} size="sm" />
+                    <div className="min-w-0">
+                      <Link
+                        to={`/budget/assets/${asset.id}`}
+                        className="block truncate font-medium hover:underline"
+                      >
+                        {asset.name}
+                      </Link>
+                      <div className="text-muted-foreground text-sm">
+                        {automatic
+                          ? sourceLine(asset, portfolio.valuationOf(asset, at), t, locale)
+                          : assetTypeLine(asset, locale)}
+                      </div>
                     </div>
                   </div>
+                  {automatic ? (
+                    <span className="shrink-0 font-medium tabular-nums">
+                      {kr(portfolio.valuationOf(asset, at).ore)}
+                    </span>
+                  ) : (
+                    <div className="sm:w-44">
+                      <MoneyInput
+                        value={drafts[asset.id] ?? ""}
+                        onValueChange={(value) =>
+                          setDrafts((current) => ({ ...current, [asset.id]: value }))
+                        }
+                        // What the budget assumes for an empty field, shown but never saved.
+                        placeholder={assumedPlaceholder(portfolio.valuationOf(asset, at))}
+                        aria-label={t.valueOf(asset.name)}
+                        aria-invalid={errors[asset.id] !== undefined}
+                      />
+                      <FieldError message={errors[asset.id]} />
+                      {setup && (
+                        <Link
+                          to={`/budget/assets/${asset.id}#${setup}`}
+                          className="text-muted-foreground hover:text-foreground mt-1 inline-flex min-h-11 items-center text-[13px] underline underline-offset-4 sm:min-h-0"
+                        >
+                          {setup === "estimate" ? t.setUpEstimate : t.setUpLoan}
+                        </Link>
+                      )}
+                    </div>
+                  )}
                 </div>
-                <div className="sm:w-44">
-                  <MoneyInput
-                    value={drafts[asset.id] ?? ""}
-                    onValueChange={(value) =>
-                      setDrafts((current) => ({ ...current, [asset.id]: value }))
-                    }
-                    // What the budget assumes for an empty field, shown but never saved.
-                    placeholder={assumedPlaceholder(portfolio.valuationOf(asset, at))}
-                    aria-label={t.valueOf(asset.name)}
-                    aria-invalid={errors[asset.id] !== undefined}
-                  />
-                  <FieldError message={errors[asset.id]} />
-                </div>
-              </div>
-            ))}
+              );
+            })}
             <div className="bg-muted/50 flex items-baseline justify-between px-4 py-3 text-sm">
               <span>{common.total}</span>
               <span className="font-medium tabular-nums">
@@ -483,12 +532,39 @@ function AssetValuesForm({
         <p className="text-sm">
           {t.netWorthLabel} <Amount ore={netWorth} />
         </p>
-        <Button type="submit" pending={save.isPending}>
-          {t.saveValues}
-        </Button>
+        {typed.length > 0 && (
+          <Button type="submit" pending={save.isPending}>
+            {t.saveValues}
+          </Button>
+        )}
       </div>
     </form>
   );
+}
+
+/** Where an automatic asset's value this month comes from. */
+function sourceLine(
+  asset: PortfolioAsset,
+  valuation: Valuation,
+  t: typeof en,
+  locale: string,
+): string {
+  switch (valuation.source) {
+    case "market":
+      return t.sourceMarket(
+        new Intl.DateTimeFormat(locale === "no" ? "nb-NO" : "en-GB", {
+          day: "numeric",
+          month: "short",
+          timeZone: "UTC",
+        }).format(Date.parse(`${valuation.asOf ?? ""}T00:00:00Z`)),
+      );
+    case "estimated":
+      return asset.loan ? t.sourceLoan : t.sourceEstimate;
+    case "recorded":
+      return t.sourceRecorded;
+    default:
+      return t.sourceCarried;
+  }
 }
 
 /**

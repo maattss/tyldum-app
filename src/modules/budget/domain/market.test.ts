@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import {
+  adjustment,
   type Instrument,
   lastDayOf,
   type MarketData,
@@ -162,9 +163,19 @@ describe("Portfolio with trades", () => {
   };
   const portfolio = new Portfolio([account], new Map(), market, "2026-10-12");
 
-  test("a value typed for the month wins over the market", () => {
+  test("the holdings win over a value typed for the month", () => {
     expect(portfolio.valuationOf(account, { year: 2026, month: 9 })).toEqual({
-      ore: kr(185_000),
+      ore: kr(190_000),
+      source: "market",
+      asOf: "2026-09-30",
+    });
+  });
+
+  test("a typed value stands in before the first trade", () => {
+    const earlier = { ...account, values: [{ year: 2026, month: 8, ore: kr(170_000) }] };
+
+    expect(portfolio.valuationOf(earlier, { year: 2026, month: 8 })).toEqual({
+      ore: kr(170_000),
       source: "recorded",
     });
   });
@@ -176,5 +187,13 @@ describe("Portfolio with trades", () => {
       asOf: "2026-10-09",
     });
     expect(portfolio.includesEstimates([account], { year: 2026, month: 10 })).toBe(false);
+  });
+});
+
+describe("adjustment", () => {
+  test("buys or sells the difference, and nothing when the count is unchanged", () => {
+    expect(adjustment(100, 120)).toEqual({ side: "buy", units: 20 });
+    expect(adjustment(412.3456, 400)).toEqual({ side: "sell", units: 12.3456 });
+    expect(adjustment(0.1 + 0.2, 0.3)).toBeNull();
   });
 });

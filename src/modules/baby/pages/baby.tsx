@@ -39,6 +39,7 @@ const en = {
   sizeOf: "About the size of",
   about: (length: string, weight: string | null) =>
     weight === null ? `about ${length}` : `about ${length} and ${weight}`,
+  under: "under",
   sizeHint: "Every baby is its own size; these are averages.",
   progress: "How far along",
   weekOf: (week: number) => `Week ${Math.min(week, 40)} of 40`,
@@ -69,6 +70,7 @@ const no: typeof en = {
   sizeOf: "På størrelse med",
   about: (length: string, weight: string | null) =>
     weight === null ? `ca. ${length}` : `ca. ${length} og ${weight}`,
+  under: "under",
   sizeHint: "Alle babyer er ulike; dette er gjennomsnitt.",
   progress: "Hvor langt på vei",
   weekOf: (week: number) => `Uke ${Math.min(week, 40)} av 40`,
@@ -174,9 +176,10 @@ function Size({ status, locale }: { status: PregnancyStatus; locale: Locale }) {
 
   const number = (value: number) =>
     new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 1 }).format(value);
+  // Too little to weigh in the table's early weeks, but still worth a figure.
   const weight =
     size.weightG === null
-      ? null
+      ? `${t.under} 1 g`
       : size.weightG >= 1000
         ? `${number(size.weightG / 1000)} kg`
         : `${number(size.weightG)} g`;
