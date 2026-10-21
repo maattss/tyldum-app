@@ -31,7 +31,7 @@ import {
 import { updateMemory } from "./ai/memory.js";
 import { appendMessages, clearMessages, recentMessages } from "./repositories/chat.js";
 import { createExercise, listExercises } from "./repositories/exercises.js";
-import { getMemory, saveMemory } from "./repositories/memory.js";
+import { getMemory, replaceMemory, saveMemory } from "./repositories/memory.js";
 import {
   currentProgram,
   deleteProgram,
@@ -129,6 +129,9 @@ async function withModel<T>(
   }
 }
 
+/** How often a memory update starts again when another saved in between. */
+const MEMORY_ATTEMPTS = 3;
+
 /**
  * The training module's routes, mounted at /api/training behind the session check.
  * Another user's ids answer 404, exactly as ids that do not exist.
@@ -153,14 +156,18 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
           return;
         }
 
-        const memory = await getMemory(db, userId);
-        const updated = await updateMemory(model, {
-          memory: memory?.content ?? null,
-          event: what,
-          locale,
-        });
+        // Read, rewrite, and save only if nothing else saved meanwhile; else again from
+        // the newer memory, so this event and the other both end up in it.
+        for (let attempt = 1; attempt <= MEMORY_ATTEMPTS; attempt++) {
+          const memory = (await getMemory(db, userId))?.content ?? null;
+          const updated = await updateMemory(model, { memory, event: what, locale });
 
-        await saveMemory(db, userId, updated);
+          if (await replaceMemory(db, userId, updated, memory)) {
+            return;
+          }
+        }
+
+        console.error(`The coach's memory kept changing; gave up after ${MEMORY_ATTEMPTS} tries.`);
       } catch (error) {
         console.error("Updating the coach's memory failed:", error);
       }

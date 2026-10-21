@@ -211,6 +211,10 @@ To do:
 - [x] **Progress per lift** (2026-10-20): each lift's best set per workout as an
       estimated one-rep max (Epley, sets of 1 to 12 reps), over 16 weeks, and its trend
       (rising, stalled since, down since). On the log page and in every coach prompt.
+- [x] Review (2026-10-21): two memory updates at once (two quick messages, or a
+      correction meanwhile) read the same memory and the last save dropped the other's
+      event. A rewrite now saves only over the memory it read (`replaceMemory`) and
+      starts again from the newer one, up to three times.
 - [ ] Try it all on real sessions: whether the memory stays useful and short, and what
       the coach's suggestions before a session are worth.
 

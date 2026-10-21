@@ -189,7 +189,7 @@ export function describeProgress(lifts: LiftProgress[]): string {
   return lifts
     .map((lift) => {
       const first = lift.points[0]!;
-      const last = lift.points.at(-1)!;
+      const last = lift.points[lift.points.length - 1]!;
       const trend =
         lift.trend.kind === "stalled"
           ? `stalled, no new best since ${lift.trend.since}`

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Database } from "../../../db/database.js";
 import { coachMemory } from "../schema.js";
 
@@ -30,4 +30,32 @@ export async function saveMemory(
     .returning({ content: coachMemory.content, updatedAt: coachMemory.updatedAt });
 
   return row!;
+}
+
+/**
+ * Replace the memory only if it is still what was read, so two rewrites at once (two
+ * quick messages, or the user correcting it meanwhile) cannot drop each other's: false
+ * when it changed in between. Compared by content, which round-trips exactly where a
+ * timestamp would lose its microseconds.
+ */
+export async function replaceMemory(
+  db: Database,
+  userId: string,
+  content: string,
+  read: string | null,
+): Promise<boolean> {
+  const rows =
+    read === null
+      ? await db
+          .insert(coachMemory)
+          .values({ userId, content })
+          .onConflictDoNothing()
+          .returning({ userId: coachMemory.userId })
+      : await db
+          .update(coachMemory)
+          .set({ content, updatedAt: new Date() })
+          .where(and(eq(coachMemory.userId, userId), eq(coachMemory.content, read)))
+          .returning({ userId: coachMemory.userId });
+
+  return rows.length > 0;
 }
