@@ -283,6 +283,23 @@ Mats's own accounts:
 - [ ] Look at it on the phone with real prices: whether today's change matches the
       bank's, and whether the funds (a day behind, see Gotchas) read sensibly.
 
+**Assets keep themselves up to date** (asked for 2026-10-20, built 2026-10-21):
+
+- [x] An account with trades goes by its holdings: a value typed for a month no longer
+      wins over the prices (it stands in only before the first trade or without a price).
+      Values typed earlier are kept, not deleted.
+- [x] The month page asks only for what is entered by hand (bank accounts, cash, other,
+      and homes, cars and loans without an estimate or terms, with a link to set one up).
+      Shares and funds, loans with terms and homes or cars with an estimate show their
+      value and where it comes from (`isAutomatic`, `automaticSetup` in `portfolio.ts`).
+- [x] "Override value" on an asset's page sets this month's value of a home, car or
+      loan (the estimate or the repayment carries on from it), with a way back to the
+      automatic value; "Update value" for one entered by hand.
+- [x] "Adjust count" on each holding: the count the bank shows, saved as a purchase or
+      sale today; a purchase needs what it cost, so the return stays right.
+- [ ] Check on production which homes and cars have an estimate turned on, and that the
+      loans have their terms.
+
 ### Later, maybe
 
 - Golf video tools beyond what pose analysis needs: drawing on the video (lines, angles,

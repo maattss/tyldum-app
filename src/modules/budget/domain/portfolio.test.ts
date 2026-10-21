@@ -2,6 +2,8 @@ import { describe, expect, test } from "vite-plus/test";
 import type { AssetType } from "./asset-type.js";
 import { kr } from "./money.js";
 import {
+  automaticSetup,
+  isAutomatic,
   latestChange,
   Portfolio,
   type PortfolioAsset,
@@ -252,5 +254,43 @@ describe("Portfolio with ownership shares", () => {
     const account = asset("Sparekonto", "bank_account", [[2026, 8, 50_000]]);
 
     expect(new Portfolio([account]).shareOf(account, aug).ore).toBe(kr(50_000));
+  });
+});
+
+describe("isAutomatic and automaticSetup", () => {
+  const terms = {
+    annualRateBp: 495,
+    repayment: "annuity",
+    termOre: kr(15_000),
+    feeOre: 0,
+  } as const;
+
+  test("an asset with trades, a loan's terms or an estimate keeps itself up to date", () => {
+    const loan = { ...asset("Boliglån", "mortgage", [[2026, 1, 3_000_000]]), loan: terms };
+    const house = {
+      ...asset("Huset", "property", [[2026, 1, 4_000_000]]),
+      estimator: { kind: "depreciation", annualRateBp: 0 } as const,
+    };
+    const stocks = {
+      ...asset("Aksjer", "stock"),
+      trades: [
+        { id: 1, instrumentId: 1, date: "2026-01-02", side: "buy", units: 1, amountOre: 100 },
+      ],
+    } satisfies PortfolioAsset;
+
+    expect([loan, house, stocks].map(isAutomatic)).toEqual([true, true, true]);
+    expect([loan, house, stocks].map(automaticSetup)).toEqual([null, null, null]);
+  });
+
+  test("a home, car or loan without one points to its setup; a savings account to none", () => {
+    expect(automaticSetup(asset("Huset", "property", [[2026, 1, 4_000_000]]))).toBe("estimate");
+    expect(automaticSetup(asset("Bilen", "car"))).toBe("estimate");
+    expect(automaticSetup(asset("Billån", "loan"))).toBe("loan");
+    expect(isAutomatic(asset("Sparekonto", "bank_account", [[2026, 1, 50_000]]))).toBe(false);
+    expect(automaticSetup(asset("Sparekonto", "bank_account"))).toBeNull();
+  });
+
+  test("terms without a value to start from are not enough", () => {
+    expect(isAutomatic({ ...asset("Billån", "loan"), loan: terms })).toBe(false);
   });
 });

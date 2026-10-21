@@ -255,3 +255,17 @@ export function dayChange(position: ValuedPosition, market: MarketData): Ore | n
 
   return position.valueOre - Math.round(position.units * previous.value * rate * 100);
 }
+
+/**
+ * The trade that takes a position from the units held to the units wanted, or null when
+ * they are the same. Rounded to millionths, as fund units are, so floating point dust
+ * never becomes a trade.
+ */
+export function adjustment(
+  held: number,
+  wanted: number,
+): { side: TradeSide; units: number } | null {
+  const units = Math.round(Math.abs(wanted - held) * 1e6) / 1e6;
+
+  return units === 0 ? null : { side: wanted > held ? "buy" : "sell", units };
+}

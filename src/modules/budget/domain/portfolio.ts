@@ -47,6 +47,36 @@ export function applyShare(ore: Ore, bp: number): Ore {
   return bp === WHOLE_SHARE_BP ? ore : Math.round((ore * bp) / WHOLE_SHARE_BP);
 }
 
+/**
+ * Whether an asset keeps its own value up to date, so the month page need not ask for it:
+ * priced from its trades, or moved on from its last value by a loan's terms or an
+ * estimate. A typed value still overrides a loan or an estimate for its month.
+ */
+export function isAutomatic(asset: PortfolioAsset): boolean {
+  if ((asset.trades?.length ?? 0) > 0) {
+    return true;
+  }
+
+  // A loan or an estimate moves a value on; without one there is nothing to move.
+  return asset.values.length > 0 && (Boolean(asset.loan) || Boolean(asset.estimator));
+}
+
+/**
+ * Where an asset that could keep its own value is set up to, for one that does not yet:
+ * a home's or car's estimate, or a loan's terms. Null for every other asset.
+ */
+export function automaticSetup(asset: PortfolioAsset): "estimate" | "loan" | null {
+  if (isAutomatic(asset)) {
+    return null;
+  }
+
+  if ((asset.type === "property" || asset.type === "car") && !asset.estimator) {
+    return "estimate";
+  }
+
+  return (asset.type === "mortgage" || asset.type === "loan") && !asset.loan ? "loan" : null;
+}
+
 export type AllocationSlice = {
   type: AssetType;
   label: Localized;
@@ -133,8 +163,9 @@ export class Portfolio {
       asset.loan ?? null,
     );
 
-    // A value typed for the month wins; otherwise an account with trades is priced.
-    if (base.source === "recorded" || !asset.trades?.length) {
+    // An account with trades goes by its holdings: a typed value only stands in where
+    // they cannot be priced (before the first trade, or a price not fetched yet).
+    if (!asset.trades?.length) {
       return base;
     }
 

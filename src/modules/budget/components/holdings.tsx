@@ -1,4 +1,4 @@
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { Chips } from "@/components/chips";
@@ -19,9 +19,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { tradeInput } from "@/modules/budget/contract";
 import {
+  adjustment,
   type Instrument,
   type InstrumentKind,
   type TradeSide,
+  type ValuedPosition,
   valuePositions,
 } from "@/modules/budget/domain/market";
 import { parseKroner } from "@/modules/budget/domain/money";
@@ -40,7 +42,7 @@ import { MoneyInput } from "./money-input";
 
 const en = {
   title: "Holdings",
-  hint: "Months you have not typed a value for are priced from each day's closing prices.",
+  hint: "The account is worth what it holds at each day's closing prices. Adjust a count to match the bank.",
   empty:
     "Add what the account holds as a purchase on the day you look at it, with what it cost. After that, add only trades.",
   units: (units: string, kind: InstrumentKind) =>
@@ -69,6 +71,15 @@ const en = {
   added: "Trade added",
   deleteTrade: (name: string, date: string) => `Delete the trade in ${name} on ${date}`,
   deleted: "Trade deleted",
+  adjust: "Adjust count",
+  adjustLabel: (name: string) => `Adjust the count of ${name}`,
+  adjustHint: (units: string) =>
+    `Held now: ${units}. Enter what the bank shows; the difference is saved as a purchase or a sale today.`,
+  newUnits: "Count now",
+  paidForNew: "Paid for the new ones, including fees",
+  receivedForSold: "Received for the sold ones (optional)",
+  unchanged: "That is the count held already.",
+  adjusted: "Count adjusted",
   errors: {
     oversold: "That sells more than the account holds at that date.",
     unknown_symbol: "The price provider does not know that one.",
@@ -83,7 +94,7 @@ const en = {
 
 const no: typeof en = {
   title: "Beholdning",
-  hint: "Måneder uten en verdi du har skrevet inn, prises fra sluttkursene hver dag.",
+  hint: "Kontoen er verdt det den eier etter sluttkursene hver dag. Juster et antall så det stemmer med banken.",
   empty:
     "Legg inn det kontoen eier som et kjøp den dagen du ser på den, med hva det kostet. Etter det legger du bare inn handler.",
   units: (units: string, kind: InstrumentKind) =>
@@ -112,6 +123,15 @@ const no: typeof en = {
   added: "Handelen er lagt inn",
   deleteTrade: (name: string, date: string) => `Slett handelen i ${name} ${date}`,
   deleted: "Handelen er slettet",
+  adjust: "Juster antall",
+  adjustLabel: (name: string) => `Juster antallet i ${name}`,
+  adjustHint: (units: string) =>
+    `Eier nå: ${units}. Skriv inn det banken viser; differansen lagres som et kjøp eller salg i dag.`,
+  newUnits: "Antall nå",
+  paidForNew: "Betalt for de nye, med kurtasje",
+  receivedForSold: "Mottatt for de solgte (valgfritt)",
+  unchanged: "Det er antallet du eier allerede.",
+  adjusted: "Antallet er justert",
   errors: {
     oversold: "Det selger mer enn kontoen eier på den datoen.",
     unknown_symbol: "Kursleverandøren kjenner ikke den.",
@@ -185,12 +205,21 @@ export function Holdings({ asset, portfolio }: { asset: PortfolioAsset; portfoli
                 </>
               }
               trailing={
-                <Amounts
-                  valueOre={position.valueOre}
-                  costOre={position.costOre}
-                  kr={kr}
-                  locale={locale}
-                />
+                <>
+                  <Amounts
+                    valueOre={position.valueOre}
+                    costOre={position.costOre}
+                    kr={kr}
+                    locale={locale}
+                  />
+                  {position.instrument && (
+                    <AdjustDialog
+                      asset={asset}
+                      position={position}
+                      instrument={position.instrument}
+                    />
+                  )}
+                </>
               }
             />
           ))}
@@ -542,6 +571,147 @@ function TradeDialog({ asset }: { asset: PortfolioAsset }) {
             </DialogClose>
             <Button type="submit" pending={add.isPending}>
               {t.save}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Sets a position to the count the bank shows, for a fund savings plan that buys a little
+ * each month or anything else not entered as trades. The difference is saved as a trade
+ * today; a purchase needs what it cost, so the return stays right.
+ */
+function AdjustDialog({
+  asset,
+  position,
+  instrument,
+}: {
+  asset: PortfolioAsset;
+  position: ValuedPosition;
+  instrument: Instrument;
+}) {
+  const t = useMessages(messages);
+  const common = useMessages(budgetMessages);
+  const { locale } = useLocale();
+  const [open, setOpen] = useState(false);
+  const [units, setUnits] = useState("");
+  const [amount, setAmount] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const add = useAddTrade(asset.id);
+  const held = numberFormat(locale).format(position.units);
+  const wanted = Number(units.replace(/\s/g, "").replace(",", "."));
+  const change =
+    units.trim() === "" || !Number.isFinite(wanted) || wanted < 0
+      ? undefined
+      : adjustment(position.units, wanted);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+
+    if (change === undefined) {
+      setErrors({ units: t.errors.units });
+      return;
+    }
+
+    if (change === null) {
+      setErrors({ units: t.unchanged });
+      return;
+    }
+
+    const parsedAmount = parseKroner(amount);
+    const amountOre =
+      parsedAmount.kind === "amount" ? parsedAmount.ore : parsedAmount.kind === "empty" ? 0 : -1;
+
+    if (amountOre < 0 || (change.side === "buy" && parsedAmount.kind !== "amount")) {
+      setErrors({ amount: t.errors.amount });
+      return;
+    }
+
+    setErrors({});
+    add.mutate(
+      { symbol: instrument.symbol, date: today(), ...change, amountOre },
+      {
+        onSuccess: () => {
+          toast.success(t.adjusted);
+          setOpen(false);
+        },
+        onError: (error) =>
+          setErrors({ form: error instanceof TradeError ? t.errors[error.code] : t.errors.other }),
+      },
+    );
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          setUnits("");
+          setAmount("");
+          setErrors({});
+        }
+        setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t.adjustLabel(instrument.name)}>
+          <SlidersHorizontal />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={submit} noValidate className="space-y-5">
+          <DialogHeader>
+            <DialogTitle>{t.adjust}</DialogTitle>
+            <DialogDescription>
+              {instrument.name}. {t.adjustHint(t.units(held, instrument.kind))}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <Label htmlFor="adjust-units">{t.newUnits}</Label>
+            <Input
+              id="adjust-units"
+              inputMode="decimal"
+              className="text-right tabular-nums"
+              value={units}
+              onChange={(event) => setUnits(event.target.value)}
+              placeholder={held}
+              autoComplete="off"
+              aria-invalid={errors.units !== undefined}
+            />
+            {errors.units && <p className="text-destructive text-sm">{errors.units}</p>}
+          </div>
+
+          {change && (
+            <div className="space-y-2">
+              <Label htmlFor="adjust-amount">
+                {change.side === "buy" ? t.paidForNew : t.receivedForSold}
+              </Label>
+              <MoneyInput
+                id="adjust-amount"
+                value={amount}
+                onValueChange={setAmount}
+                aria-invalid={errors.amount !== undefined}
+              />
+              <p className="text-muted-foreground text-[13px]">
+                {change.side === "buy" ? t.buy : t.sell} {numberFormat(locale).format(change.units)}{" "}
+                · {t.amountHint}
+              </p>
+              {errors.amount && <p className="text-destructive text-sm">{errors.amount}</p>}
+            </div>
+          )}
+
+          {errors.form && <p className="text-destructive text-sm">{errors.form}</p>}
+
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">{common.cancel}</Button>
+            </DialogClose>
+            <Button type="submit" pending={add.isPending}>
+              {common.save}
             </Button>
           </DialogFooter>
         </form>

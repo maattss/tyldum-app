@@ -4,6 +4,7 @@ import { AssetIcon } from "@/modules/budget/components/asset-icon";
 import { EstimateCard } from "@/modules/budget/components/estimate-card";
 import { LoanCard } from "@/modules/budget/components/loan-card";
 import { Holdings } from "@/modules/budget/components/holdings";
+import { ValueDialog } from "@/modules/budget/components/value-dialog";
 import { Sparkline } from "@/modules/budget/components/sparkline";
 import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
 import { TrendChart } from "@/modules/budget/components/charts";
@@ -214,6 +215,12 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
           </div>
         </div>
       </StatGrid>
+
+      {(asset.trades ?? []).length === 0 && (
+        <div className="mt-4">
+          <ValueDialog asset={asset} portfolio={portfolio} />
+        </div>
+      )}
 
       <EstimateCard asset={asset} portfolio={portfolio} />
       <LoanCard asset={asset} portfolio={portfolio} />
