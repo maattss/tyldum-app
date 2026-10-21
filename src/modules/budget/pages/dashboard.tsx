@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { AllocationBar } from "@/modules/budget/components/allocation-bar";
 import { AssetIcon } from "@/modules/budget/components/asset-icon";
-import { CashFlowChart, TrendChart } from "@/modules/budget/components/charts";
+import { CashFlowChart } from "@/modules/budget/components/charts";
+import { ValueChart } from "@/modules/budget/components/value-chart";
 import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
 import { ValuationAmount } from "@/modules/budget/components/valuation-amount";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -60,8 +61,9 @@ const en = {
   nothingEnteredTitle: "Nothing entered for this month yet",
   nothingEnteredBody:
     "Income, spending and saved stay at zero until you record this month's cash flow.",
-  netWorthCaption: (months: number) => `Assets minus liabilities, last ${months} months`,
-  netWorthDescription: (months: number) => `Net worth over the last ${months} months`,
+  netWorthCaption:
+    "Assets minus liabilities: shares and funds day by day, the rest with each month's value",
+  netWorthDescription: "Net worth over time",
   incomeAndSpending: "Income & spending",
   perMonth: (months: number) => `Per month, last ${months} months`,
   allocation: "Allocation",
@@ -89,8 +91,9 @@ const no: typeof en = {
   nothingEnteredTitle: "Ingenting registrert for denne måneden ennå",
   nothingEnteredBody:
     "Inntekt, utgifter og spart står på null til du registrerer kontantstrømmen for denne måneden.",
-  netWorthCaption: (months: number) => `Eiendeler minus gjeld, siste ${months} måneder`,
-  netWorthDescription: (months: number) => `Formue de siste ${months} månedene`,
+  netWorthCaption:
+    "Eiendeler minus gjeld: aksjer og fond dag for dag, resten med hver måneds verdi",
+  netWorthDescription: "Formue over tid",
   incomeAndSpending: "Inntekt og utgifter",
   perMonth: (months: number) => `Per måned, siste ${months} måneder`,
   allocation: "Fordeling",
@@ -213,15 +216,14 @@ function Overview({
       )}
 
       {/* One series, so the heading names it and no legend is needed. */}
-      <Panel className="mt-8" title={common.netWorth} caption={t.netWorthCaption(CHART_MONTHS)}>
-        <TrendChart
+      <Panel className="mt-8" title={common.netWorth} caption={t.netWorthCaption}>
+        <ValueChart
           name={common.netWorth}
-          description={t.netWorthDescription(CHART_MONTHS)}
+          description={t.netWorthDescription}
           color="var(--viz-1)"
-          points={window.map((at, index) => ({
-            label: tickLabel(at, locale),
-            ore: netWorthSeries[index] ?? null,
-          }))}
+          first={portfolio.firstDate(portfolio.all)}
+          today={portfolio.today}
+          valueOn={(date) => portfolio.totalOn(portfolio.all, date)}
         />
       </Panel>
 

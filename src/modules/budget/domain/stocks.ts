@@ -1,8 +1,8 @@
-import { dayChange, type Instrument, marketValueOn, valuePositions } from "./market.js";
+import { dayChange, type Instrument, valuePositions } from "./market.js";
 import type { Ore } from "./money.js";
-import { applyShare, type Portfolio, type PortfolioAsset, shareBp, valueAt } from "./portfolio.js";
+import { applyShare, type Portfolio, type PortfolioAsset, shareBp } from "./portfolio.js";
 import type { Valuation } from "./estimate.js";
-import { monthKey, type YearMonth } from "./year-month.js";
+import type { YearMonth } from "./year-month.js";
 
 /**
  * Every share and fund account as one holding, "Aksjer og fond", for the overview.
@@ -104,53 +104,4 @@ export function stockHoldings(portfolio: Portfolio, now: YearMonth): StockHoldin
     valueOre: accounts.reduce((sum, account) => sum + account.valuation.ore, 0),
     ...performance(accounts.flatMap((account) => account.positions)),
   };
-}
-
-/** Every day from one ISO date to another, both included. */
-export function daysBetween(from: string, to: string): string[] {
-  const days: string[] = [];
-
-  for (let day = Date.parse(`${from}T00:00:00Z`); ; day += 86_400_000) {
-    const date = new Date(day).toISOString().slice(0, 10);
-
-    if (date > to) {
-      return days;
-    }
-
-    days.push(date);
-  }
-}
-
-/**
- * What the accounts came to on each day, the user's share, null on days none had a value.
- *
- * An account with trades is priced at each day's closes (the last before a weekend
- * carries over it); before its first trade, or without a price, its typed value for the
- * month counts, as on the overview.
- */
-export function dailyValues(
-  portfolio: Portfolio,
-  accounts: readonly PortfolioAsset[],
-  days: readonly string[],
-): (Ore | null)[] {
-  return days.map((date) => {
-    const at = { year: Number(date.slice(0, 4)), month: Number(date.slice(5, 7)) };
-    let total: Ore | null = null;
-
-    for (const asset of accounts) {
-      const priced = asset.trades?.length
-        ? marketValueOn(asset.trades, date, portfolio.market)
-        : null;
-      const typed = asset.values.some((value) => monthKey(value) <= monthKey(at))
-        ? valueAt(asset, at)
-        : null;
-      const ore = priced?.ore ?? typed;
-
-      if (ore !== null) {
-        total = (total ?? 0) + applyShare(ore, shareBp(asset));
-      }
-    }
-
-    return total;
-  });
 }

@@ -301,6 +301,13 @@ Mats's own accounts:
       automatic value; "Update value" for one entered by hand.
 - [x] "Adjust count" on each holding: the count the bank shows, saved as a purchase or
       sale today; a purchase needs what it cost, so the return stays right.
+- [x] **Every value chart in detail** (2026-10-21): net worth on the overview, each asset
+      and the shares and funds share one chart (`components/value-chart.tsx`): 1 month,
+      3 months, 1 year or all, a point a day (a week over 400 days), an axis fitted to the
+      values and the change over the period. Shares and funds move by the day; homes,
+      cars and loans step with their month's estimate or repayment
+      (`Portfolio.valueOn`, `totalOn`). An asset's chart now shows its estimates and
+      prices, not only the values typed.
 - [ ] Check on production which homes and cars have an estimate turned on, and that the
       loans have their terms.
 
