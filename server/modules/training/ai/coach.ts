@@ -1,4 +1,4 @@
-import type { LanguageModel } from "ai";
+import { type LanguageModel, streamText, tool } from "ai";
 import { z } from "zod";
 import type { Locale } from "../../../../src/lib/i18n/locale.js";
 import {
@@ -6,13 +6,13 @@ import {
   plannedExerciseSchema,
 } from "../../../../src/modules/training/domain/plan.js";
 import type { ChatRole } from "../../../../src/modules/training/domain/kinds.js";
-import { buildSystemPrompt, generateStructured, stripMarkdown } from "./prompts.js";
+import { buildSystemPrompt, stripMarkdown, unstringify } from "./prompts.js";
 
 /**
- * The coach answers, and when the user asks for the program to change, also proposes one
- * session's exercises as they should be afterwards. A whole session rather than a diff, so
- * accepting it is a plain replace, and the model, not a keyword list, decides when a
- * change is asked for.
+ * The coach answers in text, streamed as it is written, and when the user asks for the
+ * program to change, also proposes one session's exercises as they should be afterwards,
+ * by calling the "propose" tool. A whole session rather than a diff, so accepting it is a
+ * plain replace, and the model, not a keyword list, decides when a change is asked for.
  */
 export const coachProposalSchema = z.object({
   summary: z.string().min(1).max(500),
@@ -21,13 +21,9 @@ export const coachProposalSchema = z.object({
   exercises: z.array(plannedExerciseSchema).min(1).max(MAX_EXERCISES_PER_SESSION),
 });
 
-export const coachResponseSchema = z.object({
-  reply: z.string().min(1).max(2000),
-  proposal: coachProposalSchema.optional(),
-});
-
 export type CoachProposal = z.infer<typeof coachProposalSchema>;
-export type CoachResponse = z.infer<typeof coachResponseSchema>;
+
+export type CoachAnswer = { reply: string; proposal?: CoachProposal };
 
 const COACH_PROMPT = `You are the user's training coach, discussing the program below.
 
@@ -37,11 +33,11 @@ rule: keep the weight until every set makes every rep, then add the exercise's
 increment (2.5 kg unless the session lists another). A deload phase eases the weights
 off and never adds.
 
-Answer their message in "reply".
+Answer their message in plain text.
 
-Only fill in "proposal" when the user is asking for the program to change (injury, short
-on time, different exercises, harder or easier). Do not propose a change when they are
-only asking a question.
+Only call the "propose" tool when the user is asking for the program to change (injury,
+short on time, different exercises, harder or easier), after your answer. Do not propose
+a change when they are only asking a question.
 
 When you do propose:
 - "sessionLabel" must be a session of the current phase.
@@ -49,11 +45,11 @@ When you do propose:
   Include the exercises that stay the same, unchanged. For those, the name is enough:
   what you leave out (increment, superset, rest, notes) is kept as it is.
 - Every exerciseName must be one from EXERCISE LIBRARY, written exactly as there. If
-  nothing there fits, say so in "reply" and do not propose.
+  nothing there fits, say so in your answer and do not propose.
 - At most ${MAX_EXERCISES_PER_SESSION} exercises.
 - Weights are kilograms; for pull-ups and chin-ups the weight is what is added to the body.
 - Reduce volume before intensity: cut sets and exercises before cutting weight.
-- Explain what you changed and why in "reply".
+- Explain what you changed and why in your answer, before calling the tool.
 
 WHAT YOU REMEMBER
 
@@ -150,17 +146,74 @@ export function buildCoachPrompt(message: string, context: CoachContext): string
   return lines.join("\n");
 }
 
-export async function askCoach(
+/**
+ * Ask the coach: each piece of the reply as it is written, then the whole answer with
+ * its proposal, if it made one that fits the schema. Throws if the model fails or says
+ * nothing at all.
+ */
+export async function* streamCoach(
   model: LanguageModel,
   message: string,
   context: CoachContext,
   locale: Locale,
-): Promise<CoachResponse> {
-  const answer = await generateStructured(model, {
+): AsyncGenerator<string, CoachAnswer> {
+  const result = streamText({
+    model,
     system: buildSystemPrompt(COACH_PROMPT, locale),
     prompt: buildCoachPrompt(message, context),
-    schema: coachResponseSchema,
+    tools: {
+      propose: tool({
+        description: "Propose one session's exercises as they should be after the change.",
+        inputSchema: coachProposalSchema,
+      }),
+    },
+    // A reply is a few sentences and at most one session; a minute is long enough to wait
+    // on a phone, and the cap keeps a runaway answer from costing credits.
+    maxOutputTokens: 4000,
+    abortSignal: AbortSignal.timeout(60_000),
   });
+  let text = "";
+  let proposal: CoachProposal | undefined;
 
-  return { ...answer, reply: stripMarkdown(answer.reply) };
+  for await (const part of result.fullStream) {
+    if (part.type === "text-delta") {
+      text += part.text;
+      yield part.text;
+    } else if (part.type === "tool-call" && part.toolName === "propose") {
+      proposal = proposalFrom(part.input);
+    } else if (part.type === "error") {
+      throw part.error;
+    } else if (part.type === "abort") {
+      throw new Error("The coach's answer was aborted");
+    }
+  }
+
+  const reply = stripMarkdown(text) || proposal?.summary;
+
+  if (!reply) {
+    throw new Error("The coach said nothing");
+  }
+
+  return { reply, proposal };
+}
+
+/**
+ * The tool's input as a proposal, or none if it does not fit. Claude Haiku 5.5 sometimes
+ * sends a field as JSON in a string (see unstringify), which the SDK's own check rejects
+ * and hands over as it came.
+ */
+export function proposalFrom(input: unknown): CoachProposal | undefined {
+  let value = input;
+
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value);
+    } catch {
+      return undefined;
+    }
+  }
+
+  const parsed = coachProposalSchema.safeParse(unstringify(value));
+
+  return parsed.success ? parsed.data : undefined;
 }

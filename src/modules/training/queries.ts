@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
+import { useState } from "react";
 import type { z } from "zod";
 import { api, ApiError, ok, okJson } from "../../lib/api/client";
 import { shouldRetry } from "../../lib/query-client";
@@ -12,6 +13,7 @@ import type {
   UpdateSetInput,
   updateProgramInput,
 } from "./contract";
+import { type CoachMessage, type CoachProposal, readCoachEvents } from "./coach-stream";
 import { today } from "./domain/dates";
 import { withLoggedSet } from "./domain/logged-set";
 
@@ -52,9 +54,7 @@ export type WorkoutSummary = InferResponseType<
   200
 >["workouts"][number];
 export type Exercise = InferResponseType<typeof training.exercises.$get, 200>["exercises"][number];
-export type CoachProposal = NonNullable<
-  InferResponseType<typeof training.coach.$post, 200>["proposal"]
->;
+export type { CoachProposal };
 
 /** What to train next and how the week is going. */
 export function useToday() {
@@ -255,18 +255,67 @@ export function useCoachMessages() {
   });
 }
 
-export function useSendToCoach() {
+/**
+ * Write to the coach and read its answer as it is written (see coach-stream.ts): the
+ * message sent shows at once as `pending`, `reply` grows word by word while `sending`,
+ * and `send` resolves with any proposal once the answer is saved, or false if it failed
+ * (nothing was saved then). Closing the sheet
+ * meanwhile does not stop it: the answer is read to the end and lands in the
+ * conversation, so it is there when the coach opens again.
+ */
+export function useCoachStream() {
   const client = useQueryClient();
+  const [pending, setPending] = useState<string | null>(null);
+  const [reply, setReply] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
 
-  return useMutation({
-    mutationFn: async (input: {
-      message: string;
-      locale: "en" | "no";
-      workoutId?: number;
-      sessionId?: number;
-    }) => okJson(training.coach.$post({ query: on(), json: input })),
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.coach }),
-  });
+  async function send(input: {
+    message: string;
+    locale: "en" | "no";
+    workoutId?: number;
+    sessionId?: number;
+  }): Promise<{ proposal: CoachProposal | null } | false> {
+    setPending(input.message);
+    setSending(true);
+    setReply(null);
+
+    try {
+      const response = await ok(training.coach.$post({ query: on(), json: input }));
+
+      if (response.body === null) {
+        return false;
+      }
+
+      for await (const event of readCoachEvents(response.body)) {
+        if (event.type === "text") {
+          setReply((current) => (current ?? "") + event.text);
+        } else if (event.type === "done") {
+          // The two messages as saved, in place of the one being written.
+          client.setQueryData<CoachMessage[]>(queryKeys.coach, (saved) => [
+            ...(saved ?? []),
+            ...event.messages,
+          ]);
+          return { proposal: event.proposal };
+        } else {
+          return false;
+        }
+      }
+
+      return false;
+    } catch {
+      return false;
+    } finally {
+      // After the saved messages are on screen: TanStack Query tells its readers on the
+      // next tick, and clearing these first would blink the message away and back.
+      setTimeout(() => {
+        setPending(null);
+        setReply(null);
+        setSending(false);
+      });
+    }
+  }
+
+  return { send, pending, reply, sending };
 }
 
 export function useApplyProposal() {

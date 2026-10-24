@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/lib/i18n/context";
-import { useKeyboard } from "@/lib/typing";
+import { overKeyboard, useKeyboard } from "@/lib/typing";
 import { trainingMessages } from "../messages";
 import { useCoachMessages } from "../queries";
 import { CoachChat } from "./coach-chat";
@@ -102,8 +102,8 @@ function CoachSheet({
   chat: { workoutId?: number; sessionId?: number; opening?: string };
 }) {
   const t = useMessages(messages);
-  // Lifted above an iPhone's keyboard, and no taller than what is left visible, so its
-  // header and close button stay on screen (they did not, and it could not be closed).
+  // No taller than what the keyboard leaves visible, so its header and close button stay
+  // on screen (they did not, and it could not be closed).
   const keyboard = useKeyboard();
 
   return (
@@ -113,7 +113,7 @@ function CoachSheet({
         side="bottom"
         showCloseButton={false}
         className="mx-auto max-w-2xl gap-0 rounded-t-3xl p-0 data-[side=bottom]:h-[85dvh]"
-        style={keyboard ? { bottom: keyboard.inset, height: keyboard.height - 8 } : undefined}
+        style={overKeyboard(keyboard, 8)}
       >
         <SheetHeader className="flex-row items-start justify-between gap-3">
           <div className="min-w-0">
@@ -152,5 +152,5 @@ function Conversation(chat: { workoutId?: number; sessionId?: number; opening?: 
     return <p className="text-destructive px-4 text-sm">{common.loadFailed}</p>;
   }
 
-  return <CoachChat saved={history.data} {...chat} docked />;
+  return <CoachChat saved={history.data} {...chat} />;
 }

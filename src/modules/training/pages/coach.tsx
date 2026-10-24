@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/lib/i18n/context";
-import { useKeyboard } from "@/lib/typing";
+import { overKeyboard, useKeyboard } from "@/lib/typing";
 import { CoachChat } from "../components/coach-chat";
 import { CoachMemory } from "../components/coach-memory";
 import { trainingMessages } from "../messages";
@@ -117,7 +117,7 @@ export function CoachPage() {
         </div>
       </header>
 
-      <CoachChat saved={history.data} docked />
+      <CoachChat saved={history.data} />
     </Screen>
   );
 }
@@ -134,8 +134,7 @@ function Screen({ children }: { children: ReactNode }) {
   return (
     <div
       className="bg-background fixed inset-x-0 bottom-0 z-40 flex h-dvh max-w-3xl flex-col pt-[max(env(safe-area-inset-top),1rem)] md:static md:h-[calc(100dvh-6.5rem)] md:pt-0"
-      // Above an iPhone's keyboard, no taller than what it leaves visible.
-      style={keyboard ? { bottom: keyboard.inset, height: keyboard.height } : undefined}
+      style={overKeyboard(keyboard)}
     >
       {children}
     </div>

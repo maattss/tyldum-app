@@ -14,13 +14,18 @@ import {
   updateProgramInput,
   updateSetInput,
 } from "../../../src/modules/training/contract.js";
+import {
+  type CoachEvent,
+  type CoachMessage,
+  encodeCoachEvent,
+} from "../../../src/modules/training/coach-stream.js";
 import { startOfIsoWeek, today } from "../../../src/modules/training/domain/dates.js";
 import { nextSession, trainedYesterday } from "../../../src/modules/training/domain/rotation.js";
 import type { Database } from "../../db/database.js";
 import { type AppEnv, idFrom, json } from "../../http.js";
 // The golf module's summary, so the coach can train for the golf too.
 import { golfSummary } from "../golf/summary.js";
-import { askCoach } from "./ai/coach.js";
+import { streamCoach } from "./ai/coach.js";
 import {
   describeAhead,
   describeDone,
@@ -114,19 +119,51 @@ async function rotation(db: Database, userId: string, on: string, list?: Program
 }
 
 /**
- * Run a model call, answering 502 if it fails: the provider being down or a reply that
- * does not fit the schema is not the user's fault, and the page can offer to try again.
+ * The coach's answer as lines of JSON (see coach-stream.ts), each sent as soon as it is
+ * ready. A failure part way (the provider down, a timeout) ends it with an error line rather than a broken
+ * stream, so the page can say so and offer the message back.
  */
-async function withModel<T>(
-  call: () => Promise<T>,
-): Promise<{ ok: true; value: T } | { ok: false }> {
-  try {
-    return { ok: true, value: await call() };
-  } catch (error) {
-    console.error("Training AI call failed:", error);
+function streamEvents(events: AsyncGenerator<CoachEvent>, defer: Dependencies["defer"]): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { value, done } = await events.next();
 
-    return { ok: false };
-  }
+        if (done) {
+          controller.close();
+        } else {
+          controller.enqueue(encoder.encode(encodeCoachEvent(value)));
+        }
+      } catch (error) {
+        console.error("Training AI call failed:", error);
+        controller.enqueue(encoder.encode(encodeCoachEvent({ type: "error" })));
+        controller.close();
+      }
+    },
+    // The page went away (the sheet closed, the phone locked): the answer is still
+    // written and saved, so it is there when the conversation opens again.
+    cancel() {
+      defer(async () => {
+        try {
+          while (!(await events.next()).done) {
+            // Read to the end.
+          }
+        } catch (error) {
+          console.error("Training AI call failed:", error);
+        }
+      });
+    },
+  });
+
+  return new Response(body, {
+    headers: {
+      "content-type": "application/x-ndjson; charset=utf-8",
+      "cache-control": "no-store",
+      // No buffering by a proxy on the way, or the reply would arrive all at once again.
+      "x-accel-buffering": "no",
+    },
+  });
 }
 
 /** How often a memory update starts again when another saved in between. */
@@ -424,74 +461,87 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
         );
         // Only a workout still going: a finished one is history, and the coach sees it there.
         const workout = open?.state === "in_progress" ? open : null;
-        const answer = await withModel(() =>
-          askCoach(
-            model,
-            message,
-            {
-              ...describeProgram(current.tree, current.next, recent),
-              library: library.map((exercise) => exercise.name),
-              golf,
-              workout: workout ? describeWorkout(workout) : undefined,
-              memory: memory?.content ?? null,
-              progress: describeProgress(progress),
-              ahead: ahead && !workout ? describeAhead(ahead, weights) : undefined,
-              conversation: history.map(({ role, content }) => ({ role, content })),
-            },
-            locale,
-          ),
+        const answer = streamCoach(
+          model,
+          message,
+          {
+            ...describeProgram(current.tree, current.next, recent),
+            library: library.map((exercise) => exercise.name),
+            golf,
+            workout: workout ? describeWorkout(workout) : undefined,
+            memory: memory?.content ?? null,
+            progress: describeProgress(progress),
+            ahead: ahead && !workout ? describeAhead(ahead, weights) : undefined,
+            conversation: history.map(({ role, content }) => ({ role, content })),
+          },
+          locale,
         );
 
-        if (!answer.ok) {
-          return c.json({ error: "ai_failed" }, 502);
+        const sessions = current.phase?.sessions ?? [];
+        const programId = current.program.id;
+
+        /** The reply as it is written, then what was saved; or an error, saving nothing. */
+        async function* events(): AsyncGenerator<CoachEvent> {
+          let step = await answer.next();
+
+          while (!step.done) {
+            yield { type: "text", text: step.value };
+            step = await answer.next();
+          }
+
+          // Only offer a proposal for a session the current phase has, with exercises from
+          // the library; one naming something else is left out, and the reply says why.
+          const { proposal } = step.value;
+          const unknown = proposal
+            ? unknownExercises(
+                proposal.exercises.map((exercise) => exercise.exerciseName),
+                library,
+              )
+            : [];
+          const session =
+            proposal && unknown.length === 0
+              ? sessions.find((candidate) => candidate.label === proposal.sessionLabel)
+              : undefined;
+          const reply =
+            unknown.length === 0
+              ? step.value.reply
+              : `${step.value.reply}\n\n${UNKNOWN_EXERCISES[locale](unknown.join(", "))}`;
+          const messages = await appendMessages(db, userId, programId, [
+            { role: "user", content: message },
+            { role: "assistant", content: reply },
+          ]);
+
+          // What was said may be worth keeping: a sore knee, a goal, a dislike.
+          remember(db, userId, locale, async () =>
+            [
+              `The user wrote to the coach${workout ? " during a workout" : ""}: "${message}"`,
+              `The coach answered: "${reply}"`,
+            ].join("\n"),
+          );
+
+          yield {
+            type: "done",
+            messages: messages.map((saved): CoachMessage => ({
+              ...saved,
+              createdAt: saved.createdAt.toISOString(),
+            })),
+            proposal:
+              proposal && session
+                ? {
+                    ...proposal,
+                    sessionId: session.id,
+                    sessionName: session.name,
+                    // The open workout, when the proposal is for its session: then it can
+                    // change today only.
+                    workoutId: workout?.sessionId === session.id ? workout.id : null,
+                    // The session asked about before starting it: it can start with the change.
+                    ahead: !workout && ahead?.id === session.id,
+                  }
+                : null,
+          };
         }
 
-        // Only offer a proposal for a session the current phase has, with exercises from
-        // the library; one naming something else is left out, and the reply says why.
-        const proposal = answer.value.proposal;
-        const unknown = proposal
-          ? unknownExercises(
-              proposal.exercises.map((exercise) => exercise.exerciseName),
-              library,
-            )
-          : [];
-        const session =
-          proposal && unknown.length === 0
-            ? current.phase?.sessions.find((candidate) => candidate.label === proposal.sessionLabel)
-            : undefined;
-        const reply =
-          unknown.length === 0
-            ? answer.value.reply
-            : `${answer.value.reply}\n\n${UNKNOWN_EXERCISES[locale](unknown.join(", "))}`;
-        const messages = await appendMessages(db, userId, current.program.id, [
-          { role: "user", content: message },
-          { role: "assistant", content: reply },
-        ]);
-
-        // What was said may be worth keeping: a sore knee, a goal, a dislike.
-        remember(db, userId, locale, async () =>
-          [
-            `The user wrote to the coach${workout ? " during a workout" : ""}: "${message}"`,
-            `The coach answered: "${reply}"`,
-          ].join("\n"),
-        );
-
-        return c.json({
-          messages,
-          proposal:
-            proposal && session
-              ? {
-                  ...proposal,
-                  sessionId: session.id,
-                  sessionName: session.name,
-                  // The open workout, when the proposal is for its session: then it can
-                  // change today only.
-                  workoutId: workout?.sessionId === session.id ? workout.id : null,
-                  // The session asked about before starting it: it can start with the change.
-                  ahead: !workout && ahead?.id === session.id,
-                }
-              : null,
-        });
+        return streamEvents(events(), defer);
       })
 
       .put("/coach/proposal", json(applyProposalInput), async (c) => {

@@ -174,14 +174,5 @@ export function unstringify(input: unknown): unknown {
   return Object.fromEntries(fields);
 }
 
-/** The model sometimes writes Markdown anyway; replies are shown as plain text. */
-export function stripMarkdown(text: string): string {
-  return text
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/__([^_]+)__/g, "$1")
-    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
-    .replace(/^\s*>\s?/gm, "")
-    .trim();
-}
+// Shared with the page, which shows a reply as it streams in.
+export { stripMarkdown } from "../../../../src/modules/training/domain/plain-text.js";

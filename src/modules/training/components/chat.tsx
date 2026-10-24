@@ -9,26 +9,48 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { stripMarkdown } from "../domain/plain-text";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
-/** The conversation, newest at the bottom, scrolled there whenever it grows. */
+/**
+ * The conversation, newest at the bottom, scrolled there whenever a message is added. A
+ * reply being written follows the end as it grows, unless the user has scrolled up to
+ * read something else.
+ */
 export function ChatLog({
   turns,
+  writing = null,
   thinking,
   thinkingLabel,
-  docked = false,
   children,
 }: {
   turns: ChatTurn[];
+  /** The coach's reply so far, while it is written. */
+  writing?: string | null;
   thinking: boolean;
   thinkingLabel: string;
-  /** In a sheet, which scrolls on its own with the message box below it. */
-  docked?: boolean;
   /** Shown after the last message, e.g. a proposal to accept. */
   children?: ReactNode;
 }) {
   const end = useRef<HTMLDivElement>(null);
+  // Whether the end is on screen, so a growing reply only scrolls a reader who is there.
+  const atEnd = useRef(true);
+
+  useEffect(() => {
+    const marker = end.current;
+
+    if (!marker) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      atEnd.current = entry?.isIntersecting ?? true;
+    });
+
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     // Not smooth: on an iPhone a smooth scroll fights the keyboard as it opens and closes,
@@ -36,34 +58,49 @@ export function ChatLog({
     end.current?.scrollIntoView({ block: "end" });
   }, [turns.length, thinking, children]);
 
+  useEffect(() => {
+    if (writing && atEnd.current) {
+      end.current?.scrollIntoView({ block: "end" });
+    }
+  }, [writing]);
+
   return (
     <div className="space-y-3" aria-live="polite">
       {turns.map((turn, index) => (
-        <div
-          key={index}
-          className={cn("flex", turn.role === "user" ? "justify-end" : "justify-start")}
-        >
-          <p
-            className={cn(
-              "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap",
-              turn.role === "user"
-                ? "bg-accent text-accent-foreground rounded-br-md"
-                : "bg-card rounded-bl-md",
-            )}
-          >
-            {turn.content}
-          </p>
-        </div>
+        <Bubble key={index} role={turn.role}>
+          {turn.content}
+        </Bubble>
       ))}
-      {thinking && (
-        <div className="text-muted-foreground flex items-center gap-2 text-sm">
-          <LoaderCircle className="size-4 animate-spin" />
-          {thinkingLabel}
-        </div>
+      {writing ? (
+        <Bubble role="assistant">{stripMarkdown(writing)}</Bubble>
+      ) : (
+        thinking && (
+          <div className="text-muted-foreground flex items-center gap-2 text-sm">
+            <LoaderCircle className="size-4 animate-spin" />
+            {thinkingLabel}
+          </div>
+        )
       )}
       {children}
-      {/* Scrolled to with room below, clear of the pinned message box and the tab bar. */}
-      <div ref={end} className={docked ? "scroll-mb-4" : "scroll-mb-44 md:scroll-mb-24"} />
+      {/* Scrolled to with a little room below. */}
+      <div ref={end} className="scroll-mb-4" />
+    </div>
+  );
+}
+
+function Bubble({ role, children }: { role: ChatTurn["role"]; children: ReactNode }) {
+  return (
+    <div className={cn("flex", role === "user" ? "justify-end" : "justify-start")}>
+      <p
+        className={cn(
+          "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap",
+          role === "user"
+            ? "bg-accent text-accent-foreground rounded-br-md"
+            : "bg-card rounded-bl-md",
+        )}
+      >
+        {children}
+      </p>
     </div>
   );
 }
@@ -79,14 +116,11 @@ export function ChatComposer({
   placeholder,
   sendLabel,
   disabled,
-  docked = false,
   onSend,
 }: {
   placeholder: string;
   sendLabel: string;
   disabled: boolean;
-  /** At the bottom of a sheet rather than pinned over the page's tab bar. */
-  docked?: boolean;
   /** False when the message did not get through: it goes back in the box to try again. */
   onSend: (message: string) => Promise<boolean>;
 }) {
@@ -123,14 +157,7 @@ export function ChatComposer({
   return (
     <form
       onSubmit={(event) => void submit(event)}
-      // On a page, pinned above the phone's tab bar (bottom offset + its 4rem + a gap), so
-      // it can be reached without scrolling to the end of a long conversation. While typing
-      // the tab bar steps aside for the keyboard (see typing.ts), and the box drops to it.
-      className={cn(
-        "bg-background flex items-end gap-1.5 rounded-3xl border p-1",
-        !docked &&
-          "sticky bottom-[calc(max(env(safe-area-inset-bottom),1.25rem)+4.5rem)] z-30 shadow-lg shadow-black/10 in-data-typing:bottom-2 md:bottom-4",
-      )}
+      className="bg-background flex items-end gap-1.5 rounded-3xl border p-1"
     >
       <textarea
         ref={box}

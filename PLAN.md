@@ -72,13 +72,17 @@ of a black screen; the next start after a crash says so in a toast with the log 
 away, and the account page can copy it at any time. When it happens again, copy the log
 and read it before changing code.
 
-**Coach chat (asked 2026-10-24):** not smooth mid-session. The reply arrives whole after
-up to a minute (a forced tool call, not streamed), and the sheet sits wrongly over an
-iPhone's keyboard (the page shows between the message box and the keyboard's bar).
-Proposed: stream the reply with the AI SDK already in use (`streamText`, `useChat`), the
-proposal as its own tool, the sheet rebuilt to follow the keyboard. TanStack AI was
-considered: 1.0 came out 2026-10-22, with a Vercel AI Gateway adapter, but it solves
-nothing the AI SDK does not and is two days old.
+**Coach chat (asked 2026-10-24, built the same day):** it was not smooth mid-session:
+the reply arrived whole after up to a minute (a forced tool call), and the sheet sat
+wrongly over an iPhone's keyboard (the page showed between the message box and the
+keyboard's bar, which are see-through around the keys). Now the reply streams as it is
+written (`streamText`; POST `/coach` answers with lines of JSON, `coach-stream.ts`), a
+change comes as a call to a "propose" tool, and the message sent shows at once. Closing
+the sheet mid-reply does not lose it: the server still saves it. The coach's page and its
+two sheets are one component, and both reach down behind the keyboard with the content
+padded clear of it (`overKeyboard` in `typing.ts`). TanStack AI was considered: 1.0 came
+out 2026-10-22, with a Vercel AI Gateway adapter, but it solves nothing the AI SDK
+already in the app does not. Left: check the keyboard and the streaming on the iPhone.
 
 **Menu and home (2026-10-20):** the modules are in the order that matters now: to-do,
 training, baby, budget, golf. The sidebar, the tab bar and home follow it. Home has
