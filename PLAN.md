@@ -68,43 +68,42 @@ before changing code.
 
 ### 1. Training: the workout logger on the phone (asked 2026-10-24)
 
-Two wishes from using it in the gym. Not built; the proposals are for Mats to choose.
+Two wishes from using it in the gym. Not built yet.
 
-**How an exercise is done.** An animation of the movement, not always on screen but a
-tap away during the session (a sheet, as the coach is), for when in doubt.
+**How an exercise is done: animations from a library (Mats's choice).** A tap away during
+the session, in a sheet as the coach is, for when in doubt; not on screen all the time.
+It must look good in the app.
 
-- The built-in library has about 60 exercises (`training_exercises`); most have no
-  `description`, the rest one line (the runs, for instance). Mats can add his own, so
-  whatever is chosen must say something sensible for an exercise it has nothing for.
-- Options, cheapest first:
-  - **Cues in text:** three or four short points per exercise (setup, the movement,
-    the usual fault), written once for the library, reviewed by Mats, stored in
-    `description`. No licence question, fast, and it works offline. Not an animation.
-  - **A licensed library of animations** (GIFs or short videos per exercise, such as
-    ExerciseDB): looks like what was asked for, but terms, price and whether names map to
-    ours must be checked before anything is built, and Mats's own exercises get none.
-  - **A drawn figure:** the body's lines (as the swing pages draw them) moving through a
-    few keyframes per exercise, as SVG in the app's colours. Fits the design and costs
-    nothing to serve, but each exercise's keyframes have to be made, which is the bulk of
-    the work.
-  - **A link out** (a search on YouTube for the exercise): free, but leaves the app.
-- Suggested: cues in text first (they help at once and the sheet is the same either way),
-  then animations from a library if its terms allow, falling back to the cues.
+- First, compare a few licensed libraries of exercise animations (ExerciseDB is one; find
+  others) on: how they look, above all on the dark theme (a GIF on a white background
+  would sit badly in a dark card; a transparent or dark background, or a video that can
+  be framed, is better); the licence for a personal app and its price; how many of the
+  ~60 built-in exercises they cover and how their names map to ours; and whether the
+  files can be stored or must be fetched from them. Show Mats a few side by side before
+  choosing.
+- Map each library exercise to ours once (a column on `training_exercises`, or a table),
+  reviewed by Mats, rather than matching names at run time.
+- An exercise without an animation (Mats's own, or one the library lacks) shows a few
+  short cues in text instead, so the sheet always says something.
+- Load an animation only when the sheet opens; the logger stays as light as now.
 
-**Less scrolling.** Every exercise is a full card with a row for every planned set,
-done or not, so a session of six to eight exercises is several screens long, and the
-one being done has to be found. Keeping the air between things, ideas:
+**An overview of the whole session, and doing it in another order.** The scrolling is
+not the problem; seeing the session at a glance is. And a machine or bench is often
+taken, so the order of the day changes.
 
-- **Focus on the current exercise:** it is open with its sets; finished ones fold into
-  one line ("Knebøy · 3 × 5 · 85 kg", ticked) and the ones to come into one line with
-  their targets. A tap opens any of them. After the last set of one, the next opens.
-  Probably the most gain for the least change.
-- **The main action in reach:** "Log set" and the rest timer in a bar at the bottom, for
-  the current exercise, so the thumb does not travel; the cards then only show.
-- **One exercise per screen**, swiped between: the least scrolling, but the overview of
-  the session is lost; a list of the exercises on top could bring it back.
-- Measure before and after on the phone: how many screens a typical session is, and
-  whether a set can be logged without scrolling.
+- Today the logger is one card per exercise with a row per planned set, and the
+  "current" exercise (the main button) is simply the first with sets left, so doing
+  them in another order puts the highlight on the wrong one.
+- Ideas, to choose from:
+  - **An overview at the top:** the session as a short list (each exercise in one line
+    with sets done of planned, ticked when done), a tap scrolling to that exercise.
+  - **Choose what is next:** "Do now" on any exercise makes it the current one, rather
+    than the first unfinished; supersets move as a pair.
+  - **Reorder for today:** drag in the overview, or "Move later" when a machine is busy,
+    saved for this workout only (`training_workout_exercises` already holds a plan for
+    today) and never in the program.
+  - Finished exercises fold to one line, so what is left stands out.
+- Keep the air between things; the page should still look calm.
 
 ### 2. Check on the iPhone what was built without it
 
