@@ -492,6 +492,10 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
   `readPoses` refuses an unseekable video.
 - **The sign-in page shows the email form at once from md up** (the "Use email and
   password" link is phone-only); `e2e/sign-in.ts` handles both.
+- **Safari gives a date, month or time field a width of its own** and centres the value,
+  so it ran past its box in a narrow dialog (the due date) or a grid column. A base rule
+  in `src/index.css` makes every such field fill its box, value to the left; no field
+  needs its own fix.
 - **`Button asChild` takes exactly one child** (Radix Slot): nothing may render beside
   it, not even `false`.
 - **The local database falls behind:** migrations run on deploys, not on `vercel dev`, so
