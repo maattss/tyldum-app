@@ -192,6 +192,11 @@
     min-height: 1.5em;
     text-align: left;
   }
+  /* The part Safari draws the value in has a width of its own too. */
+  input::-webkit-datetime-edit {
+    min-width: 0;
+    overflow: hidden;
+  }
 }
 
 /* Page titles: condensed, one size across the app. */
