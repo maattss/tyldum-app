@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { type CSSProperties, useSyncExternalStore } from "react";
 
 /**
  * Marks the page with `data-typing` on <html> while a text field has focus on a touch
@@ -64,4 +64,20 @@ function keyboardInset(): number {
 
 function visibleHeight(): number {
   return Math.round(window.visualViewport?.height ?? window.innerHeight);
+}
+
+/**
+ * A panel at the bottom of the screen (the coach's page and sheet) while the keyboard is
+ * up: it reaches down behind the keyboard, padded up clear of it, and no higher than what
+ * is visible, less `gap`. Lifting the panel above the keyboard instead left the page
+ * showing between them, since an iPhone's keyboard and its bar above are see-through
+ * around the keys. Undefined without a keyboard, for the panel's own layout.
+ */
+export function overKeyboard(
+  keyboard: { inset: number; height: number } | null,
+  gap = 0,
+): CSSProperties | undefined {
+  return keyboard
+    ? { bottom: 0, height: keyboard.height + keyboard.inset - gap, paddingBottom: keyboard.inset }
+    : undefined;
 }

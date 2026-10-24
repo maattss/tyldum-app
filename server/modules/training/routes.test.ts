@@ -1,4 +1,5 @@
 import { MockLanguageModelV4 } from "ai/test";
+import { readCoachEvents } from "../../../src/modules/training/coach-stream.js";
 import { beforeAll, beforeEach, describe, expect, test } from "vite-plus/test";
 import { season2026 } from "../../../src/modules/training/programs/season-2026.js";
 import { winter2026 } from "../../../src/modules/training/programs/winter-2026.js";
@@ -11,18 +12,66 @@ import { loadProgram } from "./repositories/programs.js";
 let replies: (object | Error)[] = [];
 let prompts: string[] = [];
 
+/** The next reply, with the prompt it answers noted. */
+function nextReply(prompt: unknown): object {
+  prompts.push(JSON.stringify(prompt));
+  const reply = replies.shift();
+
+  if (reply === undefined) {
+    throw new Error("The test gave the model nothing to say");
+  }
+
+  if (reply instanceof Error) {
+    throw reply;
+  }
+
+  return reply;
+}
+
+const usage = {
+  inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: 1, text: 1, reasoning: undefined },
+};
+
 const model = new MockLanguageModelV4({
+  // The coach streams: its reply as text, a word at a time, and a proposal as a call to
+  // the "propose" tool.
+  doStream: async (options) => {
+    const { reply, proposal } = nextReply(options.prompt) as { reply: string; proposal?: object };
+
+    return {
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          controller.enqueue({ type: "text-start", id: "t" });
+
+          for (const word of reply.match(/\S+\s*/g) ?? []) {
+            controller.enqueue({ type: "text-delta", id: "t", delta: word });
+          }
+
+          controller.enqueue({ type: "text-end", id: "t" });
+
+          if (proposal) {
+            controller.enqueue({
+              type: "tool-call",
+              toolCallId: crypto.randomUUID(),
+              toolName: "propose",
+              input: JSON.stringify(proposal),
+            });
+          }
+
+          controller.enqueue({
+            type: "finish",
+            finishReason: { unified: proposal ? "tool-calls" : "stop", raw: undefined },
+            usage,
+          });
+          controller.close();
+        },
+      }),
+    };
+  },
   doGenerate: async (options) => {
-    prompts.push(JSON.stringify(options.prompt));
-    const reply = replies.shift();
-
-    if (reply === undefined) {
-      throw new Error("The test gave the model nothing to say");
-    }
-
-    if (reply instanceof Error) {
-      throw reply;
-    }
+    const reply = nextReply(options.prompt);
 
     return {
       // generateStructured asks for its answer as a call to the "respond" tool.
@@ -35,10 +84,7 @@ const model = new MockLanguageModelV4({
         },
       ],
       finishReason: { unified: "tool-calls", raw: undefined },
-      usage: {
-        inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
-        outputTokens: { total: 1, text: 1, reasoning: undefined },
-      },
+      usage,
       warnings: [],
     };
   },
@@ -73,8 +119,29 @@ function call(user: string | null, method: string, path: string, body?: unknown)
   });
 }
 
+/**
+ * A response's JSON body; for the coach's streamed answer, what it ends with ("done" or
+ * "error") and the reply as streamed (`streamed`).
+ */
 async function read<T = any>(response: Response | Promise<Response>): Promise<T> {
-  return (await response).json() as Promise<T>;
+  const resolved = await response;
+
+  if (!resolved.headers.get("content-type")?.startsWith("application/x-ndjson")) {
+    return resolved.json() as Promise<T>;
+  }
+
+  let streamed = "";
+  let end: object = {};
+
+  for await (const event of readCoachEvents(resolved.body!)) {
+    if (event.type === "text") {
+      streamed += event.text;
+    } else {
+      end = event;
+    }
+  }
+
+  return { ...end, streamed } as T;
 }
 
 /** A user with the season program and its log, as Mats has it. */
@@ -473,6 +540,8 @@ describe("coach", () => {
       "Beina er slitne etter A",
       "Greit. Jeg bytter split squat med beinpress i B.",
     ]);
+    // Streamed as written; saved without the Markdown.
+    expect(answer.streamed).toBe("**Greit.** Jeg bytter split squat med beinpress i B.");
     expect(answer.proposal).toMatchObject({ sessionName: "Press + unilaterale bein" });
     expect(prompts[0]).toContain("Next session: A");
     expect(prompts[0]).toContain("Bench Press: 65 kg × 8, 65 kg × 8, 65 kg × 8");
@@ -502,7 +571,31 @@ describe("coach", () => {
 
     replies.push(new Error("provider down"));
 
-    expect((await call(user, "POST", "/coach", { message: "Hei", locale: "no" })).status).toBe(502);
+    // The answer has begun when the model fails, so it ends with an error, saving nothing.
+    expect((await read(call(user, "POST", "/coach", { message: "Hei", locale: "no" }))).type).toBe(
+      "error",
+    );
+    expect((await read(call(user, "GET", "/coach"))).messages).toHaveLength(2);
+  });
+
+  test("a proposal without a word is answered with its summary", async () => {
+    const user = await withSeason();
+
+    replies.push({
+      reply: "",
+      proposal: {
+        summary: "Beinpress i stedet for split squat",
+        sessionLabel: "B",
+        exercises: [{ exerciseName: "Leg Press", sets: 3, reps: "10" }],
+      },
+    });
+
+    const answer = await read(
+      call(user, "POST", "/coach?on=2026-10-10", { message: "Bytt split squat", locale: "no" }),
+    );
+
+    expect(answer.messages[1].content).toBe("Beinpress i stedet for split squat");
+    expect(answer.proposal).toMatchObject({ sessionLabel: "B" });
   });
 
   test("an accepted proposal keeps what it leaves out of the exercises that stay", async () => {
@@ -819,7 +912,7 @@ describe("the coach's memory", () => {
     // The coach sees the memory and the check-in, then remembers the exchange too.
     replies.push({ reply: "Vi holder 85 kg til kneet er bra." });
     replies.push({ memory: "Body:\n- Venstre kne murrer (2026-10-12)" });
-    await ask(user, "POST", "/coach?on=2026-10-13", { message: "Kneet?", locale: "no" });
+    await read(ask(user, "POST", "/coach?on=2026-10-13", { message: "Kneet?", locale: "no" }));
     await settle();
 
     expect(prompts[1]).toContain("MEMORY:");
@@ -839,7 +932,7 @@ describe("the coach's memory", () => {
     await ask(user, "DELETE", "/coach");
 
     replies.push({ reply: "Ok." }, new Error("gateway down"));
-    await ask(user, "POST", "/coach?on=2026-10-13", { message: "Hei", locale: "no" });
+    await read(ask(user, "POST", "/coach?on=2026-10-13", { message: "Hei", locale: "no" }));
     await settle();
 
     expect((await read(ask(user, "GET", "/coach/memory"))).memory.content).toBe(

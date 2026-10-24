@@ -8,7 +8,7 @@ import { useLocale, useMessages } from "@/lib/i18n/context";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { describeTargets } from "../format";
 import { trainingMessages } from "../messages";
-import { type CoachProposal, useApplyProposal, useSendToCoach, useStartWorkout } from "../queries";
+import { type CoachProposal, useApplyProposal, useCoachStream, useStartWorkout } from "../queries";
 import { ChatComposer, ChatLog, type ChatTurn } from "./chat";
 
 const en = {
@@ -54,7 +54,8 @@ const no: typeof en = {
 const messages = { en, no };
 
 /**
- * The conversation with the coach, on its own page or in a sheet over a workout. Asked
+ * The conversation with the coach, the same wherever it opens: on its own page, in a
+ * sheet over a workout, and in one before a session. Asked
  * from a workout (`workoutId`), the coach sees what is logged, and a proposal for that
  * session can change today only or the program.
  */
@@ -63,7 +64,6 @@ export function CoachChat({
   workoutId,
   sessionId,
   opening,
-  docked = false,
 }: {
   saved: ChatTurn[];
   workoutId?: number;
@@ -71,34 +71,32 @@ export function CoachChat({
   sessionId?: number;
   /** A question sent as the conversation opens, as "how should today go?" is. */
   opening?: string;
-  /** In a sheet: the message box sits at the bottom of it, not pinned over the tab bar. */
-  docked?: boolean;
 }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
-  const [pending, setPending] = useState<string | null>(null);
   const [proposal, setProposal] = useState<CoachProposal | null>(null);
-  const send = useSendToCoach();
+  const coach = useCoachStream();
   const apply = useApplyProposal();
   const start = useStartWorkout();
   const navigate = useNavigate();
   const opened = useRef(false);
-  const turns = pending ? [...saved, { role: "user" as const, content: pending }] : saved;
+  const turns = coach.pending
+    ? [...saved, { role: "user" as const, content: coach.pending }]
+    : saved;
 
   async function submit(message: string): Promise<boolean> {
-    setPending(message);
     setProposal(null);
 
-    try {
-      setProposal((await send.mutateAsync({ message, locale, workoutId, sessionId })).proposal);
-      return true;
-    } catch {
+    const answer = await coach.send({ message, locale, workoutId, sessionId });
+
+    if (answer === false) {
       toast.error(common.aiFailed);
       return false;
-    } finally {
-      setPending(null);
     }
+
+    setProposal(answer.proposal);
+    return true;
   }
 
   // Once, however often React mounts it (strict mode does twice in development).
@@ -163,7 +161,12 @@ export function CoachChat({
         </p>
       )}
 
-      <ChatLog turns={turns} thinking={send.isPending} thinkingLabel={t.thinking} docked={docked}>
+      <ChatLog
+        turns={turns}
+        writing={coach.reply}
+        thinking={coach.sending}
+        thinkingLabel={t.thinking}
+      >
         {proposal && (
           <ProposalCard
             proposal={proposal}
@@ -179,14 +182,13 @@ export function CoachChat({
     <ChatComposer
       placeholder={t.placeholder}
       sendLabel={t.send}
-      disabled={send.isPending}
-      docked={docked}
+      disabled={coach.sending}
       onSend={submit}
     />
   );
 
-  return docked ? (
-    // The conversation scrolls; the box stays at the bottom of the sheet.
+  return (
+    // The conversation scrolls; the box stays at the bottom.
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
         {log}
@@ -196,11 +198,6 @@ export function CoachChat({
         {composer}
       </div>
     </div>
-  ) : (
-    <>
-      {log}
-      {composer}
-    </>
   );
 }
 
