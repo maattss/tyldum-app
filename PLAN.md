@@ -5,7 +5,7 @@ Work goes through a pull request: its preview gets its own database branch, CI c
 and merging to `main` deploys. Done work lives in git history and the PRs; this file keeps
 what the app is now and what is left.
 
-## Status — 2026-10-17
+## Status — 2026-10-24
 
 **Live:** https://tyldum.app (Mats signs in as `ma.tyldum@gmail.com`). The app is for
 Mats alone: programs, profile and content are his, not a product for others.
@@ -16,15 +16,18 @@ Mats alone: programs, profile and content are his, not a product for others.
   cron); fixed items ("Faste poster": income from the payslip, costs, savings, monthly,
   quarterly or yearly); loans split into interest and principal from their terms; the
   month page with budget against actual; the rental flat with its result, tax, equity and
-  return. Amounts hidden behind one eye. Mats's loans, fixed items and rental are entered
+  return; shares and funds as one holding (`/budget/stocks`); every value chart day by
+  day with a period to choose; assets with trades, terms or an estimate keep themselves
+  up to date. Amounts hidden behind one eye. Mats's loans, fixed items and rental are entered
   (2026-10-17); prices arrive by the weekday cron.
 - **Training:** Mats's rotation (program → phases → sessions A, B, optional C/K), next
   session with suggested weights across phases and deloads, the workout logger with a
   rest timer and undo, log, program, exercise library, and a coach on
   `anthropic/claude-haiku-5.5` through AI Gateway that can propose a session's
-  exercises. Mid-session the coach opens in a sheet from the logger, sees what is
-  logged, and a proposal can change today only (`training_workout_exercises`) or the
-  program. **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
+  exercises. The coach's reply streams as it is written; it remembers (a memory
+  rewritten after every workout and exchange), sees the ratings, notes and progress per
+  lift, and can be asked before a session or mid-session from a sheet, where a proposal
+  can change today only (`training_workout_exercises`) or the program. **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
   Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
   1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),
@@ -33,310 +36,124 @@ Mats alone: programs, profile and content are his, not a product for others.
   measurements (`/golf/swings`).
 - **Huskeliste:** a to-do list without due dates, with undo (`/todo`); the first five
   open ones show on home and can be ticked off there.
-- **Baby:** the countdown to the due date (7 June 2027), with the pregnancy week, how big
+- **Baby:** the countdown to the due date (set in the app), with the pregnancy week, how big
   the baby is in cm and grams ("under 1 g" before week 8; with a drawing that grows with
   its length) and how far along (`/baby`).
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
-- **Account:** language, theme, passkeys, password, other devices, AI credits left.
+- **Account:** language, theme, passkeys, password, other devices, AI credits left, and
+  the crash log to copy.
+- **Order:** to-do, training, baby, budget, golf, in the sidebar, the tab bar and on
+  home (to-dos, the next session, the baby countdown).
 
 ## Next steps, in order
 
-Reordered 2026-10-19: performance first, then the desktop, then pose analysis and the
-swing coach. Practice and round logging is dropped for now. Steps 1 to 4 are built.
-Reordered again 2026-10-20: **next is step 5**, a training coach that remembers, then
-step 6, fine-tuning the swing analysis and coach (begun 2026-10-20: reading again, moving
-a phase, the stuck reading; the rest wants the iPhone).
+Pruned 2026-10-24: what is built is in the status above, git history and the PRs; only
+what is left stays here.
 
 **Bug to look at first:** on 2026-10-20 the share prices still stopped at 16 October.
-The market cron runs on weekdays at 22:30 UTC, so Monday the 19th should have added a
-close. Either that run failed (Yahoo, a timeout, the cron secret) or stored nothing.
-Read the cron's logs for 19 and 20 October in Vercel (`/api/cron/market-prices` returns
-`failed` per symbol), and check the `parseCloses` change from 16 October against what
-Yahoo answers now. Yahoo is not reachable from the coding sandbox, so this wants the
-logs or a run from Vercel. Since 2026-10-20 the cron runs every hour on weekdays from
-07:00 to 20:00 UTC (the day's price as it moves, stored as that day's close until the
-real one replaces it), three times after New York closes (21:30, 22:30, 23:30) and
-Saturday at 07:00 for Friday's fund prices. A failed run is caught by the next. The
-Hobby plan allows a cron job once a day only, so these are 18 daily jobs on the same
-path rather than one hourly job; Hobby runs each within its hour, not on the minute.
+Either the market cron failed (Yahoo, a timeout, the cron secret) or stored nothing.
+Read the cron's logs in Vercel (`/api/cron/market-prices` returns `failed` per symbol)
+and check `parseCloses` against what Yahoo answers now; Yahoo is not reachable from the
+coding sandbox. The cron runs every hour on weekdays 07:00–20:00 UTC, at 21:30, 22:30 and
+23:30, and Saturday at 07:00, as 18 daily jobs on one path (Hobby allows a job once a
+day); a failed run is caught by the next.
 
-**A crash while finishing a workout (2026-10-23):** on the iPhone the whole app went
-black on the way to finishing a session and had to be opened again; the sets were saved,
-the workout was not finished. Nothing reached Vercel (a crash in the page never reaches
-the server). The cause is not known. Since 2026-10-24 the app keeps a crash log on the
-phone (`src/lib/crash-log.ts`): pages visited, failed requests, errors with their stack
-and component, and whether the last run ended in view without leaving (Safari's process
-dying). An error shows "Noe gikk galt" with "Åpne igjen" and "Kopier diagnose" instead
-of a black screen; the next start after a crash says so in a toast with the log a tap
-away, and the account page can copy it at any time. When it happens again, copy the log
-and read it before changing code.
+**A crash while finishing a workout (2026-10-23):** the whole app went black on the
+iPhone on the way to finishing a session; the sets were saved, the workout was not
+finished. Cause unknown. The app now keeps a crash log on the phone
+(`src/lib/crash-log.ts`), shows "Noe gikk galt" instead of a black screen, and the next
+start after a crash offers the log. When it happens again, copy the log and read it
+before changing code.
 
-**Coach chat (asked 2026-10-24, built the same day):** it was not smooth mid-session:
-the reply arrived whole after up to a minute (a forced tool call), and the sheet sat
-wrongly over an iPhone's keyboard (the page showed between the message box and the
-keyboard's bar, which are see-through around the keys). Now the reply streams as it is
-written (`streamText`; POST `/coach` answers with lines of JSON, `coach-stream.ts`), a
-change comes as a call to a "propose" tool, and the message sent shows at once. Closing
-the sheet mid-reply does not lose it: the server still saves it. The coach's page and its
-two sheets are one component, and both reach down behind the keyboard with the content
-padded clear of it (`overKeyboard` in `typing.ts`). TanStack AI was considered: 1.0 came
-out 2026-10-22, with a Vercel AI Gateway adapter, but it solves nothing the AI SDK
-already in the app does not. Left: check the keyboard and the streaming on the iPhone.
+### 1. Training: the workout logger on the phone (asked 2026-10-24)
 
-**Menu and home (2026-10-20):** the modules are in the order that matters now: to-do,
-training, baby, budget, golf. The sidebar, the tab bar and home follow it. Home has
-the to-dos first, then the training card, then the baby countdown. The net worth and
-handicap rows are gone.
+Two wishes from using it in the gym. Not built; the proposals are for Mats to choose.
 
-### 1. Performance and smoothness review (M)
+**How an exercise is done.** An animation of the movement, not always on screen but a
+tap away during the session (a sheet, as the coach is), for when in doubt.
 
-How fast and smooth the app is on the phone, and what to fix first.
+- The built-in library has about 60 exercises (`training_exercises`); most have no
+  `description`, the rest one line (the runs, for instance). Mats can add his own, so
+  whatever is chosen must say something sensible for an exercise it has nothing for.
+- Options, cheapest first:
+  - **Cues in text:** three or four short points per exercise (setup, the movement,
+    the usual fault), written once for the library, reviewed by Mats, stored in
+    `description`. No licence question, fast, and it works offline. Not an animation.
+  - **A licensed library of animations** (GIFs or short videos per exercise, such as
+    ExerciseDB): looks like what was asked for, but terms, price and whether names map to
+    ours must be checked before anything is built, and Mats's own exercises get none.
+  - **A drawn figure:** the body's lines (as the swing pages draw them) moving through a
+    few keyframes per exercise, as SVG in the app's colours. Fits the design and costs
+    nothing to serve, but each exercise's keyframes have to be made, which is the bulk of
+    the work.
+  - **A link out** (a search on YouTube for the exercise): free, but leaves the app.
+- Suggested: cues in text first (they help at once and the sheet is the same either way),
+  then animations from a library if its terms allow, falling back to the cues.
 
-Done in the first round (2026-10-19), from the build and the code; nothing measured on a
-phone yet:
+**Less scrolling.** Every exercise is a full card with a row for every planned set,
+done or not, so a session of six to eight exercises is several screens long, and the
+one being done has to be found. Keeping the air between things, ideas:
 
-- The shared start (everything before a page) is about 190 kB compressed, mostly React
-  DOM, React Router and TanStack Query, and every page already loads on its own.
-- The budget's copy pulled the contract's schemas, and with them zod (25 kB compressed),
-  onto the home page; the two form messages now live where no schema is imported.
-- Recharts (90 kB compressed) loads only when a chart is on screen: the overview's and
-  the asset page's charts are lazy with a placeholder of the same height, and the
-  assets list's sparklines are plain SVG.
-- Logging a set shows at once (optimistic, rolled back on an error), the rest timer
-  starts with the tap, and the save is retried on a network error or a 5xx and held
-  while the phone is offline. A logged set waiting for the server cannot be edited or
-  deleted until it has an id.
-- Vercel Speed Insights is in the app (`<SpeedInsights />` in `src/main.tsx`).
+- **Focus on the current exercise:** it is open with its sets; finished ones fold into
+  one line ("Knebøy · 3 × 5 · 85 kg", ticked) and the ones to come into one line with
+  their targets. A tap opens any of them. After the last set of one, the next opens.
+  Probably the most gain for the least change.
+- **The main action in reach:** "Log set" and the rest timer in a bar at the bottom, for
+  the current exercise, so the thumb does not travel; the cards then only show.
+- **One exercise per screen**, swiped between: the least scrolling, but the overview of
+  the session is lost; a list of the exercises on top could bring it back.
+- Measure before and after on the phone: how many screens a typical session is, and
+  whether a set can be logged without scrolling.
 
-Left:
+### 2. Check on the iPhone what was built without it
 
-- [ ] **Switch on Speed Insights** in Vercel (project → Speed Insights → Enable; the
-      Hobby plan includes it) and read the numbers after a week of use.
-- [ ] **Measure on the phone:** Lighthouse on throttled 4G for home, the workout logger,
-      the month page and the asset page (LCP, INP, CLS).
-- [ ] **Cold starts and slow routes** from Vercel's logs (the function and Neon both
-      sleep).
-- [ ] **Offline beyond an open app:** a set logged offline is lost if the app is closed
-      before the connection returns; persisting paused mutations would fix that, if it
-      turns out to matter.
+- [ ] The coach: the reply streaming in production (through Vercel) and the sheet with
+      the keyboard up, mid-session and before one.
+- [ ] Date fields (`DateInput`): the due date dialog first, then the other date and month
+      fields; a tap must open the phone's picker.
+- [ ] Shares and funds (`/budget/stocks`) with real prices: today's change against the
+      bank's, and the funds a day behind.
+- [ ] Which homes and cars have an estimate turned on, and that the loans have their
+      terms.
+- [ ] The coach's memory and its suggestions before a session, over real sessions:
+      whether the memory stays useful and short.
 
-### 2. Desktop polish (M)
+### 3. Performance on the phone
 
-Done (2026-10-19), from screenshots of every page at 1280 and 1440 px, light and dark,
-over test data:
+The start is about 190 kB compressed, pages load on their own, charts load when shown,
+and a logged set shows at once (retried and held while offline). Left:
 
-- Every page sits in the middle of the room beside the sidebar (`*:mx-auto` in the app
-  layout), in one of three widths: `max-w-xl` for one card (home, to-do, baby, golf
-  profile), `max-w-3xl` for lists and forms, `max-w-5xl` for overviews (budget overview,
-  assets, an asset, the workout logger).
-- The month page puts cash flow and the budget side by side from `lg`; the workout
-  logger shows its exercises in two columns from `lg`; the program shows a phase's
-  sessions in two columns from `lg`.
-- Rows that answered a tap but not a hover now do both (the training card on home, the
-  program's phases, the bag, the fault page's causes).
-- The estimate card's "Turn on" sits on the selects' line (see Gotchas, Radix select).
-- Keyboard focus was checked on home, assets, the fault finder and the log: visible
-  everywhere tabbed to.
+- [ ] Switch on Speed Insights in Vercel (project → Speed Insights → Enable) and read the
+      numbers after a week.
+- [ ] Lighthouse on throttled 4G for home, the workout logger, the month page and the
+      asset page (LCP, INP, CLS).
+- [ ] Cold starts and slow routes from Vercel's logs (the function and Neon both sleep).
+- [ ] A set logged offline is lost if the app is closed before the connection returns;
+      persisting paused mutations would fix that, if it matters.
 
-Left: nothing known; look again once pose analysis adds its pages.
+### 4. Golf: fine-tune the swing analysis and coach
 
-### 3. Golf: pose analysis
+It works, but not well enough. Start by going through it on the iPhone with Mats and
+listing what goes wrong before changing code. Diagnostics can be copied from Swings and
+from a video. Known so far:
 
-Done (2026-10-19), built and checked on Mats's own swing (down the line, 4K HEVC, 30 fps,
-backlit):
-
-- **Swings** (`/golf/swings`): add a video from the camera or the library; it stays on
-  the phone in IndexedDB (`src/modules/golf/lib/video-store.ts`). A player with 0.25×,
-  0.5× and 1×, a frame at a time, a scrubber and the four phases a tap away.
-- **Reading** (`lib/pose.ts`) starts as soon as a video is added, with a way to choose
-  another instead. MediaPipe's pose landmarker ("full" model) in the browser, in two
-  passes: a quick look at 10 frames a second for where the swing is, then every frame of
-  the swing (identical frames skipped), each drawn to a 720 px canvas first. About 130
-  readings for a 6 s clip instead of 390; about 7 s on Mats's iPhone once the frame
-  canvas stayed on the GPU and a 30 fps video was read at 30. Read from a hidden copy of
-  the video, and the player gets a new `<video>` once read (an iPhone left it black).
-  The runtime is bundled from `@mediapipe/tasks-vision` (pinned at 1.0.1); the model comes
-  from Google's storage, pinned to version 1. Both load only when a swing is read.
-- **Phases and measurements** (`domain/swing.ts`, tested on the recorded landmarks in
-  `domain/fixtures/`): address, top, impact (the frame of impact, checked frame by
-  frame), finish; spine angle at address and impact, hips toward the ball, head
-  movement, and the hands' path between shoulder and hip height (over the top, the
-  median of nine heights). Signs past a coach's line link to their cause in the fault
-  finder (`?cause=`).
-- **Noise, measured:** two readings of the same video differ by about 3 cm in the hands'
-  path (wrists half hidden and blurred at 30 fps); at one height it was 15 against 5 cm,
-  hence the band and a line at 8 cm. Spine angle, hips and head agreed within 1° and
-  1 cm.
-- **Saved swings** (`golf_swings`): date, club, camera angle, phases, measurements, notes
-  and four 240 px keyframes; the video stays on the phone.
-
-Left:
-
-- [ ] **Try it on the iPhone** with a few more swings, face on as well: reading speed,
-      HEVC seeking in Safari, and whether the lines hold for other clubs and light.
-- [ ] Hip and shoulder turn were dropped: MediaPipe's depth from one camera read the
-      shoulder turn at the top as 23°. Revisit only with a second camera angle or a
-      better model.
-- [ ] Left-handed swings are untested (the down-the-line direction is read from the
-      hands at address, so they should work).
-
-### 4. Golf: AI swing coach
-
-Done (2026-10-19):
-
-- **The swing coach** (`server/modules/golf/ai.ts`): a saved swing's measurements, its
-  four keyframes, the club, the player's notes, handicap and main fault go to Claude
-  Sonnet 5.5 (`anthropic/claude-sonnet-5.5` through AI Gateway). It answers with a
-  summary, up to four points and up to three drills from the library by id (any other id
-  is dropped). Saved with the swing (`golf_swings.coaching`); asked at once after saving,
-  and again on a tap.
-- **The training coach sees the golf** (`server/modules/golf/summary.ts`): handicap, main
-  fault and what the latest swing analysis found, so it can serve rotation, mobility and
-  power where the golf needs them.
-
-Left:
-
-- [ ] Try the swing coach in production on a few swings: whether its points are useful,
-      and what a reading costs in AI Gateway credits.
-
-### 5. Training: a coach that remembers, for the most progress (next)
-
-Asked for 2026-10-20. The goal: the coach knows the training as a whole and steers the
-next sessions by it. That means past sessions, what Mats has written to it, his notes,
-and how a session felt. Before this step it saw much less:
-
-- the last 6 workouts with their sets and effort (RPE), but not the workouts' notes or
-  the notes on single sets;
-- the last 20 messages of one conversation, which "Clear conversation" wipes;
-- nothing from before those, and nothing it learnt along the way.
-
-To do:
-
-- [x] **How a session went** (2026-10-20): finishing asks one thing, "how did the
-      session go?" from 1 to 6, and notes (`training_workouts.rating`). Energy, sleep
-      and pain were asked at first and dropped the same day as too much to fill in. The
-      coach's recent training shows the rating and notes, with the notes on single sets
-      and their RPE, over the last 10 workouts instead of 6.
-- [x] **Memory** (2026-10-20): `training_coach_memory`, plain text in five sections
-      (lifts, body, how sessions go, preferences, goals and dates), rewritten by the
-      training model after every finished or skipped workout and every exchange with
-      the coach, after the response (`defer`, Vercel's `waitUntil`). It goes into every
-      coach prompt; the coach page shows it (the brain button) to read and correct.
-- [x] Clearing the conversation keeps the memory.
-- [x] **Before the session** (2026-10-20): "Ask the coach about today" on the next
-      session opens the coach, asked at once how today's should go. It sees the session
-      with today's weights by the rule, the memory, the last sessions with their ratings
-      and notes, and the progress per lift. A proposal starts the session with the change
-      for today only ("Start with this") or goes into the program. A weight in a change
-      for today is the weight to lift (the logger shows it as "from the coach, today");
-      in the program it only sets where an exercise starts.
-- [x] **Progress per lift** (2026-10-20): each lift's best set per workout as an
-      estimated one-rep max (Epley, sets of 1 to 12 reps), over 16 weeks, and its trend
-      (rising, stalled since, down since). On the log page and in every coach prompt.
-- [x] Review (2026-10-21): two memory updates at once (two quick messages, or a
-      correction meanwhile) read the same memory and the last save dropped the other's
-      event. A rewrite now saves only over the memory it read (`replaceMemory`) and
-      starts again from the newer one, up to three times.
-- [ ] Try it all on real sessions: whether the memory stays useful and short, and what
-      the coach's suggestions before a session are worth.
-
-### 6. Golf: fine-tune the swing analysis and coach
-
-Asked for 2026-10-19: it works, but not well enough, with many bugs. Start by going
-through it on the iPhone with Mats and listing what goes wrong before changing code.
-Known so far:
-
-- [ ] The video on screen went black or froze after reading (the lines still moved);
-      fixed by a new player element, but it came back twice in different forms, so
-      check it on every change.
-- [ ] "Hands outside" is noisy: 0.1, 3.6 and 4.9 cm for the same video depending on
-      how it was read. Below the 8 cm line, but not a number to trust on its own.
-- [ ] Phases and lines need checking on more swings: face on, other clubs, other light,
-      a longer clip with walking up and waggles.
-- [ ] The coach's answers and its waiting screen need trying on real swings, and its
-      cost per reading measuring.
-- [x] Read a video again ("Read again"), and move a phase by hand to the frame showing
-      ("Move a phase here", only where the phases stay in order); the measurements
-      follow, and the keyframes are made again on saving (2026-10-20).
-- [x] A reading stuck at 1 % (2026-10-19): the player now clears its `src` once its
-      element has left the page (also the one replaced after a reading), and a reading
-      stops with "Try again" after three seeks in a row time out (2026-10-20). Check on
-      the iPhone that it does not come back.
-- [ ] The save form on the iPhone looks off: the club select's options have too much
-      space, and a field sits outside its box. The date field now fills its box with the
-      value at the left (Safari's own width and centring); check both against a
-      screenshot from the phone.
-- [x] Review of the swing pages (2026-10-20), fixed: a reading could hang for ever on a
-      video that never loaded (now 15 s, and the model 60 s); the player held a second
-      decoder of the same 4K video while reading (now a placeholder until read); the
-      automatic retry waits a second; one pose model for every reading (each new one took
-      a WebGL context); frames from seeks that gave up are skipped; saving could post a
-      swing twice, and made keyframes from the player on screen (now a hidden copy, and
-      none rather than a broken image); readings are kept apart from the videos in
-      IndexedDB (version 2), so a moved phase no longer rewrites the 4K clip, and saves
-      run one after another; adding a video says "Adding…" and hands the page the file
-      itself; the save form's columns, date field and club list on a phone; frame steps
-      no longer collapse when tapped fast; the coach is not asked again on a reload.
-- [x] **Diagnostics** (2026-10-20): the swing pages note what happens (video picked,
-      loaded, read, stalled, failed, player errors) on the phone; "Copy diagnostics" at
-      the bottom of Swings and of a video copies it with the phone's browser, to paste
-      to Claude.
-- [ ] "Hands outside" is still computed from raw wrist midpoints with no regard for
-      visibility; smooth the path and weigh by visibility, checked against Mats's test
-      videos (he is to send 5 to 10 originals: down the line and face on, driver and
-      irons, sun and cloud, one long clip with walking up and waggles).
-
-### 7. Budget: shares and funds as one holding
-
-Asked for 2026-10-20. On the net worth overview, every share and fund account (each
-stock account, fund account, or whatever account it sits in) should add up to one line,
-"Aksjer og fond", with its value and development over time. Following them now means
-opening three views. Open it to see each account and instrument under it, with today's
-change and the return since bought. The accounts stay as they are underneath; only the
-overview groups them.
-
-Built (2026-10-20), checked over mocked data on a phone and at 1280 px, not yet on
-Mats's own accounts:
-
-- [x] The overview's "What you own" shows every `stock` account as one line, "Aksjer og
-      fond", with the number of accounts and today's change, where the first one stood.
-- [x] `/budget/stocks` (`pages/stocks.tsx`, `domain/stocks.ts`): value now, today's
-      change and the return since bought, the development over 12 months, and each
-      account with its instruments (value, today's change, return). Every figure is the
-      user's share, so instruments add up to their account and accounts to the total.
-- [x] Today's change is the latest close against the one before, each at its own
-      currency rate, on the units held now; on a weekend it is Friday's. The API now
-      sends the close before the latest as well as the month ends (`monthEnds`).
-- [x] The development day by day over 1 month, 3 months or a year, its axis fitted to
-      the values (a line without the area wash); the API sends every close of the last
-      year, and month ends before that (2026-10-21).
-- [ ] Look at it on the phone with real prices: whether today's change matches the
-      bank's, and whether the funds (a day behind, see Gotchas) read sensibly.
-
-**Assets keep themselves up to date** (asked for 2026-10-20, built 2026-10-21):
-
-- [x] An account with trades goes by its holdings: a value typed for a month no longer
-      wins over the prices (it stands in only before the first trade or without a price).
-      Values typed earlier are kept, not deleted.
-- [x] The month page asks only for what is entered by hand (bank accounts, cash, other,
-      and homes, cars and loans without an estimate or terms, with a link to set one up).
-      Shares and funds, loans with terms and homes or cars with an estimate show their
-      value and where it comes from (`isAutomatic`, `automaticSetup` in `portfolio.ts`).
-- [x] "Override value" on an asset's page sets this month's value of a home, car or
-      loan (the estimate or the repayment carries on from it), with a way back to the
-      automatic value; "Update value" for one entered by hand.
-- [x] "Adjust count" on each holding: the count the bank shows, saved as a purchase or
-      sale today; a purchase needs what it cost, so the return stays right.
-- [x] **Every value chart in detail** (2026-10-21): net worth on the overview, each asset
-      and the shares and funds share one chart (`components/value-chart.tsx`): 1 month,
-      3 months, 1 year or all, a point a day (a week over 400 days), an axis fitted to the
-      values and the change over the period. Shares and funds move by the day; homes,
-      cars and loans step with their month's estimate or repayment
-      (`Portfolio.valueOn`, `totalOn`). An asset's chart now shows its estimates and
-      prices, not only the values typed.
-- [ ] Check on production which homes and cars have an estimate turned on, and that the
-      loans have their terms.
+- [ ] Try it with more swings, face on as well: reading speed, HEVC seeking in Safari,
+      whether phases and lines hold for other clubs, light and a long clip with walking up
+      and waggles; left-handed swings are untested.
+- [ ] The video on screen went black or froze after reading (fixed by a new player
+      element, but it came back twice), and a reading stuck at 1 %: check both on every
+      change.
+- [ ] "Hands outside" is noisy (0.1, 3.6 and 4.9 cm for one video) and uses raw wrist
+      midpoints: smooth the path and weigh by visibility, checked against Mats's test
+      videos (5 to 10 originals: down the line and face on, driver and irons, sun and
+      cloud, one long clip).
+- [ ] The save form on the iPhone: the club select's options have too much space; check
+      against a screenshot.
+- [ ] The swing coach's answers, its waiting screen and its cost per reading in AI
+      Gateway credits, on real swings.
+- [ ] Hip and shoulder turn were dropped (one camera read 23° at the top); only with a
+      second angle or a better model.
 
 ### Later, maybe
 
@@ -348,8 +165,6 @@ Mats's own accounts:
   practice session with a timer; rounds with score, fairways (hit, missed left,
   missed right), greens in regulation, putts and penalties; trends, especially "drives
   missed right". Mulligan (`~/Developer/mulligan`) stays the scoring app.
-- Chart market values on the asset page (the value history and trend show only typed
-  values).
 - Import the bank's due-payments list or transactions (CSV or open banking) to suggest
   fixed items, once the manual model works.
 - A React Native app (Expo), only if the performance review shows the web app cannot do
@@ -382,7 +197,9 @@ workout): the modules on home, home plus the module's pages inside one; tapping 
 current tab scrolls to the top. Rows answer a tap with `tap`, buttons with `press`;
 nothing relies on hover. The sign-in page never names the
 modules or shows data. Amounts sit behind one shared eye on home and the budget pages,
-fields included. Controls are 44 px high on a phone, 36 px from `md` up.
+fields included. Controls are 44 px high on a phone, 36 px from `md` up. Every page sits
+in the middle beside the sidebar in one of three widths: `max-w-xl` for one card,
+`max-w-3xl` for lists and forms, `max-w-5xl` for overviews.
 
 ## Infrastructure
 
