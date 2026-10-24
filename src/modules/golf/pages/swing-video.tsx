@@ -546,8 +546,6 @@ function Results({
             <Input
               id="swing-date"
               type="date"
-              // Safari gives a date field its own width and centres the value in it.
-              className="block min-h-11 w-full min-w-0 appearance-none [&::-webkit-date-and-time-value]:min-h-[1.5em] [&::-webkit-date-and-time-value]:text-left"
               value={date}
               onChange={(event) => setDate(event.target.value)}
               required
