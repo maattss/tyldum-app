@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { intlLocale, type Locale, useLocale, useMessages } from "@/lib/i18n/context";
@@ -309,9 +309,8 @@ function DueDateDialog({ dueDate }: { dueDate: string | null }) {
           </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor="due-date">{t.date}</Label>
-            <Input
+            <DateInput
               id="due-date"
-              type="date"
               value={draft}
               onChange={(event) => {
                 setDraft(event.target.value);

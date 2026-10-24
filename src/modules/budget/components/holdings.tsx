@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { tradeInput } from "@/modules/budget/contract";
@@ -526,9 +527,8 @@ function TradeDialog({ asset }: { asset: PortfolioAsset }) {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="trade-date">{t.date}</Label>
-              <Input
+              <DateInput
                 id="trade-date"
-                type="date"
                 value={date}
                 max={today()}
                 onChange={(event) => setDate(event.target.value)}

@@ -26,6 +26,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -689,7 +690,7 @@ function ItemFields({
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           <Label htmlFor={id("start")}>{t.start}</Label>
-          <Input
+          <DateInput
             id={id("start")}
             type="month"
             placeholder="2026-10"
@@ -701,7 +702,7 @@ function ItemFields({
         </div>
         <div className="space-y-2">
           <Label htmlFor={id("end")}>{t.end}</Label>
-          <Input
+          <DateInput
             id={id("end")}
             type="month"
             placeholder="2027-12"

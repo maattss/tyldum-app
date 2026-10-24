@@ -179,24 +179,6 @@
   html {
     @apply font-sans;
   }
-  /* Safari gives a date, month or time field a minimum width of its own and centres the
-     value in it, so in a narrow dialog or a grid column it ran past its box (the due
-     date, 2026-10-24). Every such field fills its box instead, value to the left. */
-  input:is([type="date"], [type="month"], [type="week"], [type="time"], [type="datetime-local"]) {
-    display: block;
-    min-width: 0;
-    max-width: 100%;
-    appearance: none;
-  }
-  input::-webkit-date-and-time-value {
-    min-height: 1.5em;
-    text-align: left;
-  }
-  /* The part Safari draws the value in has a width of its own too. */
-  input::-webkit-datetime-edit {
-    min-width: 0;
-    overflow: hidden;
-  }
 }
 
 /* Page titles: condensed, one size across the app. */
