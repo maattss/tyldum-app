@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { BackLink } from "@/components/back-link";
 import { Chips } from "@/components/chips";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -543,9 +543,8 @@ function Results({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid min-w-0 gap-2">
             <Label htmlFor="swing-date">{t.date}</Label>
-            <Input
+            <DateInput
               id="swing-date"
-              type="date"
               value={date}
               onChange={(event) => setDate(event.target.value)}
               required

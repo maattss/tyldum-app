@@ -26,6 +26,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -568,7 +569,7 @@ function EventForm({ unit }: { unit: RentalUnit }) {
       <div className="flex flex-wrap items-start gap-3">
         <div className="w-40 space-y-2">
           <Label htmlFor={`event-month-${unit.id}`}>{t.month}</Label>
-          <Input
+          <DateInput
             id={`event-month-${unit.id}`}
             type="month"
             value={month}

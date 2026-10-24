@@ -496,10 +496,12 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up.
   `readPoses` refuses an unseekable video.
 - **The sign-in page shows the email form at once from md up** (the "Use email and
   password" link is phone-only); `e2e/sign-in.ts` handles both.
-- **Safari gives a date, month or time field a width of its own** and centres the value,
-  so it ran past its box in a narrow dialog (the due date) or a grid column. A base rule
-  in `src/index.css` makes every such field fill its box, value to the left; no field
-  needs its own fix.
+- **Safari gives a native date or month field a width of its own** that no CSS took
+  away (`min-width`, `appearance`, the dialog's grid: all tried 2026-10-24, and the due
+  date still ran past its dialog). `DateInput` (`src/components/ui/date-input.tsx`)
+  draws the box and the value itself, with the native field invisible over it and clipped
+  by it, so a tap still opens the phone's picker. `scripts/date-fields.test.ts` fails on a
+  bare `type="date"` or `type="month"` anywhere else.
 - **`Button asChild` takes exactly one child** (Radix Slot): nothing may render beside
   it, not even `false`.
 - **The local database falls behind:** migrations run on deploys, not on `vercel dev`, so
