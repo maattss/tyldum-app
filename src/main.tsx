@@ -4,33 +4,56 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 import { ClearCacheOnUserChange } from "@/components/clear-cache-on-user-change";
+import { AppErrorBoundary } from "@/components/crash-screen";
+import { CrashNotice } from "@/components/crash-notice";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LocaleProvider } from "@/lib/i18n/provider";
+import { noteEvent, noteReactError, watchCrashes } from "@/lib/crash-log";
 import { createQueryClient } from "@/lib/query-client";
 import { ThemeProvider } from "@/lib/theme/provider";
 import { watchTyping } from "@/lib/typing";
 import { router } from "@/router";
 import "./index.css";
 
+// Before React starts, so a crash while starting is noted too.
+watchCrashes();
+
 const queryClient = createQueryClient();
 
 watchTyping();
 
-createRoot(document.getElementById("root")!).render(
+// Where the app goes, so a crash's log says what led up to it.
+let shown = location.pathname;
+
+router.subscribe((state) => {
+  if (state.navigation.state === "idle" && state.location.pathname !== shown) {
+    shown = state.location.pathname;
+    noteEvent("page", { path: shown });
+  }
+});
+
+createRoot(document.getElementById("root")!, {
+  // Without these React reports to the console only, which a phone never shows.
+  onCaughtError: (error, info) => noteReactError("react error", error, info.componentStack),
+  onUncaughtError: (error, info) => noteReactError("react error", error, info.componentStack),
+}).render(
   <StrictMode>
-    <ThemeProvider>
-      <LocaleProvider>
-        <QueryClientProvider client={queryClient}>
-          <ClearCacheOnUserChange />
-          <TooltipProvider>
-            <RouterProvider router={router} />
-            <Toaster position="top-center" />
-            {/* Web Vitals from real visits; switched on per project in Vercel. */}
-            <SpeedInsights />
-          </TooltipProvider>
-        </QueryClientProvider>
-      </LocaleProvider>
-    </ThemeProvider>
+    <AppErrorBoundary>
+      <ThemeProvider>
+        <LocaleProvider>
+          <QueryClientProvider client={queryClient}>
+            <ClearCacheOnUserChange />
+            <TooltipProvider>
+              <RouterProvider router={router} />
+              <Toaster position="top-center" />
+              <CrashNotice />
+              {/* Web Vitals from real visits; switched on per project in Vercel. */}
+              <SpeedInsights />
+            </TooltipProvider>
+          </QueryClientProvider>
+        </LocaleProvider>
+      </ThemeProvider>
+    </AppErrorBoundary>
   </StrictMode>,
 );

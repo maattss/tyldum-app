@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import { AppLayout } from "@/components/app-layout";
+import { RouteError } from "@/components/crash-screen";
 import { modules } from "@/modules";
 import { NotFoundPage } from "@/pages/not-found";
 
@@ -13,9 +14,12 @@ export const router = createBrowserRouter([
     path: "/sign-in",
     lazy: async () => ({ Component: (await import("@/pages/sign-in")).SignInPage }),
     HydrateFallback: () => null,
+    errorElement: <RouteError />,
   },
   {
     element: <AppLayout />,
+    // Any page's error, or its code failing to load, instead of a blank screen.
+    errorElement: <RouteError />,
     // Shown while the first lazily loaded page arrives; the page's own skeletons take over.
     HydrateFallback: () => null,
     children: [

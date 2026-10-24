@@ -61,6 +61,25 @@ Saturday at 07:00 for Friday's fund prices. A failed run is caught by the next. 
 Hobby plan allows a cron job once a day only, so these are 18 daily jobs on the same
 path rather than one hourly job; Hobby runs each within its hour, not on the minute.
 
+**A crash while finishing a workout (2026-10-23):** on the iPhone the whole app went
+black on the way to finishing a session and had to be opened again; the sets were saved,
+the workout was not finished. Nothing reached Vercel (a crash in the page never reaches
+the server). The cause is not known. Since 2026-10-24 the app keeps a crash log on the
+phone (`src/lib/crash-log.ts`): pages visited, failed requests, errors with their stack
+and component, and whether the last run ended in view without leaving (Safari's process
+dying). An error shows "Noe gikk galt" with "Åpne igjen" and "Kopier diagnose" instead
+of a black screen; the next start after a crash says so in a toast with the log a tap
+away, and the account page can copy it at any time. When it happens again, copy the log
+and read it before changing code.
+
+**Coach chat (asked 2026-10-24):** not smooth mid-session. The reply arrives whole after
+up to a minute (a forced tool call, not streamed), and the sheet sits wrongly over an
+iPhone's keyboard (the page shows between the message box and the keyboard's bar).
+Proposed: stream the reply with the AI SDK already in use (`streamText`, `useChat`), the
+proposal as its own tool, the sheet rebuilt to follow the keyboard. TanStack AI was
+considered: 1.0 came out 2026-10-22, with a Vercel AI Gateway adapter, but it solves
+nothing the AI SDK does not and is two days old.
+
 **Menu and home (2026-10-20):** the modules are in the order that matters now: to-do,
 training, baby, budget, golf. The sidebar, the tab bar and home follow it. Home has
 the to-dos first, then the training card, then the baby countdown. The net worth and
