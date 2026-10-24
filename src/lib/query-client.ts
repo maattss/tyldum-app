@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { ApiError } from "./api/client";
 import { authClient } from "./auth-client";
+import { errorDetails, noteEvent } from "./crash-log";
 
 /**
  * Retry a failed query only when trying again could help: a network error or a 5xx (a
@@ -17,6 +18,12 @@ export function shouldRetry(failures: number, error: unknown): boolean {
  * the visitor to sign-in and back afterwards, as on any signed-out visit.
  */
 function onError(error: unknown) {
+  // In the crash log, so it shows what failed on the way to a crash.
+  noteEvent(
+    "request failed",
+    error instanceof ApiError ? { status: error.status } : errorDetails(error),
+  );
+
   if (error instanceof ApiError && error.status === 401) {
     authClient.$store.notify("$sessionSignal");
   }

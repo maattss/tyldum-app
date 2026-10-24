@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, Trash2 } from "lucide-react";
+import { ClipboardCopy, KeyRound, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, okJson } from "@/lib/api/client";
 import { authClient, signOut, useSession } from "@/lib/auth-client";
+import { copyCrashLog } from "@/lib/crash-log";
 import {
   intlLocale,
   LANGUAGE_NAMES,
@@ -85,6 +86,12 @@ const en = {
   signOutOthers: "Sign out other devices",
   signedOutOthers: "Signed out everywhere else",
   signOutOthersFailed: "Could not sign out other devices. Try again.",
+  diagnostics: "Diagnostics",
+  diagnosticsHint:
+    "What the app did last on this device, and any error it stopped on. Copy it to paste to Claude after something went wrong.",
+  copyDiagnostics: "Copy diagnostics",
+  copied: "Copied. Paste it to Claude, and the log starts afresh.",
+  copyFailed: "Could not copy. Try again.",
 };
 
 const no: typeof en = {
@@ -125,6 +132,12 @@ const no: typeof en = {
   signOutOthers: "Logg ut andre enheter",
   signedOutOthers: "Logget ut alle andre steder",
   signOutOthersFailed: "Kunne ikke logge ut andre enheter. Prøv igjen.",
+  diagnostics: "Diagnose",
+  diagnosticsHint:
+    "Det appen gjorde sist på denne enheten, og en eventuell feil den stoppet på. Kopier den og lim den inn til Claude når noe har gått galt.",
+  copyDiagnostics: "Kopier diagnose",
+  copied: "Kopiert. Lim den inn til Claude, og loggen starter på nytt.",
+  copyFailed: "Kunne ikke kopiere. Prøv igjen.",
 };
 
 const messages = { en, no };
@@ -152,6 +165,7 @@ export function AccountPage() {
       <ChangePassword />
       <OtherSessions />
       <AiCredits />
+      <Diagnostics />
 
       {/* The sidebar has this on a wide screen; on a phone this is the only way out. */}
       <Button
@@ -473,6 +487,30 @@ function AiCredits() {
           </>
         )}
       </div>
+    </section>
+  );
+}
+
+/** The crash log (crash-log.ts), to copy after the app went wrong. */
+function Diagnostics() {
+  const t = useMessages(messages);
+
+  return (
+    <section className="border-t pt-6">
+      <h2 className="font-medium">{t.diagnostics}</h2>
+      <p className="text-muted-foreground text-sm">{t.diagnosticsHint}</p>
+      <Button
+        variant="outline"
+        className="mt-4"
+        onClick={() =>
+          void copyCrashLog().then((ok) =>
+            ok ? toast.success(t.copied) : toast.error(t.copyFailed),
+          )
+        }
+      >
+        <ClipboardCopy />
+        {t.copyDiagnostics}
+      </Button>
     </section>
   );
 }
