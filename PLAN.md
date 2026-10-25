@@ -5,7 +5,7 @@ Work goes through a pull request: its preview gets its own database branch, CI c
 and merging to `main` deploys. Done work lives in git history and the PRs; this file keeps
 what the app is now and what is left.
 
-## Status — 2026-10-24
+## Status — 2026-10-25
 
 **Live:** https://tyldum.app (Mats signs in as `ma.tyldum@gmail.com`). The app is for
 Mats alone: programs, profile and content are his, not a product for others.
@@ -66,47 +66,40 @@ finished. Cause unknown. The app now keeps a crash log on the phone
 start after a crash offers the log. When it happens again, copy the log and read it
 before changing code.
 
-### 1. Training: the workout logger on the phone (asked 2026-10-24)
-
-Two wishes from using it in the gym. Not built yet.
+### 1. Training: exercise animations in the workout logger (asked 2026-10-24)
 
 **How an exercise is done: animations from a library (Mats's choice).** A tap away during
 the session, in a sheet as the coach is, for when in doubt; not on screen all the time.
 It must look good in the app.
 
-- First, compare a few licensed libraries of exercise animations (ExerciseDB is one; find
-  others) on: how they look, above all on the dark theme (a GIF on a white background
-  would sit badly in a dark card; a transparent or dark background, or a video that can
-  be framed, is better); the licence for a personal app and its price; how many of the
-  ~60 built-in exercises they cover and how their names map to ours; and whether the
-  files can be stored or must be fetched from them. Show Mats a few side by side before
-  choosing.
+- Libraries compared 2026-10-25 (most provider sites were unreachable from the sandbox,
+  so prices and terms are from search snippets and need checking before buying):
+  - **ExerciseDB v1 / Gymvisual** (the same 3D art; ExerciseDB's GIFs are Gymvisual's):
+    the best looking, target muscle in red, but a solid white background, so it needs a
+    light inset panel on the dark card. ExerciseDB v1 is free for non-commercial use from
+    their CDN (180 px); buying the ~45 GIFs from Gymvisual (about $1–4 each) lets us host
+    them ourselves. Covers about 44 of the 51 non-cardio exercises.
+  - **Free Exercise DB** (yuhonas, public domain): two photos per exercise (start and
+    end), full-bleed so fine on dark, but not an animation. About 45 of 51.
+  - **MuscleWiki** (real-people video, from $10 a month, no storing allowed), **wger**
+    (static images only) and API Ninjas (text only) fit worse.
+  - **A commission** (green-screen or alpha MP4) is the only way to a native dark look.
+  - None has open book, thread the needle, 90/90 hip switch or bird dog: those get text.
+- Next: Mats looks at the first two side by side and chooses.
 - Map each library exercise to ours once (a column on `training_exercises`, or a table),
   reviewed by Mats, rather than matching names at run time.
 - An exercise without an animation (Mats's own, or one the library lacks) shows a few
   short cues in text instead, so the sheet always says something.
 - Load an animation only when the sheet opens; the logger stays as light as now.
 
-**An overview of the whole session, and doing it in another order.** The scrolling is
-not the problem; seeing the session at a glance is. And a machine or bench is often
-taken, so the order of the day changes.
-
-- Today the logger is one card per exercise with a row per planned set, and the
-  "current" exercise (the main button) is simply the first with sets left, so doing
-  them in another order puts the highlight on the wrong one.
-- Ideas, to choose from:
-  - **An overview at the top:** the session as a short list (each exercise in one line
-    with sets done of planned, ticked when done), a tap scrolling to that exercise.
-  - **Choose what is next:** "Do now" on any exercise makes it the current one, rather
-    than the first unfinished; supersets move as a pair.
-  - **Reorder for today:** drag in the overview, or "Move later" when a machine is busy,
-    saved for this workout only (`training_workout_exercises` already holds a plan for
-    today) and never in the program.
-  - Finished exercises fold to one line, so what is left stands out.
-- Keep the air between things; the page should still look calm.
+The session overview, "Do now" and folded finished exercises were built 2026-10-25;
+check them in the gym (item 2). Reordering for today was left out; add it only if "Do
+now" is not enough.
 
 ### 2. Check on the iPhone what was built without it
 
+- [ ] The workout logger's overview, "Do now" (supersets alternate) and folded
+      exercises, in a real session.
 - [ ] The coach: the reply streaming in production (through Vercel) and the sheet with
       the keyboard up, mid-session and before one.
 - [ ] Date fields (`DateInput`): the due date dialog first, then the other date and month

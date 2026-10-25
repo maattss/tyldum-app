@@ -1,0 +1,46 @@
+/**
+ * Which exercise of a workout is the one you are on: its "Log set" is the page's main
+ * button. Normally the first with a planned set still to log; "Do now" on another makes
+ * that one current instead (a machine was free, a bench was taken) until its sets are done.
+ *
+ * Supersets go as a pair: within one, the member with the fewest sets logged is next, so
+ * A1 and A2 alternate, and choosing either member chooses the pair.
+ */
+
+type Entry = {
+  key: string;
+  sets: readonly unknown[];
+  target: { targetSets: number | null; superset: string | null } | null;
+};
+
+export function setsLeft(entry: Entry): boolean {
+  return entry.sets.length < (entry.target?.targetSets ?? 1);
+}
+
+/**
+ * Of the entry and its superset, the member to do next: the one with the fewest sets
+ * logged, the earliest on a tie. None once all of them are done.
+ */
+function nextInGroup(entries: readonly Entry[], entry: Entry): Entry | undefined {
+  const letter = entry.target?.superset;
+
+  return entries
+    .filter((other) => (letter ? other.target?.superset === letter : other === entry))
+    .filter(setsLeft)
+    .reduce<Entry | undefined>(
+      (next, other) => (next === undefined || other.sets.length < next.sets.length ? other : next),
+      undefined,
+    );
+}
+
+export function currentExercise(
+  entries: readonly Entry[],
+  chosen: string | null,
+): string | undefined {
+  const picked = entries.find((entry) => entry.key === chosen);
+  const first = entries.find(setsLeft);
+
+  return (
+    (picked && nextInGroup(entries, picked))?.key ?? (first && nextInGroup(entries, first))?.key
+  );
+}
