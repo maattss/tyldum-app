@@ -53,29 +53,23 @@ what is left stays here.
 
 ### 1. Training: exercise animations in the workout logger (asked 2026-10-24)
 
-**How an exercise is done: animations from a library (Mats's choice).** A tap away during
-the session, in a sheet as the coach is, for when in doubt; not on screen all the time.
-It must look good in the app.
+Built 2026-11-05: a ? on each exercise in the logger opens a sheet with how it is done.
+Mats chose ExerciseDB's 3D drawings in a light panel (A in
+https://claude.ai/artifact/1db626XZ5jaZypwjBP4PQv, where the mapping can be reviewed).
 
-- Libraries compared 2026-10-25 (most provider sites were unreachable from the sandbox,
-  so prices and terms are from search snippets and need checking before buying):
-  - **ExerciseDB v1 / Gymvisual** (the same 3D art; ExerciseDB's GIFs are Gymvisual's):
-    the best looking, target muscle in red, but a solid white background, so it needs a
-    light inset panel on the dark card. ExerciseDB v1 is free for non-commercial use from
-    their CDN (180 px); buying the ~45 GIFs from Gymvisual (about $1–4 each) lets us host
-    them ourselves. Covers about 44 of the 51 non-cardio exercises.
-  - **Free Exercise DB** (yuhonas, public domain): two photos per exercise (start and
-    end), full-bleed so fine on dark, but not an animation. About 45 of 51.
-  - **MuscleWiki** (real-people video, from $10 a month, no storing allowed), **wger**
-    (static images only) and API Ninjas (text only) fit worse.
-  - **A commission** (green-screen or alpha MP4) is the only way to a native dark look.
-  - None has open book, thread the needle, 90/90 hip switch or bird dog: those get text.
-- Next: Mats looks at the first two side by side and chooses.
-- Map each library exercise to ours once (a column on `training_exercises`, or a table),
-  reviewed by Mats, rather than matching names at run time.
-- An exercise without an animation (Mats's own, or one the library lacks) shows a few
-  short cues in text instead, so the sheet always says something.
-- Load an animation only when the sheet opens; the logger stays as light as now.
+- 43 of the 51 strength and mobility exercises map by hand to an ExerciseDB animation
+  (`src/modules/training/domain/exercise-guide.ts`); the other 8 (box jumps, woodchop,
+  bird dog, open book, thread the needle, seated torso rotation, 90/90, med ball throw)
+  show three cues in text. A test fails if a library exercise has neither.
+- The GIFs live in our database (`training_exercise_animations`), copied from
+  ExerciseDB's free v1 (`static.exercisedb.dev`, 180 px) the first time each is asked
+  for. Run `npm run training:animations` against production once to copy them all
+  ahead, so the app no longer depends on ExerciseDB. ExerciseDB's free terms for
+  storing copies were not found ("All rights reserved"); Mats chose to store them.
+- [ ] Copy them into production (above) after the deploy, and check the sheet on the
+      iPhone: the panel on the dark card, and the sharpness of 180 px drawings.
+- [ ] Review the mapping (overhead press is "standing wide military press", cable crunch
+      is "cable seated crunch"); change an id and the new one is copied on first use.
 
 The session overview, "Do now" and folded finished exercises were built 2026-10-25;
 check them in the gym (item 2). Reordering for today was left out; add it only if "Do

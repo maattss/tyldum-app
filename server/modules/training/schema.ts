@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -71,6 +72,22 @@ export const exercises = pgTable(
     ),
   ],
 );
+
+/** Raw bytes; drizzle has no bytea of its own. */
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType: () => "bytea",
+});
+
+/**
+ * Our own copies of the ExerciseDB animations the library uses
+ * (src/modules/training/domain/exercise-guide.ts), by ExerciseDB's id, so the app does not
+ * depend on ExerciseDB once one is copied. Shared by every account, as the library is.
+ */
+export const exerciseAnimations = pgTable("training_exercise_animations", {
+  sourceId: varchar("source_id", { length: 40 }).primaryKey(),
+  gif: bytea("gif").notNull(),
+  createdAt,
+});
 
 /**
  * A block of training: the season program, the winter program. The current one is the

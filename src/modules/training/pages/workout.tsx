@@ -33,6 +33,7 @@ import { ApiError } from "@/lib/api/client";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { ScalePicker } from "../components/scale-picker";
+import { ExerciseGuide } from "../components/exercise-guide";
 import { StatusBadge } from "../components/status-badge";
 import { WorkoutCoach } from "../components/workout-coach";
 import {
@@ -606,15 +607,18 @@ function ExerciseCard({
     <section className="bg-card rounded-card">
       <header className="border-b px-4 py-3.5">
         <div className="flex items-start justify-between gap-2">
-          <h2 className="font-heading text-2xl leading-tight font-bold">
+          <h2 className="font-heading min-w-0 text-2xl leading-tight font-bold">
             {superset}
             {exerciseName(entry.exercise.name, locale)}
           </h2>
-          {open && !current && setsLeft(entry) && (
-            <Button variant="outline" size="sm" className="shrink-0" onClick={onChoose}>
-              {t.doNow}
-            </Button>
-          )}
+          <div className="flex shrink-0 items-center gap-1">
+            {open && !current && setsLeft(entry) && (
+              <Button variant="outline" size="sm" onClick={onChoose}>
+                {t.doNow}
+              </Button>
+            )}
+            <ExerciseGuide exercise={entry.exercise.name} />
+          </div>
         </div>
         {targets && <p className="text-muted-foreground text-sm tabular-nums">{targets}</p>}
         {open && suggestion?.weightKg != null && kind === "strength" && (

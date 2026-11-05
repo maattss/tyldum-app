@@ -204,6 +204,13 @@
       "when": 1792520056820,
       "tag": "0028_training_workout_rating",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1793905633529,
+      "tag": "0029_training_exercise_animations",
+      "breakpoints": true
     }
   ]
 }
