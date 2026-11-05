@@ -109,8 +109,9 @@ function Bubble({ role, children }: { role: ChatTurn["role"]; children: ReactNod
 const MAX_HEIGHT = 168;
 
 /**
- * Where the user writes. Enter sends and Shift+Enter makes a new line, except on a phone,
- * whose keyboard has no Shift worth reaching for: there the send button sends.
+ * Where the user writes. Enter sends, on a phone too (its key reads "Send"); Shift+Enter
+ * makes a new line on a keyboard that has one. The keyboard stays up after a message is
+ * sent, as in a messaging app.
  */
 export function ChatComposer({
   placeholder,
@@ -164,15 +165,13 @@ export function ChatComposer({
         value={text}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
-          if (
-            event.key === "Enter" &&
-            !event.shiftKey &&
-            window.matchMedia("(pointer: fine)").matches
-          ) {
+          // Not while a word is being composed (Japanese, Chinese, dictation's candidates).
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault();
             void submit();
           }
         }}
+        enterKeyHint="send"
         placeholder={placeholder}
         rows={1}
         maxLength={2000}
@@ -183,6 +182,11 @@ export function ChatComposer({
         size="icon"
         className="size-9 shrink-0 rounded-full md:size-9"
         aria-label={sendLabel}
+        // Keep the focus in the box. Otherwise the press takes it, the keyboard drops, the
+        // sheet and the box move with it before the finger lifts, and the tap misses the
+        // button: it took a second tap to send.
+        onPointerDown={(event) => event.preventDefault()}
+        onMouseDown={(event) => event.preventDefault()}
         disabled={disabled || text.trim() === ""}
       >
         <SendHorizontal />
