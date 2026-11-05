@@ -2,7 +2,11 @@ import type { LogSetInput } from "../contract";
 import type { LoggedSet, WorkoutDetail } from "../queries";
 
 /** The workout with a set logged (or replaced, by its number) before the server says so. */
-export function withLoggedSet(workout: WorkoutDetail, input: LogSetInput): WorkoutDetail {
+export function withLoggedSet(
+  workout: WorkoutDetail,
+  input: LogSetInput,
+  id: number = -Date.now(),
+): WorkoutDetail {
   return {
     ...workout,
     exercises: workout.exercises.map((entry) => {
@@ -13,7 +17,7 @@ export function withLoggedSet(workout: WorkoutDetail, input: LogSetInput): Worko
       const setNumber =
         input.setNumber ?? entry.sets.reduce((max, set) => Math.max(max, set.setNumber), 0) + 1;
       const set: LoggedSet = {
-        id: -Date.now(),
+        id,
         workoutId: workout.id,
         exerciseId: input.exerciseId,
         setNumber,

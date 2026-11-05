@@ -22,7 +22,8 @@ Mats alone: programs, profile and content are his, not a product for others.
   (2026-10-17); prices arrive by the weekday cron.
 - **Training:** Mats's rotation (program → phases → sessions A, B, optional C/K), next
   session with suggested weights across phases and deloads, the workout logger with a
-  rest timer and undo, log, program, exercise library, and a coach on
+  rest timer and undo, an overview of the session and "Do now", how each exercise is
+  done (an ExerciseDB animation or cues, a tap away), sets kept on the phone until saved, log, program, exercise library, and a coach on
   `anthropic/claude-haiku-5.5` through AI Gateway that can propose a session's
   exercises. The coach's reply streams as it is written; it remembers (a memory
   rewritten after every workout and exchange), sees the ratings, notes and progress per
@@ -51,59 +52,62 @@ Mats alone: programs, profile and content are his, not a product for others.
 Pruned 2026-10-24: what is built is in the status above, git history and the PRs; only
 what is left stays here.
 
-### 1. Training: exercise animations in the workout logger (asked 2026-10-24)
+### 1. Smooth and professional, like Vercel's apps (asked 2026-11-05)
 
-Built 2026-11-05: a ? on each exercise in the logger opens a sheet with how it is done.
-Mats chose ExerciseDB's 3D drawings in a light panel (A in
-https://claude.ai/artifact/1db626XZ5jaZypwjBP4PQv, where the mapping can be reviewed).
+Mats: the app should feel as fast and smooth as Vercel's dashboard, and the menu is the
+worst: it stutters. Done 2026-11-05 before this: the exercise animations and the
+iPhone checks (both checked by Mats), and sets logged without a connection now survive
+closing the app (`src/modules/training/set-outbox.ts`).
 
-- 43 of the 51 strength and mobility exercises map by hand to an ExerciseDB animation
-  (`src/modules/training/domain/exercise-guide.ts`); the other 8 (box jumps, woodchop,
-  bird dog, open book, thread the needle, seated torso rotation, 90/90, med ball throw)
-  show three cues in text. A test fails if a library exercise has neither.
-- The GIFs live in our database (`training_exercise_animations`), copied from
-  ExerciseDB's free v1 (`static.exercisedb.dev`, 180 px) the first time each is asked
-  for. Run `npm run training:animations` against production once to copy them all
-  ahead, so the app no longer depends on ExerciseDB. ExerciseDB's free terms for
-  storing copies were not found ("All rights reserved"); Mats chose to store them.
-- [ ] Copy them into production (above) after the deploy, and check the sheet on the
-      iPhone: the panel on the dark card, and the sharpness of 180 px drawings.
-- [ ] Review the mapping (overhead press is "standing wide military press", cable crunch
-      is "cable seated crunch"); change an id and the new one is copied on first use.
+**What makes it stutter now** (read from the code, not yet measured on the phone):
 
-The session overview, "Do now" and folded finished exercises were built 2026-10-25;
-check them in the gym (item 2). Reordering for today was left out; add it only if "Do
-now" is not enough.
+- **Every page's code loads on the tap.** Routes are lazy and nothing fetches them ahead,
+  so a tab does nothing visible until its chunk has downloaded, then the page appears.
+- **Every page is mounted anew and slides in** (`key={pathname}` with `animate-page`,
+  260 ms), and then shows skeletons while its data loads: two changes per tap.
+- **The tab bar is rebuilt when you go into a module or out** (keyed by the module, with
+  a 300 ms fade), and its tabs change from the modules to the module's pages.
+- **The bar blurs what scrolls under it** (`backdrop-blur`), which is costly on an
+  iPhone while scrolling.
 
-### 2. Check on the iPhone what was built without it
+**Plan, in order** (each step its own PR, checked on the iPhone before the next):
 
-- [ ] The workout logger's overview, "Do now" (supersets alternate) and folded
-      exercises, in a real session.
-- [ ] The coach: the reply streaming in production (through Vercel) and the sheet with
-      the keyboard up, mid-session and before one.
-- [ ] Date fields (`DateInput`): the due date dialog first, then the other date and month
-      fields; a tap must open the phone's picker.
-- [ ] Shares and funds (`/budget/stocks`) with real prices: today's change against the
-      bank's, and the funds a day behind.
-- [ ] Which homes and cars have an estimate turned on, and that the loans have their
-      terms.
-- [ ] The coach's memory and its suggestions before a session, over real sessions:
-      whether the memory stays useful and short.
+1. **The menu.** One tab bar that is never rebuilt: the current tab marked by an
+   indicator that slides to it (transform only, ~200 ms), no fade, a solid background
+   with a hairline border instead of the blur. Mats chooses first between:
+   - (a) the bar as today, changing to the module's pages inside a module, or
+   - (b) the modules always in the bar, and a module's pages as a row of tabs at the top
+     of the page (as Vercel's own phone layout does), so the bar never changes.
+2. **Pages that are there when you tap.** Fetch every page's code once the app has
+   started and is idle; on the touch of a link (before the tap ends), fetch that page's
+   data. Keep the current page on screen until the next is ready, with a thin progress
+   line at the top only if it takes over 150 ms. Drop the slide-in; at most a short
+   cross-fade (the View Transitions API, where Safari has it).
+3. **Nothing jumps.** Skeletons shaped like what replaces them, shown only after
+   150 ms; fixed heights for rows, figures with `tabular-nums`; check CLS in Speed
+   Insights.
+4. **A review of every page** at phone width, in both themes and languages, from
+   screenshots against a preview: headers, spacing, type sizes, empty states, toasts,
+   dialogs that should be sheets on a phone, focus and pressed states. List what is
+   wrong first, then fix in batches.
+5. **Measure.** Speed Insights (on since 2026-11-05; read it from 2026-11-12) and
+   Lighthouse on throttled 4G: INP under 200 ms, CLS under 0.05, LCP under 2.5 s.
 
-### 3. Performance on the phone
+**For Mats to decide before step 1:** Vercel's _feel_ (speed, motion, restraint) with
+the app's own look (Barlow, brass, the dark theme), or also Vercel's _look_ (Geist,
+black and white, denser lists)? The plan assumes the feel only.
+
+### 2. Performance on the phone
 
 The start is about 190 kB compressed, pages load on their own, charts load when shown,
 and a logged set shows at once (retried and held while offline). Left:
 
-- [ ] Switch on Speed Insights in Vercel (project → Speed Insights → Enable) and read the
-      numbers after a week.
+- [ ] Read Speed Insights (switched on 2026-11-05) from 2026-11-12.
 - [ ] Lighthouse on throttled 4G for home, the workout logger, the month page and the
       asset page (LCP, INP, CLS).
 - [ ] Cold starts and slow routes from Vercel's logs (the function and Neon both sleep).
-- [ ] A set logged offline is lost if the app is closed before the connection returns;
-      persisting paused mutations would fix that, if it matters.
 
-### 4. Golf: fine-tune the swing analysis and coach
+### 3. Golf: fine-tune the swing analysis and coach
 
 It works, but not well enough. Start by going through it on the iPhone with Mats and
 listing what goes wrong before changing code. Diagnostics can be copied from Swings and
