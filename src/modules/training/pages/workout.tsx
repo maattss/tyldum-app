@@ -34,6 +34,7 @@ import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { ScalePicker } from "../components/scale-picker";
 import { ExerciseGuide } from "../components/exercise-guide";
+import { refusedForGood } from "../set-outbox";
 import { StatusBadge } from "../components/status-badge";
 import { WorkoutCoach } from "../components/workout-coach";
 import {
@@ -848,7 +849,8 @@ function SetRow({
     // Shown as logged at once (see useLogSet), so the rest starts with the tap.
     log.mutate(
       { exerciseId: entry.exercise.id, setNumber, ...values },
-      { onError: () => toast.error(common.saveFailed) },
+      // Only when the server refused it; otherwise it waits on the phone (set-outbox.ts).
+      { onError: (error) => refusedForGood(error) && toast.error(common.saveFailed) },
     );
     onLogged();
   }

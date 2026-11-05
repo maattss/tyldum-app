@@ -12,6 +12,7 @@ import { LocaleProvider } from "@/lib/i18n/provider";
 import { noteEvent, noteReactError, watchCrashes } from "@/lib/crash-log";
 import { createQueryClient } from "@/lib/query-client";
 import { ThemeProvider } from "@/lib/theme/provider";
+import { SetOutboxSync } from "@/modules/training/components/set-outbox-sync";
 import { watchTyping } from "@/lib/typing";
 import { router } from "@/router";
 import "./index.css";
@@ -44,6 +45,8 @@ createRoot(document.getElementById("root")!, {
         <LocaleProvider>
           <QueryClientProvider client={queryClient}>
             <ClearCacheOnUserChange />
+            {/* Sets logged without a connection, sent once there is one. */}
+            <SetOutboxSync />
             <TooltipProvider>
               <RouterProvider router={router} />
               <Toaster position="top-center" />

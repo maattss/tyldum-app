@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
-import { useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import type { z } from "zod";
 import { api, ApiError, ok, okJson } from "../../lib/api/client";
 import { shouldRetry } from "../../lib/query-client";
@@ -16,6 +16,14 @@ import type {
 import { type CoachMessage, type CoachProposal, readCoachEvents } from "./coach-stream";
 import { today } from "./domain/dates";
 import { withLoggedSet } from "./domain/logged-set";
+import {
+  addPendingSet,
+  pendingKey,
+  pendingSets,
+  refusedForGood,
+  removePendingSet,
+  subscribePendingSets,
+} from "./set-outbox";
 
 const training = api.api.training;
 
@@ -124,12 +132,31 @@ export function useWorkouts() {
   });
 }
 
+/**
+ * A workout, with the sets logged on this phone that the server does not have yet shown
+ * as logged (see set-outbox.ts), so they are still there after the app was closed
+ * without a connection.
+ */
 export function useWorkout(id: number) {
-  return useQuery({
+  const query = useQuery({
     queryKey: queryKeys.workout(id),
     queryFn: async () =>
       (await okJson(training.workouts[":id"].$get({ param: { id: String(id) } }))).workout,
   });
+  const pending = useSyncExternalStore(subscribePendingSets, pendingSets, () => []);
+  const data = useMemo<WorkoutDetail | undefined>(
+    () =>
+      query.data &&
+      pending
+        .filter((set) => set.workoutId === id)
+        .reduce<WorkoutDetail>(
+          (workout, set) => withLoggedSet(workout, set.input, set.id),
+          query.data,
+        ),
+    [query.data, pending, id],
+  );
+
+  return { ...query, data } as typeof query;
 }
 
 /** The logger's mutations: each refreshes the workout, the front page and the history. */
@@ -153,7 +180,9 @@ function useWorkoutMutation<Input>(workoutId: number, request: (input: Input) =>
  *
  * Saving a set is an upsert by its number, so it is safe to try again: a network error or
  * a 5xx is retried, and with no connection at all TanStack Query holds the request until
- * the phone is back online (as long as the app stays open).
+ * the phone is back online. The set is also kept on the phone until it is saved, and sent
+ * again when the app next starts or comes online (set-outbox.ts), so closing the app
+ * without a connection does not lose it.
  */
 export function useLogSet(workoutId: number) {
   const client = useQueryClient();
@@ -164,6 +193,8 @@ export function useLogSet(workoutId: number) {
       ok(training.workouts[":id"].sets.$post({ param: { id: String(workoutId) }, json: input })),
     retry: shouldRetry,
     onMutate: async (input) => {
+      // On the phone first, so closing the app before it is saved does not lose it.
+      addPendingSet(workoutId, input);
       await client.cancelQueries({ queryKey: key });
       const before = client.getQueryData<WorkoutDetail>(key);
 
@@ -173,7 +204,17 @@ export function useLogSet(workoutId: number) {
 
       return { before };
     },
-    onError: (_error, _input, context) => {
+    onSuccess: (_saved, input) => removePendingSet(pendingKey(workoutId, input)),
+    onError: (error, input, context) => {
+      // No answer (the connection dropped mid-request, after the retries), a 5xx or an
+      // ended session: kept on the phone, shown as logged, and sent again later.
+      if (!refusedForGood(error)) {
+        return;
+      }
+
+      // Refused by the server: it would only be refused again.
+      removePendingSet(pendingKey(workoutId, input));
+
       if (context?.before !== undefined) {
         client.setQueryData(key, context.before);
       }
