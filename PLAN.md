@@ -51,27 +51,6 @@ Mats alone: programs, profile and content are his, not a product for others.
 Pruned 2026-10-24: what is built is in the status above, git history and the PRs; only
 what is left stays here.
 
-**Bug to look at first:** on 2026-10-20 the share prices still stopped at 16 October.
-Either the market cron failed (Yahoo, a timeout, the cron secret) or stored nothing.
-Read the cron's logs in Vercel (`/api/cron/market-prices` returns `failed` per symbol)
-and check `parseCloses` against what Yahoo answers now; Yahoo is not reachable from the
-coding sandbox. The cron runs every hour on weekdays 07:00–20:00 UTC, at 21:30, 22:30 and
-23:30, and Saturday at 07:00, as 18 daily jobs on one path (Hobby allows a job once a
-day); a failed run is caught by the next.
-
-**A crash while finishing a workout (2026-10-23):** the whole app went black on the
-iPhone on the way to finishing a session; the sets were saved, the workout was not
-finished. Cause unknown. The app now keeps a crash log on the phone
-(`src/lib/crash-log.ts`), shows "Noe gikk galt" instead of a black screen, and the next
-start after a crash offers the log. When it happens again, copy the log and read it
-before changing code. The log from 24 October to 5 November (workouts 13–18, all
-finished) showed no crash in a workout. It showed two other things, both handled: a page
-whose code a deploy had replaced ("Importing a module script failed.", now reloaded once
-by itself) and three starts with nothing after them, read as crashes, which were most
-likely iOS starting the app out of view (the start line now says whether it was
-visible, and a hidden start is not counted). A sign-out on 31 October (401s) is
-unexplained; watch for it again.
-
 ### 1. Training: the workout logger on the phone (asked 2026-10-24)
 
 Two wishes from using it in the gym. Not built yet.
