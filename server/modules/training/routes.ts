@@ -34,6 +34,7 @@ import {
   describeWorkout,
 } from "./ai/context.js";
 import { updateMemory } from "./ai/memory.js";
+import { exerciseAnimation } from "./repositories/animations.js";
 import { appendMessages, clearMessages, recentMessages } from "./repositories/chat.js";
 import { createExercise, listExercises } from "./repositories/exercises.js";
 import { getMemory, replaceMemory, saveMemory } from "./repositories/memory.js";
@@ -407,6 +408,21 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
 
       .get("/exercises", async (c) => {
         return c.json({ exercises: await listExercises(database(), c.get("userId")) });
+      })
+
+      // How an exercise is done, from our own copy (see exercise-guide.ts). An id names one
+      // animation for good, so the phone may keep it.
+      .get("/animations/:sourceId", async (c) => {
+        const gif = await exerciseAnimation(database(), c.req.param("sourceId"));
+
+        if (gif === null) {
+          return c.json({ error: "not_found" }, 404);
+        }
+
+        return c.body(gif as Uint8Array<ArrayBuffer>, 200, {
+          "Content-Type": "image/gif",
+          "Cache-Control": "private, max-age=31536000, immutable",
+        });
       })
 
       .post("/exercises", json(exerciseInput), async (c) => {
