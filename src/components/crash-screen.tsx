@@ -3,6 +3,7 @@ import { Component, type ReactNode, useEffect, useState } from "react";
 import { useRouteError } from "react-router";
 import { Button } from "@/components/ui/button";
 import { copyCrashLog, errorDetails, noteEvent } from "@/lib/crash-log";
+import { isStaleCodeError, mayReloadForNewCode, reloadForNewCode } from "@/lib/stale-code";
 
 const en = {
   title: "Something went wrong",
@@ -95,13 +96,24 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { error
 /**
  * A route's error: a page that failed to draw, or its code that failed to load (a new
  * deploy while the app was open). Noted here, as a failed load reaches no error handler.
+ * Code that failed to load is fetched again by reloading, once, instead of the error
+ * screen; if that fails too within a minute, the screen shows.
  */
 export function RouteError() {
   const error = useRouteError();
+  const [reload] = useState(() => isStaleCodeError(error) && mayReloadForNewCode());
 
   useEffect(() => {
-    noteEvent("route error", { path: location.pathname, ...errorDetails(error) });
-  }, [error]);
+    const details = { path: location.pathname, ...errorDetails(error) };
 
-  return <CrashScreen error={error} />;
+    if (reload) {
+      // Not a "route error", so the next start offers no crash log for it.
+      noteEvent("old version, reloading", details);
+      reloadForNewCode();
+    } else {
+      noteEvent("route error", details);
+    }
+  }, [error, reload]);
+
+  return reload ? null : <CrashScreen error={error} />;
 }

@@ -64,7 +64,13 @@ iPhone on the way to finishing a session; the sets were saved, the workout was n
 finished. Cause unknown. The app now keeps a crash log on the phone
 (`src/lib/crash-log.ts`), shows "Noe gikk galt" instead of a black screen, and the next
 start after a crash offers the log. When it happens again, copy the log and read it
-before changing code.
+before changing code. The log from 24 October to 5 November (workouts 13–18, all
+finished) showed no crash in a workout. It showed two other things, both handled: a page
+whose code a deploy had replaced ("Importing a module script failed.", now reloaded once
+by itself) and three starts with nothing after them, read as crashes, which were most
+likely iOS starting the app out of view (the start line now says whether it was
+visible, and a hidden start is not counted). A sign-out on 31 October (401s) is
+unexplained; watch for it again.
 
 ### 1. Training: exercise animations in the workout logger (asked 2026-10-24)
 
