@@ -54,6 +54,7 @@ const CHART_MONTHS = 12;
 const en = {
   title: "Overview",
   enterThisMonth: "Enter this month",
+  enterShort: "Enter",
   loadFailed: "Could not load your data. Try reloading.",
   sincePrevious: "since previous recorded month",
   includesEstimates: "includes estimated values",
@@ -84,6 +85,7 @@ const en = {
 const no: typeof en = {
   title: "Oversikt",
   enterThisMonth: "Fyll inn denne måneden",
+  enterShort: "Fyll inn",
   loadFailed: "Kunne ikke hente dataene dine. Prøv å laste inn siden på nytt.",
   sincePrevious: "siden forrige registrerte måned",
   includesEstimates: "inkluderer estimerte verdier",
@@ -132,7 +134,9 @@ export function DashboardPage() {
           <Button asChild variant="outline">
             <Link to="/budget/month">
               <PencilLine />
-              {t.enterThisMonth}
+              {/* Short on a phone, where the full label would crowd the title. */}
+              <span className="md:hidden">{t.enterShort}</span>
+              <span className="hidden md:inline">{t.enterThisMonth}</span>
             </Link>
           </Button>
         </div>

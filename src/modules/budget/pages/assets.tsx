@@ -134,10 +134,9 @@ export function AssetsPage() {
 
   return (
     <div className="max-w-5xl">
-      <PageHeader title={t.title}>
+      <PageHeader title={t.title} subtitle={t.intro}>
         <AmountsToggle />
       </PageHeader>
-      <p className="text-muted-foreground -mt-4 mb-6 text-sm">{t.intro}</p>
 
       {assets.isPending ? (
         <Skeleton className="h-64" />

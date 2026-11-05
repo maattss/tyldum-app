@@ -86,10 +86,19 @@ closing the app (`src/modules/training/set-outbox.ts`).
 3. **Nothing jumps.** Skeletons shaped like what replaces them, shown only after
    150 ms; fixed heights for rows, figures with `tabular-nums`; check CLS in Speed
    Insights.
-4. **A review of every page** at phone width, in both themes and languages, from
-   screenshots against a preview: headers, spacing, type sizes, empty states, toasts,
-   dialogs that should be sheets on a phone, focus and pressed states. List what is
-   wrong first, then fix in batches.
+4. **A review of every page** (first pass 2026-11-05, from screenshots of every page at
+   iPhone size against the real API over PGlite with example data, both themes):
+   - Done: page actions (add, the amounts eye) always at the top right of the title,
+     the subtitle under both (`PageHeader`), instead of wrapping under a long subtitle
+     on some pages; the budget overview's eye in its title row as on the other budget
+     pages ("Fyll inn" short on a phone); the workout's way back says "Trening", as
+     every other says where it goes.
+   - For Mats: the main add action differs between pages: brass in the header (fixed
+     items, swings), outline in the header (exercises), a button in the empty state
+     (rental), a form inline in a card (assets). One pattern (brass in the header,
+     opening a sheet on a phone) would be calmer.
+   - Small: the golf profile's Save sits small at the left of its card; the month
+     page's Save the same. Check against the rule "one main button per screen".
 5. **Measure.** Speed Insights (on since 2026-11-05; read it from 2026-11-12) and
    Lighthouse on throttled 4G: INP under 200 ms, CLS under 0.05, LCP under 2.5 s.
 
