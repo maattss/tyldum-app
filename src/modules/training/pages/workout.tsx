@@ -1,5 +1,6 @@
 import {
   Check,
+  ChevronDown,
   Minus,
   Pencil,
   Plus,
@@ -56,6 +57,7 @@ import {
   type WorkoutDetail,
   type WorkoutExercise,
 } from "../queries";
+import { currentExercise, setsLeft } from "../domain/current";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { BackLink } from "@/components/back-link";
 
@@ -115,6 +117,9 @@ const en = {
   done: "Done",
   completed: "Workout done. Well trained!",
   skipped: "Workout skipped.",
+  overview: "The session",
+  doNow: "Do now",
+  setsDone: (done: number, of: number) => `${done} of ${of} sets`,
 };
 
 const no: typeof en = {
@@ -170,6 +175,9 @@ const no: typeof en = {
   done: "Ferdig",
   completed: "Økten er fullført. Godt jobbet!",
   skipped: "Økten er hoppet over.",
+  overview: "Økta",
+  doNow: "Gjør nå",
+  setsDone: (done: number, of: number) => `${done} av ${of} sett`,
 };
 
 const messages = { en, no };
@@ -225,13 +233,12 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         sets: [],
       })),
   ];
-  // Where you are: the first exercise with a planned set still to log. Its "Log set" is the
-  // one main button on the page (brass in dark), and the others step back; once every
-  // planned set is logged, finishing is the main button instead.
-  const current =
-    workout.state === "in_progress"
-      ? entries.find((entry) => entry.sets.length < (entry.target?.targetSets ?? 1))?.key
-      : undefined;
+  const [chosen, choose] = useChosen(workout.id);
+  // Where you are: the exercise chosen with "Do now", else the first with a planned set
+  // still to log (see currentExercise). Its "Log set" is the one main button on the page
+  // (brass in dark), and the others step back; once every planned set is logged,
+  // finishing is the main button instead.
+  const current = workout.state === "in_progress" ? currentExercise(entries, chosen) : undefined;
   const complete = useFinishWorkout(workout.id);
   const discard = useDeleteWorkout();
   const navigate = useNavigate();
@@ -292,16 +299,21 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         {workout.notes && <p className="text-muted-foreground mt-1 text-sm">{workout.notes}</p>}
       </div>
 
+      {workout.state === "in_progress" && entries.length > 1 && (
+        <Overview entries={entries} current={current} />
+      )}
+
       {/* Two columns from lg up: a desktop sees half the scrolling, and each card is still
           as wide as a phone's. */}
       <ol className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         {entries.map((entry) => (
-          <li key={entry.key}>
+          <li key={entry.key} id={anchor(entry)} className="scroll-mt-4">
             <ExerciseCard
               workoutId={workout.id}
               entry={entry}
               open={workout.state === "in_progress"}
               current={entry.key === current}
+              onChoose={() => choose(entry.key)}
               onLogged={() =>
                 setRest({
                   seconds: entry.target?.restSeconds ?? DEFAULT_REST_SECONDS,
@@ -387,6 +399,99 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
 }
 
 /**
+ * The exercise chosen with "Do now", kept for the visit (sessionStorage) so a reload in
+ * the gym does not move the main button back to the first unfinished exercise.
+ */
+function useChosen(workoutId: number) {
+  const key = `tyldum-workout-${workoutId}-chosen`;
+  const [chosen, setChosen] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  });
+
+  function choose(entryKey: string) {
+    setChosen(entryKey);
+    try {
+      sessionStorage.setItem(key, entryKey);
+    } catch {
+      // Private mode or blocked storage: chosen for as long as the page is open.
+    }
+  }
+
+  return [chosen, choose] as const;
+}
+
+/** The element id an exercise's card is scrolled to from the overview. */
+const anchor = (entry: WorkoutExercise) => `exercise-${entry.key}`;
+
+/**
+ * The session at a glance: each exercise in one line with its sets done of planned,
+ * ticked when done and marked when current; a tap scrolls to its card.
+ */
+function Overview({ entries, current }: { entries: WorkoutExercise[]; current?: string }) {
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+
+  return (
+    <nav aria-label={t.overview} className="mb-6">
+      <ol className="divide-y border-y">
+        {entries.map((entry) => {
+          const planned = entry.target?.targetSets ?? 1;
+          const done = !setsLeft(entry);
+          const now = entry.key === current;
+
+          return (
+            <li key={entry.key}>
+              <button
+                type="button"
+                aria-current={now ? "step" : undefined}
+                className="tap hover:text-highlight flex min-h-11 w-full items-center gap-3 text-left"
+                onClick={() =>
+                  document
+                    .getElementById(anchor(entry))
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                }
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center">
+                  {done ? (
+                    <Check className="text-highlight size-4" />
+                  ) : (
+                    now && <span className="bg-highlight size-2 rounded-full" />
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate text-sm",
+                    done && "text-muted-foreground",
+                    now && "font-semibold",
+                  )}
+                >
+                  {entry.target?.superset && (
+                    <span className="text-highlight mr-1.5 text-xs font-semibold">
+                      {entry.target.superset}
+                    </span>
+                  )}
+                  {exerciseName(entry.exercise.name, locale)}
+                </span>
+                <span
+                  className="text-muted-foreground text-sm tabular-nums"
+                  aria-label={t.setsDone(entry.sets.length, planned)}
+                >
+                  {entry.sets.length}/{planned}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/**
  * What a set records: reps and weight; a hold's seconds (a plank: sets with a duration
  * but no reps); or a cardio session's time and distance.
  */
@@ -430,6 +535,7 @@ function ExerciseCard({
   entry,
   open,
   current,
+  onChoose,
   onLogged,
 }: {
   workoutId: number;
@@ -437,11 +543,14 @@ function ExerciseCard({
   open: boolean;
   /** The exercise you are on: its "Log set" is the page's main button. */
   current: boolean;
+  /** "Do now": make this the current exercise. */
+  onChoose: () => void;
   onLogged: () => void;
 }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
   const [extraRows, setExtraRows] = useState(0);
+  const [unfolded, setUnfolded] = useState(false);
   const kind = setKind(entry);
   const { target, suggestion } = entry;
   const planned = target?.targetSets ?? 1;
@@ -456,16 +565,57 @@ function ExerciseCard({
         (setNumber) => !entry.sets.some((set) => set.setNumber === setNumber),
       )
     : undefined;
+  const superset = target?.superset && (
+    <span className="text-highlight mr-1.5 text-xs font-semibold">{target.superset}</span>
+  );
+
+  // Done in a workout in progress: one line, so what is left stands out. A tap opens it
+  // again, to correct a set or add one.
+  if (open && !current && !setsLeft(entry) && extraRows === 0 && !unfolded) {
+    const logged = entry.sets.filter((set) => set.weightKg !== null);
+
+    return (
+      <section className="bg-card rounded-card">
+        <button
+          type="button"
+          aria-expanded={false}
+          className="tap flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left"
+          onClick={() => setUnfolded(true)}
+        >
+          <span className="bg-muted text-highlight flex size-7 shrink-0 items-center justify-center rounded-full">
+            <Check className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="font-heading block truncate text-lg leading-tight font-bold">
+              {superset}
+              {exerciseName(entry.exercise.name, locale)}
+            </span>
+            <span className="text-muted-foreground block text-sm tabular-nums">
+              {kind === "strength" && logged.length > 0
+                ? describeLast(logged, locale, added)
+                : t.setsLogged(entry.sets.length)}
+            </span>
+          </span>
+          <ChevronDown className="text-muted-foreground size-4 shrink-0" />
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section className="bg-card rounded-card">
       <header className="border-b px-4 py-3.5">
-        <h2 className="font-heading text-2xl leading-tight font-bold">
-          {target?.superset && (
-            <span className="text-highlight mr-1.5 text-xs font-semibold">{target.superset}</span>
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="font-heading text-2xl leading-tight font-bold">
+            {superset}
+            {exerciseName(entry.exercise.name, locale)}
+          </h2>
+          {open && !current && setsLeft(entry) && (
+            <Button variant="outline" size="sm" className="shrink-0" onClick={onChoose}>
+              {t.doNow}
+            </Button>
           )}
-          {exerciseName(entry.exercise.name, locale)}
-        </h2>
+        </div>
         {targets && <p className="text-muted-foreground text-sm tabular-nums">{targets}</p>}
         {open && suggestion?.weightKg != null && kind === "strength" && (
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums">
