@@ -22,7 +22,17 @@ export function BackLink({
   const navigate = useNavigate();
 
   return (
-    <Button asChild variant="ghost" size="sm" className={cn("-ml-3 mb-2", className)}>
+    <Button
+      asChild
+      variant="ghost"
+      size="sm"
+      // A thumb's size on a phone (the small button's 14 px arrow and 13 px text were hard
+      // to hit and read); as before from md up.
+      className={cn(
+        "-ml-3 mb-2 h-11 gap-1.5 text-base [&_svg:not([class*='size-'])]:size-5 md:h-7 md:gap-1 md:text-[0.8rem] md:[&_svg:not([class*='size-'])]:size-3.5",
+        className,
+      )}
+    >
       <Link
         to={to}
         onClick={(event) => {
