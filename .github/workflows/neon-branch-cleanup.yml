@@ -1,39 +1,65 @@
-# Deletes a pull request's Neon database branch as soon as the PR is merged or closed.
+# Deletes Neon database branches that previews no longer need: every `preview/<git
+# branch>` whose branch has no open pull request, when a PR closes, every night, and on
+# demand (Actions → Neon branch cleanup → Run workflow).
 #
-# The Vercel-managed Neon integration makes a branch for every preview (`preview/<git
-# branch>`) but deletes it only when Vercel deletes the preview's last deployment, so
-# merged PRs kept their branches and filled the free plan's cap of ten, after which new
-# previews failed with "Resource provisioning failed".
+# The Vercel-managed Neon integration makes a branch for every preview but deletes it only
+# when Vercel deletes the preview's last deployment, so merged PRs kept their branches and
+# filled the free plan's cap of ten, after which new previews failed with "Resource
+# provisioning failed". Until 2026-11-05 this job also hid a rejected API key (401) as
+# "no branch", so they piled up unseen; a failed call now fails the job.
 #
-# Needs the secret NEON_API_KEY (Neon → Account settings → API keys). Without it the job
-# does nothing, so it never fails a PR. Never touches `main` or `development`: only names
-# that start with `preview/`.
+# Needs the secret NEON_API_KEY (Neon → Account settings → API keys). Never touches
+# `main` or `development`: only names that start with `preview/`, and none made in the
+# last hour, so a preview being built for a branch without a PR yet keeps its database.
 name: Neon branch cleanup
 
 on:
   pull_request:
     types: [closed]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  pull-requests: read
 
 jobs:
-  delete-preview-branch:
+  delete-preview-branches:
     runs-on: ubuntu-latest
     env:
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       NEON_PROJECT_ID: snowy-dream-30721980
-      BRANCH: preview/${{ github.head_ref }}
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Delete the preview's branch
-        if: env.NEON_API_KEY != ''
+      - name: Delete preview branches without an open pull request
         run: |
+          set -euo pipefail
+
+          if [ -z "$NEON_API_KEY" ]; then
+            echo "::error::The secret NEON_API_KEY is missing, so no preview branch can be deleted."
+            exit 1
+          fi
+
           api=https://console.neon.tech/api/v2/projects/$NEON_PROJECT_ID/branches
           auth="Authorization: Bearer $NEON_API_KEY"
-          id=$(curl -fsS -H "$auth" "$api" |
-            jq -r --arg name "$BRANCH" '.branches[] | select(.name == $name) | .id')
+          open=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 200 \
+            --json headRefName --jq '[.[].headRefName]')
+          cutoff=$(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)
 
-          if [ -z "$id" ]; then
-            echo "No branch named $BRANCH (its preview may never have deployed)."
+          # Fails here (curl -f, pipefail) if Neon refuses the key, rather than finding nothing.
+          stale=$(curl -fsS -H "$auth" "$api" | jq -r --argjson open "$open" --arg cutoff "$cutoff" '
+            .branches[]
+            | select(.name | startswith("preview/"))
+            | select((.name | ltrimstr("preview/")) as $git | $open | index($git) | not)
+            | select(.created_at < $cutoff)
+            | "\(.id) \(.name)"')
+
+          if [ -z "$stale" ]; then
+            echo "No preview branches to delete."
             exit 0
           fi
 
-          curl -fsS -X DELETE -H "$auth" "$api/$id" > /dev/null
-          echo "Deleted $BRANCH ($id)."
+          while read -r id name; do
+            curl -fsS -X DELETE -H "$auth" "$api/$id" > /dev/null
+            echo "Deleted $name ($id)."
+          done <<< "$stale"

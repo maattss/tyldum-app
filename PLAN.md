@@ -190,9 +190,10 @@ in the middle beside the sidebar in one of three widths: `max-w-xl` for one card
   is unchanged), free plan, `fra1`, through the Vercel Marketplace. Each preview
   deployment gets its own Neon branch (`preview/<git branch>`; the free plan allows ten),
   and `PRODUCTION_DATABASE_HOST` (Preview) lets a preview build prove it is not on
-  production before migrating. A PR's branch is deleted when the PR closes
-  (`.github/workflows/neon-branch-cleanup.yml`, with the org API key in the repository
-  secret `NEON_API_KEY`), and preview deployments are kept for one day as a fallback. Local development uses
+  production before migrating. Preview branches without an open PR are deleted when a PR
+  closes, nightly and on demand (`.github/workflows/neon-branch-cleanup.yml`, with the
+  org API key in the repository secret `NEON_API_KEY`); the job fails if Neon refuses
+  the key. Preview deployments are kept for one day as a fallback. Local development uses
   the branch `development` (a copy of production's data from 2026-10-10) through
   `DEVELOPMENT_DATABASE_URL`, set in Vercel's Development environment only (the
   integration's own variables reach Production and Preview only);
@@ -298,6 +299,9 @@ in the middle beside the sidebar in one of three widths: `max-w-xl` for one card
   bare `type="date"` or `type="month"` anywhere else.
 - **`Button asChild` takes exactly one child** (Radix Slot): nothing may render beside
   it, not even `false`.
+- **A rejected Neon API key looked like success** until 2026-11-05: the cleanup job read
+  Neon's 401 as "no branch", preview branches piled up to the free plan's ten, and
+  every preview failed to get a database. The job now fails on any refused call.
 - **The local database falls behind:** migrations run on deploys, not on `vercel dev`, so
   run `npm run db:migrate` after pulling new ones (0019–0020 were missing on
   2026-10-16, and the assets list answered 500).
