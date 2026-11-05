@@ -22,7 +22,9 @@ export function BackLink({
   const navigate = useNavigate();
 
   return (
-    <Button asChild variant="ghost" size="sm" className={cn("-ml-3 mb-2", className)}>
+    // The app's standard button (44 px on a phone, 14 px text, a 16 px arrow), ghost so
+    // it reads as a way back rather than an action.
+    <Button asChild variant="ghost" className={cn("-ml-3 mb-2", className)}>
       <Link
         to={to}
         onClick={(event) => {

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ApiError } from "@/lib/api/client";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
@@ -64,8 +65,11 @@ export function CoachChat({
   workoutId,
   sessionId,
   opening,
+  page = false,
 }: {
   saved: ChatTurn[];
+  /** On the coach's own page, with a page's side margins rather than a sheet's. */
+  page?: boolean;
   workoutId?: number;
   /** The session about to be started, asked about before it. */
   sessionId?: number;
@@ -190,11 +194,21 @@ export function CoachChat({
   return (
     // The conversation scrolls; the box stays at the bottom.
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
+      <div
+        className={cn(
+          "min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain py-4",
+          page ? "px-5 md:px-0" : "px-4",
+        )}
+      >
         {log}
       </div>
       {/* Clear of the home indicator, but not while the keyboard is up and covers it. */}
-      <div className="border-t px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] in-data-typing:pb-2">
+      <div
+        className={cn(
+          "border-t pt-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] in-data-typing:pb-2",
+          page ? "px-4 md:px-0" : "px-3",
+        )}
+      >
         {composer}
       </div>
     </div>

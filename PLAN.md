@@ -93,9 +93,14 @@ closing the app (`src/modules/training/set-outbox.ts`).
 5. **Measure.** Speed Insights (on since 2026-11-05; read it from 2026-11-12) and
    Lighthouse on throttled 4G: INP under 200 ms, CLS under 0.05, LCP under 2.5 s.
 
-**For Mats to decide before step 1:** Vercel's _feel_ (speed, motion, restraint) with
-the app's own look (Barlow, brass, the dark theme), or also Vercel's _look_ (Geist,
-black and white, denser lists)? The plan assumes the feel only.
+Mats chose Vercel's _feel_ only: the app keeps its look (Barlow, brass, the dark theme),
+with small adjustments where they help. The menu keeps its layout (a) for now.
+
+Step 1 and the first half of 2 done 2026-11-05: the tab bar is never rebuilt, one pill
+slides to the current tab and follows the tap at once (the page being opened, before it
+has loaded), with a solid background instead of the blur; every page's code is fetched
+1.5 s after the start; pages no longer slide in. Left of step 2: fetching a page's data
+on the touch of a link, and a progress line when a page takes over 150 ms.
 
 ### 2. Performance on the phone
 

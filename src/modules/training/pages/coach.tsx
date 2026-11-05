@@ -81,10 +81,11 @@ export function CoachPage() {
 
   return (
     <Screen>
-      <header className="flex items-center justify-between gap-2 border-b px-4 pb-2">
+      {/* As PageHeader under a BackLink on other pages: the same margins and title. */}
+      <header className="flex items-end justify-between gap-2 border-b px-5 pb-3 md:px-0">
         <div className="min-w-0">
-          <BackLink to="/training" label={t.back} history className="mb-0" />
-          <h1 className="page-title leading-none">{t.title}</h1>
+          <BackLink to="/training" label={t.back} history />
+          <h1 className="page-title">{t.title}</h1>
           <p className="text-muted-foreground mt-1 hidden text-sm md:block">{t.subtitle}</p>
         </div>
         <div className="flex shrink-0 items-center">
@@ -117,7 +118,7 @@ export function CoachPage() {
         </div>
       </header>
 
-      <CoachChat saved={history.data} />
+      <CoachChat saved={history.data} page />
     </Screen>
   );
 }
@@ -133,7 +134,9 @@ function Screen({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="bg-background fixed inset-x-0 bottom-0 z-40 flex h-dvh max-w-3xl flex-col pt-[max(env(safe-area-inset-top),1rem)] md:static md:h-[calc(100dvh-6.5rem)] md:pt-0"
+      // The same room at the top as every other page (app-layout's main), so the way back
+      // and the title sit where they do elsewhere.
+      className="bg-background fixed inset-x-0 bottom-0 z-40 flex h-dvh max-w-3xl flex-col pt-[max(env(safe-area-inset-top),2.5rem)] md:static md:h-[calc(100dvh-6.5rem)] md:pt-0"
       style={overKeyboard(keyboard)}
     >
       {children}

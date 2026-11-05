@@ -84,7 +84,7 @@ export function ExercisesPage() {
 
   return (
     <div className="max-w-3xl">
-      <BackLink to="/training/program" label={t.back} />
+      <BackLink to="/training/program" label={t.back} history />
       <PageHeader title={t.title} subtitle={t.subtitle}>
         <AddExerciseDialog />
       </PageHeader>
