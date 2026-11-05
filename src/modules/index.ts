@@ -3,6 +3,7 @@ import { budgetModule } from "./budget/module";
 import { golfModule } from "./golf/module";
 import { todoModule } from "./todo/module";
 import { trainingModule } from "./training/module";
+import type { QueryClient } from "@tanstack/react-query";
 import type { AppModule } from "./types";
 
 /** Every module, in the order they appear in navigation. */
@@ -28,6 +29,22 @@ export function moduleForPath(pathname: string): AppModule | undefined {
  */
 export function isCurrent(pathname: string, to: string, exact: boolean): boolean {
   return exact ? pathname === to : pathname === to || pathname.startsWith(`${to}/`);
+}
+
+/**
+ * Fetch ahead the data of the page a link goes to, if it is a module's tab page (see
+ * ModuleNavItem.prefetch). Called when a finger touches the link; failures are left to
+ * the page, which asks again.
+ */
+export function prefetchPage(client: QueryClient, to: string): void {
+  for (const module of modules) {
+    const item = module.nav.find((candidate) => module.path + candidate.path === to);
+
+    if (item?.prefetch) {
+      void item.prefetch(client).catch(() => undefined);
+      return;
+    }
+  }
 }
 
 export type { AppModule, ModuleNavItem } from "./types";

@@ -13,10 +13,41 @@ export const trainingModule: AppModule = {
   },
   home: { kind: "card", Component: lazy(() => import("./components/home-card")) },
   nav: [
-    { path: "", label: { en: "Next", no: "Neste" }, icon: CalendarCheck },
-    { path: "/log", label: { en: "Log", no: "Logg" }, icon: ScrollText },
-    { path: "/program", label: { en: "Program", no: "Program" }, icon: ClipboardList },
-    { path: "/coach", label: { en: "Coach", no: "Coach" }, icon: MessageCircle },
+    {
+      path: "",
+      label: { en: "Next", no: "Neste" },
+      icon: CalendarCheck,
+      prefetch: (client) =>
+        import("./queries").then((q) => Promise.all([client.prefetchQuery(q.todayQuery)])),
+    },
+    {
+      path: "/log",
+      label: { en: "Log", no: "Logg" },
+      icon: ScrollText,
+      prefetch: (client) =>
+        import("./queries").then((q) => Promise.all([client.prefetchQuery(q.workoutsQuery)])),
+    },
+    {
+      path: "/program",
+      label: { en: "Program", no: "Program" },
+      icon: ClipboardList,
+      prefetch: (client) =>
+        import("./queries").then((q) =>
+          Promise.all([client.prefetchQuery(q.programsQuery), client.prefetchQuery(q.todayQuery)]),
+        ),
+    },
+    {
+      path: "/coach",
+      label: { en: "Coach", no: "Coach" },
+      icon: MessageCircle,
+      prefetch: (client) =>
+        import("./queries").then((q) =>
+          Promise.all([
+            client.prefetchQuery(q.coachMessagesQuery),
+            client.prefetchQuery(q.todayQuery),
+          ]),
+        ),
+    },
   ],
   routes: [
     {

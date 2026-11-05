@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { seriesKey } from "@/modules/budget/domain/estimate";
 import type { Instrument, MarketData } from "@/modules/budget/domain/market";
 import { Portfolio } from "@/modules/budget/domain/portfolio";
@@ -32,14 +32,12 @@ export const queryKeys = {
  * Portfolio over them that already knows the house price index series the estimates use.
  */
 export function useAssets() {
-  return useQuery({
-    queryKey: queryKeys.assets,
-    queryFn: fetchAssets,
-    select: withPortfolio,
-  });
+  return useQuery({ ...assetsQuery, select: withPortfolio });
 }
 
 const fetchAssets = async () => okJson(api.api.budget.assets.$get());
+
+export const assetsQuery = queryOptions({ queryKey: queryKeys.assets, queryFn: fetchAssets });
 
 /**
  * Outside the hook, so TanStack Query runs it once per fetch and every page shares one
@@ -69,11 +67,13 @@ function withPortfolio({ assets, indexes, market }: Awaited<ReturnType<typeof fe
 export type AssetWithDetails = NonNullable<ReturnType<typeof useAssets>["data"]>["assets"][number];
 
 /** Every month of cash flow, newest first. */
+export const financesQuery = queryOptions({
+  queryKey: queryKeys.finances,
+  queryFn: async () => (await (await ok(api.api.budget.finances.$get())).json()).finances,
+});
+
 export function useFinances() {
-  return useQuery({
-    queryKey: queryKeys.finances,
-    queryFn: async () => (await (await ok(api.api.budget.finances.$get())).json()).finances,
-  });
+  return useQuery(financesQuery);
 }
 
 /** Save one month's income and spending; refreshes the cash flow list. */
@@ -271,11 +271,13 @@ export function useDeleteTrade(assetId: number) {
 }
 
 /** The budget's fixed items: income, costs and savings. */
+export const itemsQuery = queryOptions({
+  queryKey: queryKeys.items,
+  queryFn: async () => (await okJson(api.api.budget.items.$get())).items,
+});
+
 export function useBudgetItems() {
-  return useQuery({
-    queryKey: queryKeys.items,
-    queryFn: async () => (await okJson(api.api.budget.items.$get())).items,
-  });
+  return useQuery(itemsQuery);
 }
 
 /** Add a fixed item. */
@@ -311,11 +313,13 @@ export function useDeleteItem() {
 }
 
 /** Rented-out homes, and the empty months and one-off costs recorded in them. */
+export const rentalsQuery = queryOptions({
+  queryKey: queryKeys.rentals,
+  queryFn: async () => okJson(api.api.budget.rentals.$get()),
+});
+
 export function useRentals() {
-  return useQuery({
-    queryKey: queryKeys.rentals,
-    queryFn: async () => okJson(api.api.budget.rentals.$get()),
-  });
+  return useQuery(rentalsQuery);
 }
 
 /** Add a rental unit, or with an id change it. */

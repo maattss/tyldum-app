@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronsUpDown, Home, LogOut, UserRound } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { Avatar } from "@/components/avatar";
@@ -26,9 +27,10 @@ import {
 import { signOut } from "@/lib/auth-client";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
-import { isCurrent, modules } from "@/modules";
+import { isCurrent, modules, prefetchPage } from "@/modules";
 
 export function AppSidebar({ user }: { user: { name: string; email: string } }) {
+  const client = useQueryClient();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { locale } = useLocale();
@@ -70,7 +72,12 @@ export function AppSidebar({ user }: { user: { name: string; email: string } }) 
                   return (
                     <SidebarMenuItem key={to}>
                       <SidebarMenuButton asChild isActive={isCurrent(pathname, to, path === "")}>
-                        <NavLink to={to} end={path === ""}>
+                        <NavLink
+                          to={to}
+                          end={path === ""}
+                          // The page's data on its way as the pointer comes to the link.
+                          onPointerEnter={() => prefetchPage(client, to)}
+                        >
                           <Icon />
                           <span>{label[locale]}</span>
                         </NavLink>

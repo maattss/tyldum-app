@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Home } from "lucide-react";
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigation } from "react-router";
@@ -5,7 +6,7 @@ import { useFocusedPage } from "@/lib/focused";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
 import { cn } from "@/lib/utils";
-import { isCurrent, moduleForPath, modules } from "@/modules";
+import { isCurrent, moduleForPath, modules, prefetchPage } from "@/modules";
 import type { ComponentType } from "react";
 
 type Tab = {
@@ -141,12 +142,16 @@ function Tabs({ set, children }: { set: string; children: ReactNode }) {
 }
 
 function TabLink({ tab: { to, label, icon: Icon, current } }: { tab: Tab }) {
+  const client = useQueryClient();
+
   return (
     // Link, not NavLink: NavLink marks /training current on /training/log too, and the
     // pill must find exactly one current tab.
     <Link
       to={to}
       aria-current={current ? "page" : undefined}
+      // The page's data on its way while the finger is still down (see prefetchPage).
+      onPointerDown={() => prefetchPage(client, to)}
       onClick={(event) => {
         // As in iOS apps: tapping the tab you are on takes you to the top, not nowhere.
         if (current && window.location.pathname === to) {

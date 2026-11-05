@@ -1,14 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, okJson } from "../../lib/api/client";
 
 const queryKey = ["baby"] as const;
 
 /** The due date, or null until one is set. */
+export const dueDateQuery = queryOptions({
+  queryKey,
+  queryFn: async () => (await okJson(api.api.baby.$get())).dueDate,
+});
+
 export function useDueDate() {
-  return useQuery({
-    queryKey,
-    queryFn: async () => (await okJson(api.api.baby.$get())).dueDate,
-  });
+  return useQuery(dueDateQuery);
 }
 
 export function useSaveDueDate() {

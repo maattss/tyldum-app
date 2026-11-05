@@ -11,10 +11,28 @@ export const golfModule: AppModule = {
     no: "Finn ut hvorfor ballen gjør som den gjør, og drillene som fikser det.",
   },
   nav: [
-    { path: "", label: { en: "Fault finder", no: "Feilsøking" }, icon: Stethoscope },
+    {
+      path: "",
+      label: { en: "Fault finder", no: "Feilsøking" },
+      icon: Stethoscope,
+      prefetch: (client) =>
+        import("./queries").then((q) => Promise.all([client.prefetchQuery(q.golfProfileQuery)])),
+    },
     { path: "/drills", label: { en: "Drills", no: "Drills" }, icon: BookOpen },
-    { path: "/swings", label: { en: "Swings", no: "Svinger" }, icon: Video },
-    { path: "/profile", label: { en: "Profile", no: "Profil" }, icon: UserRound },
+    {
+      path: "/swings",
+      label: { en: "Swings", no: "Svinger" },
+      icon: Video,
+      prefetch: (client) =>
+        import("./queries").then((q) => Promise.all([client.prefetchQuery(q.swingsQuery)])),
+    },
+    {
+      path: "/profile",
+      label: { en: "Profile", no: "Profil" },
+      icon: UserRound,
+      prefetch: (client) =>
+        import("./queries").then((q) => Promise.all([client.prefetchQuery(q.golfProfileQuery)])),
+    },
   ],
   routes: [
     {

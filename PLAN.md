@@ -96,11 +96,13 @@ closing the app (`src/modules/training/set-outbox.ts`).
 Mats chose Vercel's _feel_ only: the app keeps its look (Barlow, brass, the dark theme),
 with small adjustments where they help. The menu keeps its layout (a) for now.
 
-Step 1 and the first half of 2 done 2026-11-05: the tab bar is never rebuilt, one pill
-slides to the current tab and follows the tap at once (the page being opened, before it
-has loaded), with a solid background instead of the blur; every page's code is fetched
-1.5 s after the start; pages no longer slide in. Left of step 2: fetching a page's data
-on the touch of a link, and a progress line when a page takes over 150 ms.
+Steps 1 and 2 done 2026-11-05: the tab bar is never rebuilt, one pill slides to the
+current tab and follows the tap at once, with a solid background instead of the blur;
+every page's code is fetched 1.5 s after the start; pages no longer slide in; a tab's
+data is fetched when a finger touches it (on hover in the sidebar,
+`ModuleNavItem.prefetch`); a thin line shows at the top when a page takes over 150 ms.
+Step 3 begun: skeletons hold their place at once but show only after 150 ms. Left of
+it: skeletons shaped like what replaces them, found page by page in step 4.
 
 ### 2. Performance on the phone
 

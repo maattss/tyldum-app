@@ -1,6 +1,7 @@
 import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { AppSidebar } from "@/components/app-sidebar";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { NavigationProgress } from "@/components/navigation-progress";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { useSignedInUser } from "@/lib/session-hint";
 
@@ -30,6 +31,7 @@ export function AppLayout() {
 
   return (
     <SidebarProvider>
+      <NavigationProgress />
       <AppSidebar user={user} />
       <SidebarInset>
         {/* Phones have no header: the page starts with its own title, under the status bar. */}
