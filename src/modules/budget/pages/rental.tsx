@@ -217,7 +217,7 @@ export function RentalPage() {
       <PageHeader title={t.title}>
         <div className="flex gap-2">
           <AmountsToggle />
-          {rentals.data && rentals.data.units.length > 0 && <UnitDialog />}
+          <UnitDialog />
         </div>
       </PageHeader>
       <p className="text-muted-foreground -mt-2 mb-6 text-sm">{t.intro}</p>
@@ -227,10 +227,7 @@ export function RentalPage() {
       ) : rentals.isError || items.isError || assets.isError ? (
         <p className="text-destructive text-sm">{t.loadFailed}</p>
       ) : rentals.data.units.length === 0 ? (
-        <div className="space-y-4">
-          <p className="text-sm">{t.none}</p>
-          <UnitDialog />
-        </div>
+        <p className="text-sm">{t.none}</p>
       ) : (
         <div className="space-y-16">
           {rentals.data.units.map((unit) => (
@@ -696,7 +693,7 @@ function UnitDialog({ unit }: { unit?: RentalUnit }) {
             <Pencil />
           </Button>
         ) : (
-          <Button size="lg" className="h-11">
+          <Button>
             <Plus />
             {t.add}
           </Button>

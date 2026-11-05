@@ -516,7 +516,7 @@ function ItemDialog({ item }: { item?: BudgetItem }) {
             <Pencil />
           </Button>
         ) : (
-          <Button size="lg" className="h-11">
+          <Button>
             <Plus />
             {t.add}
           </Button>

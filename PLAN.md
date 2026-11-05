@@ -93,12 +93,13 @@ closing the app (`src/modules/training/set-outbox.ts`).
      on some pages; the budget overview's eye in its title row as on the other budget
      pages ("Fyll inn" short on a phone); the workout's way back says "Trening", as
      every other says where it goes.
-   - For Mats: the main add action differs between pages: brass in the header (fixed
-     items, swings), outline in the header (exercises), a button in the empty state
-     (rental), a form inline in a card (assets). One pattern (brass in the header,
-     opening a sheet on a phone) would be calmer.
-   - Small: the golf profile's Save sits small at the left of its card; the month
-     page's Save the same. Check against the rule "one main button per screen".
+   - Done (Mats chose it): one add on every page, the standard brass button at the top
+     right of the title opening a dialog (fixed items, rental, assets, exercises,
+     swings); the assets' inline form is now a dialog, the rental's add is in the
+     header also before the first unit. The to-do list keeps its input at the top.
+   - The tab bar could stay hidden after leaving a page with a field focused (Safari
+     sends no focusout for a removed field, so `data-typing` stayed on); every page
+     change now puts the keyboard away and looks again (`leaveTyping`).
 5. **Measure.** Speed Insights (on since 2026-11-05; read it from 2026-11-12) and
    Lighthouse on throttled 4G: INP under 200 ms, CLS under 0.05, LCP under 2.5 s.
 

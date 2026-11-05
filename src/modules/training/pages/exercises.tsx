@@ -216,7 +216,8 @@ function AddExerciseDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
+        {/* The page's add, as on every page: the main button at the top right. */}
+        <Button>
           <Plus />
           {t.add}
         </Button>
