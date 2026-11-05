@@ -14,7 +14,7 @@ import { createQueryClient } from "@/lib/query-client";
 import { ThemeProvider } from "@/lib/theme/provider";
 import { SetOutboxSync } from "@/modules/training/components/set-outbox-sync";
 import { watchTyping } from "@/lib/typing";
-import { router } from "@/router";
+import { preloadPages, router } from "@/router";
 import "./index.css";
 
 // Before React starts, so a crash while starting is noted too.
@@ -23,6 +23,9 @@ watchCrashes();
 const queryClient = createQueryClient();
 
 watchTyping();
+
+// Every page's code, a moment after the start has drawn, so no tap waits for it.
+window.addEventListener("load", () => setTimeout(() => preloadPages(), 1500), { once: true });
 
 // Where the app goes, so a crash's log says what led up to it.
 let shown = location.pathname;

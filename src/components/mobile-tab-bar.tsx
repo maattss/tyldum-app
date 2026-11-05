@@ -1,5 +1,6 @@
 import { Home } from "lucide-react";
-import { NavLink, useLocation } from "react-router";
+import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigation } from "react-router";
 import { useFocusedPage } from "@/lib/focused";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
@@ -22,9 +23,17 @@ type Tab = {
  * so a phone never shows two rows of tabs (one at the top and one at the bottom, with
  * Safari's address bar under them). The account is reached from the avatar on the home
  * page. It steps aside on a focused page (a workout), which has its own way back.
+ *
+ * Smooth as a native bar: it is never rebuilt, the current tab is marked by one pill
+ * that slides to it, and it follows the tap at once (the page being opened, not the one
+ * still shown while it loads). A solid background, as blurring what scrolls under it
+ * made scrolling stutter on an iPhone.
  */
 export function MobileTabBar() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const navigation = useNavigation();
+  // Where the tap goes, while its page is still on its way.
+  const pathname = navigation.location?.pathname ?? location.pathname;
   const { locale } = useLocale();
   const t = useMessages(shellMessages);
   const focused = useFocusedPage();
@@ -58,25 +67,84 @@ export function MobileTabBar() {
       // Out of the way while the keyboard is up (see typing.ts).
       className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1.25rem)] z-40 in-data-typing:hidden md:hidden"
     >
-      {/* Keyed by what it holds, so the tabs fade over when you go into a module or out. */}
-      <div
-        key={inModule ? module.id : "modules"}
-        className="bg-card/95 supports-[backdrop-filter]:bg-card/80 animate-in fade-in mx-auto flex h-16 max-w-md items-center rounded-full border px-1.5 shadow-lg shadow-black/10 backdrop-blur duration-300"
-      >
+      <Tabs set={inModule ? module.id : "modules"}>
         <TabLink tab={home} />
         {/* Inside a module, home is the way out rather than one of its pages. */}
         {inModule && <span aria-hidden className="bg-border mx-0.5 h-7 w-px shrink-0" />}
         {tabs.map((tab) => (
           <TabLink key={tab.to} tab={tab} />
         ))}
-      </div>
+      </Tabs>
     </nav>
+  );
+}
+
+/**
+ * The bar, with the pill under the current tab. The pill slides from tab to tab; when the
+ * tabs themselves change (into a module or out) it moves without sliding, as sliding
+ * between two different sets of tabs would point at nothing.
+ */
+function Tabs({ set, children }: { set: string; children: ReactNode }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ x: number; width: number; set: string } | null>(null);
+  const slide = pill !== null && pill.set === set;
+
+  // After every render (a tap changes which tab is current) and when the bar changes
+  // size (turning the phone); set only when it moved, or it would render forever.
+  useLayoutEffect(() => {
+    const element = bar.current;
+
+    if (!element) {
+      return;
+    }
+
+    const measure = () => {
+      const current = element.querySelector<HTMLElement>('[aria-current="page"]');
+      const next = current ? { x: current.offsetLeft, width: current.offsetWidth, set } : null;
+
+      setPill((before) =>
+        before?.x === next?.x && before?.width === next?.width && before?.set === next?.set
+          ? before
+          : next,
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  });
+
+  const style: CSSProperties | undefined = pill
+    ? { width: pill.width, transform: `translateX(${pill.x}px)` }
+    : undefined;
+
+  return (
+    <div
+      ref={bar}
+      className="bg-card relative mx-auto flex h-16 max-w-md items-center rounded-full border px-1.5 shadow-lg shadow-black/10"
+    >
+      {pill && (
+        <span
+          aria-hidden
+          style={style}
+          className={cn(
+            "bg-muted/70 absolute top-1.5 left-0 h-13 rounded-full",
+            slide &&
+              "transition-[transform,width] duration-200 ease-out motion-reduce:transition-none",
+          )}
+        />
+      )}
+      {children}
+    </div>
   );
 }
 
 function TabLink({ tab: { to, label, icon: Icon, current } }: { tab: Tab }) {
   return (
-    <NavLink
+    // Link, not NavLink: NavLink marks /training current on /training/log too, and the
+    // pill must find exactly one current tab.
+    <Link
       to={to}
       aria-current={current ? "page" : undefined}
       onClick={(event) => {
@@ -87,8 +155,9 @@ function TabLink({ tab: { to, label, icon: Icon, current } }: { tab: Tab }) {
         }
       }}
       className={cn(
-        "press flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full transition-colors active:bg-muted/60",
-        current ? "text-highlight bg-muted/60" : "text-muted-foreground",
+        // Above the pill, which marks the current one.
+        "press relative flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full transition-colors",
+        current ? "text-highlight" : "text-muted-foreground active:bg-muted/40",
       )}
     >
       <Icon className="size-[22px]" />
@@ -100,6 +169,6 @@ function TabLink({ tab: { to, label, icon: Icon, current } }: { tab: Tab }) {
       >
         {label}
       </span>
-    </NavLink>
+    </Link>
   );
 }

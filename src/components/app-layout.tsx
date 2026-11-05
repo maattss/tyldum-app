@@ -37,10 +37,11 @@ export function AppLayout() {
           <SidebarTrigger />
         </header>
         <main className="px-5 pt-[max(env(safe-area-inset-top),2.5rem)] pb-32 md:px-8 md:pt-4 md:pb-10">
-          {/* Keyed by the path, so each page eases in as it opens. Each page sets its own
-              width (max-w-xl for one card, 3xl for lists and forms, 5xl for overviews) and
-              sits in the middle of the room beside the sidebar. */}
-          <div key={pathname} className="animate-page *:mx-auto">
+          {/* Keyed by the path, so each page starts afresh. No animation: the next page
+              replaces this one at once, as in a native app (a slide-in on every tap read as
+              stutter). Each page sets its own width (max-w-xl for one card, 3xl for lists
+              and forms, 5xl for overviews) and sits in the middle beside the sidebar. */}
+          <div key={pathname} className="*:mx-auto">
             <Outlet />
           </div>
         </main>
