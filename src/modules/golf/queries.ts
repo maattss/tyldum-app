@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ok, okJson } from "../../lib/api/client";
 import { deleteVideo, getVideo, listVideos } from "./lib/video-store";
 import type { InferResponseType } from "hono/client";
@@ -52,11 +52,13 @@ export function useRemoveLocalVideo() {
 export type SavedSwing = InferResponseType<typeof api.api.golf.swings.$get, 200>["swings"][number];
 
 /** The golf profile; empty fields until the user saves one. */
+export const golfProfileQuery = queryOptions({
+  queryKey: queryKeys.profile,
+  queryFn: async () => (await okJson(api.api.golf.profile.$get())).profile,
+});
+
 export function useGolfProfile() {
-  return useQuery({
-    queryKey: queryKeys.profile,
-    queryFn: async () => (await okJson(api.api.golf.profile.$get())).profile,
-  });
+  return useQuery(golfProfileQuery);
 }
 
 export function useSaveGolfProfile() {
@@ -88,11 +90,13 @@ export function useSaveGolfBag() {
 }
 
 /** Saved swing analyses, newest first. */
+export const swingsQuery = queryOptions({
+  queryKey: queryKeys.swings,
+  queryFn: async () => (await okJson(api.api.golf.swings.$get())).swings,
+});
+
 export function useSwings() {
-  return useQuery({
-    queryKey: queryKeys.swings,
-    queryFn: async () => (await okJson(api.api.golf.swings.$get())).swings,
-  });
+  return useQuery(swingsQuery);
 }
 
 export function useSaveSwing() {

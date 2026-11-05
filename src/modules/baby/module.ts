@@ -13,7 +13,15 @@ export const babyModule: AppModule = {
   },
   home: { kind: "row", Component: lazy(() => import("./components/home-row")) },
   // One page, so the phone's tab bar keeps the modules here.
-  nav: [{ path: "", label: { en: "Baby", no: "Baby" }, icon: Baby }],
+  nav: [
+    {
+      path: "",
+      label: { en: "Baby", no: "Baby" },
+      icon: Baby,
+      prefetch: (client) =>
+        import("./queries").then((q) => Promise.all([client.prefetchQuery(q.dueDateQuery)])),
+    },
+  ],
   routes: [
     {
       index: true,

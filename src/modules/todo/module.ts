@@ -12,7 +12,15 @@ export const todoModule: AppModule = {
     no: "Ting å huske på, så de ikke blir glemt.",
   },
   home: { kind: "row", Component: lazy(() => import("./components/home-row")) },
-  nav: [{ path: "", label: { en: "To-do", no: "Huskeliste" }, icon: ListTodo }],
+  nav: [
+    {
+      path: "",
+      label: { en: "To-do", no: "Huskeliste" },
+      icon: ListTodo,
+      prefetch: (client) =>
+        import("./queries").then((q) => Promise.all([client.prefetchQuery(q.todosQuery)])),
+    },
+  ],
   routes: [
     {
       index: true,

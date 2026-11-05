@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import type { ComponentType } from "react";
 import type { RouteObject } from "react-router";
 import type { Localized } from "@/lib/i18n/context";
@@ -11,6 +12,12 @@ export type ModuleNavItem = {
   /** A shorter label for the phone's tab bar, where a long one does not fit. */
   short?: Localized;
   icon: Icon;
+  /**
+   * Fetch the page's data ahead, when a finger touches its tab (before the tap ends), so
+   * it is there or on its way when the page opens. Imports the module's queries itself,
+   * so the start does not carry every module's code.
+   */
+  prefetch?: (client: QueryClient) => Promise<unknown>;
 };
 
 /**

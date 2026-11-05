@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { z } from "zod";
@@ -65,18 +65,22 @@ export type Exercise = InferResponseType<typeof training.exercises.$get, 200>["e
 export type { CoachProposal };
 
 /** What to train next and how the week is going. */
+export const todayQuery = queryOptions({
+  queryKey: queryKeys.today,
+  queryFn: async () => okJson(training.today.$get({ query: on() })),
+});
+
 export function useToday() {
-  return useQuery({
-    queryKey: queryKeys.today,
-    queryFn: async () => okJson(training.today.$get({ query: on() })),
-  });
+  return useQuery(todayQuery);
 }
 
+export const programsQuery = queryOptions({
+  queryKey: queryKeys.programs,
+  queryFn: async () => (await okJson(training.programs.$get())).programs,
+});
+
 export function usePrograms() {
-  return useQuery({
-    queryKey: queryKeys.programs,
-    queryFn: async () => (await okJson(training.programs.$get())).programs,
-  });
+  return useQuery(programsQuery);
 }
 
 export function useProgram(id: number | null) {
@@ -125,11 +129,13 @@ export function useStartWorkout() {
   });
 }
 
+export const workoutsQuery = queryOptions({
+  queryKey: queryKeys.workouts,
+  queryFn: async () => (await okJson(training.workouts.$get())).workouts,
+});
+
 export function useWorkouts() {
-  return useQuery({
-    queryKey: queryKeys.workouts,
-    queryFn: async () => (await okJson(training.workouts.$get())).workouts,
-  });
+  return useQuery(workoutsQuery);
 }
 
 /**
@@ -289,11 +295,13 @@ export function useCreateExercise() {
   });
 }
 
+export const coachMessagesQuery = queryOptions({
+  queryKey: queryKeys.coach,
+  queryFn: async () => (await okJson(training.coach.$get())).messages,
+});
+
 export function useCoachMessages() {
-  return useQuery({
-    queryKey: queryKeys.coach,
-    queryFn: async () => (await okJson(training.coach.$get())).messages,
-  });
+  return useQuery(coachMessagesQuery);
 }
 
 /**

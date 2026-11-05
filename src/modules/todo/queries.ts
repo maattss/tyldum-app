@@ -1,15 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ok, okJson } from "../../lib/api/client";
 import type { Todo, TodoUpdate } from "./contract";
 
 const queryKey = ["todo"] as const;
 
 /** Open ones first, newest at the top; then the done ones, latest ticked off first. */
+export const todosQuery = queryOptions({
+  queryKey,
+  queryFn: async () => (await okJson(api.api.todo.$get())).todos,
+});
+
 export function useTodos() {
-  return useQuery({
-    queryKey,
-    queryFn: async () => (await okJson(api.api.todo.$get())).todos,
-  });
+  return useQuery(todosQuery);
 }
 
 /** The list in the server's order, so an optimistic change lands where a reload puts it. */
