@@ -13,7 +13,7 @@ import { noteEvent, noteReactError, watchCrashes } from "@/lib/crash-log";
 import { createQueryClient } from "@/lib/query-client";
 import { ThemeProvider } from "@/lib/theme/provider";
 import { SetOutboxSync } from "@/modules/training/components/set-outbox-sync";
-import { watchTyping } from "@/lib/typing";
+import { leaveTyping, watchTyping } from "@/lib/typing";
 import { preloadPages, router } from "@/router";
 import "./index.css";
 
@@ -22,7 +22,7 @@ watchCrashes();
 
 const queryClient = createQueryClient();
 
-watchTyping();
+const updateTyping = watchTyping();
 
 // Every page's code, a moment after the start has drawn, so no tap waits for it.
 window.addEventListener("load", () => setTimeout(() => preloadPages(), 1500), { once: true });
@@ -33,6 +33,8 @@ let shown = location.pathname;
 router.subscribe((state) => {
   if (state.navigation.state === "idle" && state.location.pathname !== shown) {
     shown = state.location.pathname;
+    // A field left focused on the page just left must not keep the tab bar hidden.
+    leaveTyping(updateTyping);
     noteEvent("page", { path: shown });
   }
 });

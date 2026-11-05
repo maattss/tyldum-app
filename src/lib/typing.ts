@@ -6,16 +6,15 @@ import { type CSSProperties, useSyncExternalStore } from "react";
  * message box drops to the keyboard (`in-data-typing:`), instead of both stacking over it
  * and leaving a sliver of the page.
  */
-export function watchTyping(root: HTMLElement = document.documentElement): void {
+export function watchTyping(root: HTMLElement = document.documentElement): () => void {
   const touch = window.matchMedia("(pointer: coarse)");
   const update = () => {
     const field = document.activeElement;
     const typing =
       touch.matches &&
-      field instanceof HTMLElement &&
-      (field.isContentEditable ||
-        field instanceof HTMLTextAreaElement ||
-        (field instanceof HTMLInputElement && TEXT_TYPES.has(field.type)));
+      isTextField(field) &&
+      // Gone from the page (its page was left): Safari sends no focusout for that.
+      field.isConnected;
 
     root.toggleAttribute("data-typing", typing);
   };
@@ -23,6 +22,32 @@ export function watchTyping(root: HTMLElement = document.documentElement): void 
   document.addEventListener("focusin", update);
   // After focus has moved on: focusout fires before the next field has it.
   document.addEventListener("focusout", () => setTimeout(update));
+
+  return update;
+}
+
+/**
+ * On going to another page: put the keyboard away and look again. A field focused when
+ * its page is left is removed without Safari sending focusout, which left `data-typing`
+ * on and the tab bar hidden on the next page until another field was tapped.
+ */
+export function leaveTyping(update: () => void): void {
+  const field = document.activeElement;
+
+  if (isTextField(field)) {
+    field.blur();
+  }
+
+  update();
+}
+
+function isTextField(field: Element | null): field is HTMLElement {
+  return (
+    field instanceof HTMLElement &&
+    (field.isContentEditable ||
+      field instanceof HTMLTextAreaElement ||
+      (field instanceof HTMLInputElement && TEXT_TYPES.has(field.type)))
+  );
 }
 
 /** Inputs that bring up the keyboard; a checkbox or a date picker does not. */

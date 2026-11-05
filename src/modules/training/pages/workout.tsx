@@ -67,7 +67,7 @@ import { BackLink } from "@/components/back-link";
 const DEFAULT_REST_SECONDS = 90;
 
 const en = {
-  back: "Back",
+  back: "Training",
   notFound: "This workout does not exist, or is not yours.",
   set: "Set",
   reps: "Reps",
@@ -125,7 +125,7 @@ const en = {
 };
 
 const no: typeof en = {
-  back: "Tilbake",
+  back: "Trening",
   notFound: "Denne økten finnes ikke, eller er ikke din.",
   set: "Sett",
   reps: "Reps",

@@ -1,4 +1,4 @@
-import { ChevronRight, Pencil, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -134,10 +134,10 @@ export function AssetsPage() {
 
   return (
     <div className="max-w-5xl">
-      <PageHeader title={t.title}>
+      <PageHeader title={t.title} subtitle={t.intro}>
         <AmountsToggle />
+        <AddAssetDialog />
       </PageHeader>
-      <p className="text-muted-foreground -mt-4 mb-6 text-sm">{t.intro}</p>
 
       {assets.isPending ? (
         <Skeleton className="h-64" />
@@ -181,8 +181,6 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
           caption={t.assetsMinusLiabilities}
         />
       </StatGrid>
-
-      <AddAssetForm />
 
       <div className="mt-8 space-y-8">
         {[
@@ -322,12 +320,15 @@ function AssetFields({
   );
 }
 
-function AddAssetForm() {
+/** The page's add, as on every page: the main button at the top right, opening a dialog. */
+function AddAssetDialog() {
   const empty: AssetDraft = { name: "", type: "", share: "" };
+  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<AssetDraft>(empty);
   const [errors, setErrors] = useState<AssetErrors>({});
   const create = useCreateAsset();
   const t = useMessages(messages);
+  const common = useMessages(budgetMessages);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -342,22 +343,49 @@ function AddAssetForm() {
     create.mutate(result.input, {
       onSuccess: () => {
         toast.success(t.added(result.input.name));
-        setDraft(empty);
+        setOpen(false);
       },
       onError: () => toast.error(t.addFailed),
     });
   }
 
   return (
-    <form onSubmit={submit} noValidate className="bg-card mt-8 rounded-card p-5">
-      <h2 className="mb-3 font-medium">{t.addSomething}</h2>
-      <div className="flex flex-wrap items-start gap-3">
-        <AssetFields draft={draft} onChange={setDraft} errors={errors} idPrefix="new-asset" />
-        <Button type="submit" className="mt-[1.375rem]" pending={create.isPending}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // A fresh form each time, not an abandoned one.
+        if (next) {
+          setDraft(empty);
+          setErrors({});
+        }
+        setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button>
+          <Plus />
           {t.add}
         </Button>
-      </div>
-    </form>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={submit} noValidate className="space-y-6">
+          <DialogHeader>
+            <DialogTitle>{t.addSomething}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-4">
+            <AssetFields draft={draft} onChange={setDraft} errors={errors} idPrefix="new-asset" />
+          </div>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">{common.cancel}</Button>
+            </DialogClose>
+            <Button type="submit" pending={create.isPending}>
+              {t.add}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
