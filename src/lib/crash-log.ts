@@ -126,8 +126,13 @@ export function watchCrashes(): void {
     noteEvent("previous run ended in view, without leaving");
   }
 
-  noteEvent("start", { path: location.pathname, memory: memory() });
-  setRunState("running");
+  // iOS can start the app out of view (seen 2026-11-01: "start", then "visible" two
+  // seconds later). A run that starts hidden and is never shown fires no "hidden", so
+  // marking it running would read as a crash at the next start.
+  const visible = document.visibilityState === "visible";
+
+  noteEvent("start", { path: location.pathname, visible, memory: memory() });
+  setRunState(visible ? "running" : "left");
 
   window.addEventListener("error", (event) =>
     noteEvent("uncaught error", {
