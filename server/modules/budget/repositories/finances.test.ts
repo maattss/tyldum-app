@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { kr } from "../../../../src/modules/budget/domain/money.js";
 import type { Database } from "../../../db/database.js";
-import { createTestDatabase } from "../../../test/database.js";
+import { createTestDatabase, ensureTestUser } from "../../../test/database.js";
 import { listFinances, saveFinance } from "./finances.js";
 
 let db: Database;
@@ -10,11 +10,17 @@ beforeAll(async () => {
   db = await createTestDatabase();
 });
 
-const newUser = () => `user_${crypto.randomUUID()}`;
+const newUser = async () => {
+  const id = `user_${crypto.randomUUID()}`;
+
+  await ensureTestUser(db, id);
+
+  return id;
+};
 
 describe("finances", () => {
   test("saving a month twice replaces it rather than adding a second row", async () => {
-    const user = newUser();
+    const user = await newUser();
     const aug = { year: 2026, month: 8 };
 
     await saveFinance(db, user, aug, { incomeOre: kr(50_000), spendingOre: kr(30_000) });
@@ -26,7 +32,7 @@ describe("finances", () => {
   });
 
   test("lists newest first, across a year boundary", async () => {
-    const user = newUser();
+    const user = await newUser();
     const amounts = { incomeOre: kr(1), spendingOre: kr(1) };
 
     await saveFinance(db, user, { year: 2025, month: 12 }, amounts);
@@ -38,8 +44,13 @@ describe("finances", () => {
   });
 
   test("only ever returns the user's own months", async () => {
-    await saveFinance(db, newUser(), { year: 2026, month: 8 }, { incomeOre: 1, spendingOre: 1 });
+    await saveFinance(
+      db,
+      await newUser(),
+      { year: 2026, month: 8 },
+      { incomeOre: 1, spendingOre: 1 },
+    );
 
-    expect(await listFinances(db, newUser())).toEqual([]);
+    expect(await listFinances(db, await newUser())).toEqual([]);
   });
 });

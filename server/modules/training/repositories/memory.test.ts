@@ -1,12 +1,14 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import type { Database } from "../../../db/database.js";
-import { createTestDatabase } from "../../../test/database.js";
+import { createTestDatabase, ensureTestUser } from "../../../test/database.js";
 import { getMemory, replaceMemory, saveMemory } from "./memory.js";
 
 let db: Database;
 
 beforeAll(async () => {
   db = await createTestDatabase();
+  await ensureTestUser(db, "user-a");
+  await ensureTestUser(db, "user-b");
 });
 
 describe("replaceMemory", () => {

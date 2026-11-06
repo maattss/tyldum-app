@@ -1,9 +1,10 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { type Todo, todoInput, todoUpdate } from "../../../src/modules/todo/contract.js";
 import type { Database } from "../../db/database.js";
 import { type AppEnv, idFrom, json } from "../../http.js";
 import { todos } from "./schema.js";
+import { ownedRow, deleteOwned } from "../../db/owned.js";
 
 type Dependencies = { database: () => Database };
 
@@ -60,7 +61,7 @@ export function todoRoutes({ database }: Dependencies) {
                     ? {}
                     : { doneAt: done ? sql`coalesce(${todos.doneAt}, now())` : null }),
                 })
-                .where(and(eq(todos.id, id), eq(todos.userId, c.get("userId"))))
+                .where(ownedRow(todos, c.get("userId"), id))
                 .returning(columns);
 
         return row ? c.json({ todo: toTodo(row) }) : c.json({ error: "not_found" }, 404);
@@ -68,15 +69,9 @@ export function todoRoutes({ database }: Dependencies) {
 
       .delete("/:id", async (c) => {
         const id = idFrom(c.req.param("id"));
-        const deleted =
-          id === null
-            ? []
-            : await database()
-                .delete(todos)
-                .where(and(eq(todos.id, id), eq(todos.userId, c.get("userId"))))
-                .returning({ id: todos.id });
+        const deleted = id !== null && (await deleteOwned(database(), todos, c.get("userId"), id));
 
-        return deleted.length > 0 ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
+        return deleted ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
       })
   );
 }

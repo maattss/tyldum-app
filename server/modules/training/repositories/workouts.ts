@@ -25,6 +25,7 @@ import {
   workoutExercises,
   workouts,
 } from "../schema.js";
+import { ownedRow } from "../../../db/owned.js";
 
 export type Workout = typeof workouts.$inferSelect;
 
@@ -36,7 +37,7 @@ export async function ownWorkout(
   const [workout] = await db
     .select()
     .from(workouts)
-    .where(and(eq(workouts.id, workoutId), eq(workouts.userId, userId)));
+    .where(ownedRow(workouts, userId, workoutId));
 
   return workout ?? null;
 }

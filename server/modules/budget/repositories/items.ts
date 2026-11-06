@@ -1,9 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import type { budgetItemInput } from "../../../../src/modules/budget/contract.js";
 import type { BudgetItem } from "../../../../src/modules/budget/domain/budget-items.js";
 import type { Database } from "../../../db/database.js";
 import { budgetItems } from "../schema.js";
+import { ownedRow, deleteOwned } from "../../../db/owned.js";
 
 /** The input after the schema has filled in its defaults and dropped a stray category. */
 type ItemInput = z.output<typeof budgetItemInput>;
@@ -88,7 +89,7 @@ export async function updateItem(
   const [row] = await db
     .update(budgetItems)
     .set(toRow(input))
-    .where(and(eq(budgetItems.id, id), eq(budgetItems.userId, userId)))
+    .where(ownedRow(budgetItems, userId, id))
     .returning(columns);
 
   return row ? toItem(row) : null;
@@ -96,10 +97,5 @@ export async function updateItem(
 
 /** Whether the user had such an item to delete. */
 export async function deleteItem(db: Database, userId: string, id: number): Promise<boolean> {
-  const deleted = await db
-    .delete(budgetItems)
-    .where(and(eq(budgetItems.id, id), eq(budgetItems.userId, userId)))
-    .returning({ id: budgetItems.id });
-
-  return deleted.length > 0;
+  return deleteOwned(db, budgetItems, userId, id);
 }

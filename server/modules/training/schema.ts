@@ -23,6 +23,8 @@ import {
   PROGRAM_STATUSES,
   WORKOUT_STATES,
 } from "../../../src/modules/training/domain/kinds.js";
+import { owner } from "../../db/columns.js";
+import { authUsers } from "../../db/auth-schema.js";
 
 /**
  * The training module's tables, prefixed `training_` so they stay apart from other
@@ -55,7 +57,7 @@ export const exercises = pgTable(
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
     /** Null for the built-in library. */
-    userId: text("user_id"),
+    userId: text("user_id").references(() => authUsers.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 120 }).notNull(),
     modality: modalityEnum("modality").notNull().default("strength"),
     description: text("description"),
@@ -98,7 +100,7 @@ export const programs = pgTable(
   "training_programs",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull(),
+    userId: owner(),
     /** The definition it was loaded from (src/modules/training/programs), if any. */
     slug: varchar("slug", { length: 60 }),
     name: varchar("name", { length: 120 }).notNull(),
@@ -195,7 +197,7 @@ export const workouts = pgTable(
   "training_workouts",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull(),
+    userId: owner(),
     programId: integer("program_id").references(() => programs.id, { onDelete: "set null" }),
     sessionId: integer("session_id").references(() => sessions.id, { onDelete: "set null" }),
     label: varchar("label", { length: 8 }).notNull(),
@@ -275,7 +277,7 @@ export const chatMessages = pgTable(
   "training_chat_messages",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull(),
+    userId: owner(),
     programId: integer("program_id").references(() => programs.id, { onDelete: "set null" }),
     role: chatRoleEnum("role").notNull(),
     content: text("content").notNull(),
@@ -291,7 +293,7 @@ export const chatMessages = pgTable(
  * can read and correct. One per user; clearing the conversation leaves it.
  */
 export const coachMemory = pgTable("training_coach_memory", {
-  userId: text("user_id").primaryKey(),
+  userId: owner().primaryKey(),
   content: text("content").notNull(),
   updatedAt,
 });

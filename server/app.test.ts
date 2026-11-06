@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { kr } from "../src/modules/budget/domain/money.js";
 import { ANIMATION_IDS } from "../src/modules/training/domain/exercise-guide.js";
+import { eq } from "drizzle-orm";
+import { authUsers } from "./db/auth-schema.js";
+import { todos } from "./modules/todo/schema.js";
 import { exerciseAnimations } from "./modules/training/schema.js";
 import { testApp } from "./test/app.js";
 import type { Database } from "./db/database.js";
@@ -46,6 +49,17 @@ describe("authentication", () => {
 
       expect(response.status, `${method} ${path}`).toBe(401);
     }
+  });
+});
+
+describe("ownership", () => {
+  test("a user's rows go with the user", async () => {
+    const user = newUser();
+
+    expect((await call(user, "POST", "/api/todo", { text: "Kjøp melk" })).status).toBe(201);
+    await db.delete(authUsers).where(eq(authUsers.id, user));
+
+    expect(await db.select().from(todos).where(eq(todos.userId, user))).toEqual([]);
   });
 });
 

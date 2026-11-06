@@ -16,6 +16,7 @@ import type { SwingCoaching, SwingInput } from "../../../src/modules/golf/contra
 import type { Club } from "../../../src/modules/golf/domain/bag.js";
 import { FAULT_IDS } from "../../../src/modules/golf/domain/kinds.js";
 import { CAMERA_ANGLES } from "../../../src/modules/golf/domain/swing.js";
+import { owner, timestamps } from "../../db/columns.js";
 
 export const golfFaultEnum = pgEnum("golf_fault", FAULT_IDS);
 export const golfCameraAngleEnum = pgEnum("golf_camera_angle", CAMERA_ANGLES);
@@ -27,17 +28,13 @@ export const golfCameraAngleEnum = pgEnum("golf_camera_angle", CAMERA_ANGLES);
 export const golfProfiles = pgTable(
   "golf_profiles",
   {
-    userId: text("user_id").primaryKey(),
+    userId: owner().primaryKey(),
     /** Handicap index; a plus handicap is negative. */
     handicap: doublePrecision("handicap"),
     mainFault: golfFaultEnum("main_fault"),
     /** The clubs, longest carry first; null until the first change, meaning the default bag. */
     bag: jsonb("bag").$type<Club[]>(),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow()
-      .$onUpdate(() => new Date()),
+    ...timestamps(),
   },
   (table) => [
     check(
@@ -56,7 +53,7 @@ export const golfSwings = pgTable(
   "golf_swings",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull(),
+    userId: owner(),
     recordedOn: date("recorded_on").notNull(),
     club: varchar("club", { length: 60 }),
     cameraAngle: golfCameraAngleEnum("camera_angle").notNull(),

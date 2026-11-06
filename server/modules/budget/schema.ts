@@ -12,7 +12,6 @@ import {
   primaryKey,
   smallint,
   text,
-  timestamp,
   unique,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -26,6 +25,7 @@ import {
 import { REPAYMENTS } from "../../../src/modules/budget/domain/loan.js";
 import { RENTAL_EVENT_KINDS } from "../../../src/modules/budget/domain/rental.js";
 import { INSTRUMENT_KINDS } from "../../../src/modules/budget/domain/market.js";
+import { owner, timestamps } from "../../db/columns.js";
 
 /**
  * Money columns hold integer øre. `mode: "number"` reads them as JS numbers, exact up to
@@ -33,14 +33,6 @@ import { INSTRUMENT_KINDS } from "../../../src/modules/budget/domain/market.js";
  * JSON.stringify refuses to serialise.
  */
 const ore = (name: string) => bigint(name, { mode: "number" });
-
-const timestamps = {
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-};
 
 /** Database-level copy of AssetType, so a bad string cannot be stored even by hand. */
 export const assetTypeEnum = pgEnum("asset_type", ASSET_TYPES);
@@ -55,12 +47,12 @@ export const monthlyFinances = pgTable(
   "monthly_finances",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull(),
+    userId: owner(),
     year: smallint("year").notNull(),
     month: smallint("month").notNull(),
     incomeOre: ore("income_ore").notNull(),
     spendingOre: ore("spending_ore").notNull(),
-    ...timestamps,
+    ...timestamps(),
   },
   (table) => [
     unique("monthly_finances_user_month").on(table.userId, table.year, table.month),
@@ -76,7 +68,7 @@ export const assets = pgTable(
   "assets",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull(),
+    userId: owner(),
     name: varchar("name", { length: 255 }).notNull(),
     type: assetTypeEnum("type").notNull(),
     /**
@@ -85,7 +77,7 @@ export const assets = pgTable(
      * history.
      */
     ownershipShareBp: integer("ownership_share_bp").notNull().default(10_000),
-    ...timestamps,
+    ...timestamps(),
   },
   (table) => [
     index("assets_user_id").on(table.userId),
@@ -106,7 +98,7 @@ export const assetValues = pgTable(
     year: smallint("year").notNull(),
     month: smallint("month").notNull(),
     valueOre: ore("value_ore").notNull(),
-    ...timestamps,
+    ...timestamps(),
   },
   (table) => [
     unique("asset_values_asset_month").on(table.assetId, table.year, table.month),
@@ -133,7 +125,7 @@ export const assetEstimators = pgTable(
     ssbHousingType: text("ssb_housing_type"),
     /** Yearly depreciation in basis points: 1200 is 12 %. */
     annualRateBp: integer("annual_rate_bp"),
-    ...timestamps,
+    ...timestamps(),
   },
   (table) => [
     check(
@@ -161,7 +153,7 @@ export const assetLoans = pgTable(
     /** Annuity: the monthly payment of interest and principal. Serial: the principal. */
     termOre: ore("term_ore").notNull(),
     feeOre: ore("fee_ore").notNull().default(0),
-    ...timestamps,
+    ...timestamps(),
   },
   (table) => [
     check("asset_loans_repayment", sql`${table.repayment} in ('annuity', 'serial')`),
@@ -183,7 +175,7 @@ export const assetVehicles = pgTable("asset_vehicles", {
   model: text("model"),
   firstRegistered: date("first_registered"),
   fuel: text("fuel"),
-  ...timestamps,
+  ...timestamps(),
 });
 
 /**
@@ -215,7 +207,7 @@ export const instruments = pgTable("instruments", {
   name: text("name").notNull(),
   currency: varchar("currency", { length: 3 }).notNull(),
   kind: text("kind", { enum: INSTRUMENT_KINDS }).notNull(),
-  ...timestamps,
+  ...timestamps(),
 });
 
 /**
@@ -237,7 +229,7 @@ export const assetTrades = pgTable(
     units: doublePrecision("units").notNull(),
     /** Paid including fees (buy) or received after fees (sell), in øre. */
     amountOre: ore("amount_ore").notNull(),
-    ...timestamps,
+    ...timestamps(),
   },
   (table) => [
     index("asset_trades_asset_id").on(table.assetId),
@@ -278,7 +270,7 @@ export const rentalUnits = pgTable(
   "rental_units",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull(),
+    userId: owner(),
     name: varchar("name", { length: 255 }).notNull(),
     propertyAssetId: integer("property_asset_id").references(() => assets.id, {
       onDelete: "set null",
@@ -286,7 +278,7 @@ export const rentalUnits = pgTable(
     mortgageAssetId: integer("mortgage_asset_id").references(() => assets.id, {
       onDelete: "set null",
     }),
-    ...timestamps,
+    ...timestamps(),
   },
   (table) => [index("rental_units_user_id").on(table.userId)],
 );
@@ -304,7 +296,7 @@ export const rentalEvents = pgTable(
     kind: text("kind", { enum: RENTAL_EVENT_KINDS }).notNull(),
     amountOre: ore("amount_ore").notNull().default(0),
     note: varchar("note", { length: 255 }).notNull().default(""),
-    ...timestamps,
+    ...timestamps(),
   },
   (table) => [
     index("rental_events_unit_id").on(table.unitId),
@@ -325,7 +317,7 @@ export const budgetItems = pgTable(
   "budget_items",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    userId: text("user_id").notNull(),
+    userId: owner(),
     name: varchar("name", { length: 255 }).notNull(),
     kind: text("kind", { enum: ITEM_KINDS }).notNull(),
     category: text("category", { enum: COST_CATEGORIES }),
@@ -345,7 +337,7 @@ export const budgetItems = pgTable(
     rentalUnitId: integer("rental_unit_id").references(() => rentalUnits.id, {
       onDelete: "set null",
     }),
-    ...timestamps,
+    ...timestamps(),
   },
   (table) => [
     index("budget_items_user_id").on(table.userId),

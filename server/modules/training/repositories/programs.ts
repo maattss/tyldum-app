@@ -18,6 +18,7 @@ import {
   workoutExercises,
   workouts,
 } from "../schema.js";
+import { ownedRow } from "../../../db/owned.js";
 
 export type Program = typeof programs.$inferSelect;
 
@@ -29,7 +30,7 @@ export async function ownProgram(
   const [program] = await db
     .select()
     .from(programs)
-    .where(and(eq(programs.id, programId), eq(programs.userId, userId)));
+    .where(ownedRow(programs, userId, programId));
 
   return program ?? null;
 }
@@ -131,7 +132,7 @@ export async function updateProgram(
   const [updated] = await db
     .update(programs)
     .set(changes)
-    .where(and(eq(programs.id, programId), eq(programs.userId, userId)))
+    .where(ownedRow(programs, userId, programId))
     .returning();
 
   return updated!;
@@ -139,7 +140,7 @@ export async function updateProgram(
 
 /** Deletes the program; workouts done on it stay in the history. */
 export async function deleteProgram(db: Database, userId: string, programId: number) {
-  await db.delete(programs).where(and(eq(programs.id, programId), eq(programs.userId, userId)));
+  await db.delete(programs).where(ownedRow(programs, userId, programId));
 }
 
 /** A session in one of the user's programs, with its phase and program; null otherwise. */

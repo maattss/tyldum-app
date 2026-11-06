@@ -1,5 +1,6 @@
 import { createApp } from "../app.js";
 import type { Database } from "../db/database.js";
+import { ensureTestUser } from "./database.js";
 
 type Dependencies = Parameters<typeof createApp>[0];
 
@@ -11,7 +12,17 @@ type Dependencies = Parameters<typeof createApp>[0];
 export function testApp(db: Database, overrides: Partial<Dependencies> = {}) {
   return createApp({
     database: () => db,
-    authenticate: async (request) => request.headers.get("x-test-user"),
+    authenticate: async (request) => {
+      const userId = request.headers.get("x-test-user");
+
+      // Every user_id references auth_users, so whoever the header names exists from
+      // their first request, as a signed-in user would.
+      if (userId !== null) {
+        await ensureTestUser(db, userId);
+      }
+
+      return userId;
+    },
     // Real sign-in is covered in auth.test.ts; the others are about the data routes.
     authHandler: async () => new Response(null, { status: 404 }),
     lookupVehicle: null,
