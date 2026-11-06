@@ -207,6 +207,15 @@
   }
 }
 
+/* A section's heading on a page: the condensed face, a step under the page title. */
+@utility section-title {
+  font-family: var(--font-heading);
+  font-size: 1.3125rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
 /* A small label over a card's figure: quiet, spaced capitals. */
 @utility eyebrow {
   font-size: 0.75rem;

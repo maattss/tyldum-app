@@ -135,7 +135,7 @@ export function LoanCard({ asset, portfolio }: { asset: AssetWithDetails; portfo
       <div className="flex items-start gap-3">
         <Landmark className="text-muted-foreground mt-0.5 size-5" />
         <div>
-          <h2 className="font-medium">{t.title}</h2>
+          <h2 className="section-title">{t.title}</h2>
           <p className="text-muted-foreground text-sm">{t.hint}</p>
         </div>
       </div>

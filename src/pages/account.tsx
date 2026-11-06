@@ -207,7 +207,7 @@ function Preferences() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.preferences}</h2>
+      <h2 className="section-title">{t.preferences}</h2>
       <p className="text-muted-foreground text-sm">{t.preferencesHint}</p>
       <div className="mt-4 grid max-w-sm gap-4">
         <div className="space-y-2">
@@ -253,7 +253,7 @@ function Modules() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.modulesTitle}</h2>
+      <h2 className="section-title">{t.modulesTitle}</h2>
       <p className="text-muted-foreground text-sm">{t.modulesHint}</p>
       <ul className="mt-3 max-w-sm divide-y">
         {modules.map((module) => {
@@ -351,7 +351,7 @@ function Passkeys() {
     <section className="border-t pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-medium">{t.passkeys}</h2>
+          <h2 className="section-title">{t.passkeys}</h2>
           <p className="text-muted-foreground text-sm">{t.passkeysHint}</p>
         </div>
         <Button size="sm" onClick={() => add.mutate()} pending={add.isPending}>
@@ -457,7 +457,7 @@ function ChangePassword() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.password}</h2>
+      <h2 className="section-title">{t.password}</h2>
       <form onSubmit={submit} className="mt-4 max-w-sm space-y-4">
         {/* Lets password managers file the change under the right account. */}
         <input type="hidden" autoComplete="username" />
@@ -509,7 +509,7 @@ function OtherSessions() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.otherDevices}</h2>
+      <h2 className="section-title">{t.otherDevices}</h2>
       <p className="text-muted-foreground text-sm">{t.otherDevicesHint}</p>
       <Button
         variant="outline"
@@ -538,7 +538,7 @@ function AiCredits() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.ai}</h2>
+      <h2 className="section-title">{t.ai}</h2>
       <p className="text-muted-foreground text-sm">{t.aiHint}</p>
       <div className="mt-4">
         {credits.isPending ? (
@@ -567,7 +567,7 @@ function Diagnostics() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.diagnostics}</h2>
+      <h2 className="section-title">{t.diagnostics}</h2>
       <p className="text-muted-foreground text-sm">{t.diagnosticsHint}</p>
       <Button
         variant="outline"

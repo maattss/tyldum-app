@@ -44,8 +44,7 @@ Mats alone: programs, profile and content are his, not a product for others.
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left, and
   the crash log to copy.
-- **Home** (2026-11-06): a card each, two abreast from `md` up: the weather in Bergen
-  (MET Norway's forecast through `/api/weather`, cached 15 minutes per instance), the
+- **Home** (2026-11-06): a card each, two abreast from `md` up: the
   training week (a dot per day trained, the weeks in a row at two or more, the next
   session to start), the baby countdown, the budget (net worth and its change, free to
   spend this month, and "Close October" until last month is recorded) and the to-dos.
@@ -61,11 +60,12 @@ Mats alone: programs, profile and content are his, not a product for others.
 
 Mats was tired of the UI. He chose a refreshed brass look over a colour per module or a
 light default; golf hidden (data kept); home with the training week, the budget this
-month, baby and to-dos, and the weather in Bergen; the month closed by confirming what
-the budget filled in. Done in the first pass: cards with a hairline, a soft shadow and a
-sheen in the dark (`.bg-card.rounded-card`), larger page titles, `eyebrow` and `figure`
-utilities, the new home and the month's cash flow filled in from the budget ("Confirm
-month"). Left:
+month, baby and to-dos; the month closed by confirming what the budget filled in. The
+weather in Bergen was built and then dropped (Mats: not needed). Done: cards with a
+hairline, a soft shadow and a sheen in the dark (`.bg-card.rounded-card`), larger page
+titles, `eyebrow`, `figure` and `section-title` (section headings in the condensed face),
+the new home, the next session and net worth as their page's card, and the month's cash
+flow filled in from the budget ("Confirm month"). Left:
 
 - [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
       page by page.
@@ -256,11 +256,10 @@ in the middle beside the sidebar in one of three widths: `max-w-xl` for one card
 
 ## Gotchas found so far
 
-- **MET Norway refuses a request without an identifying User-Agent** and asks for the
-  source to be named (CC BY 4.0), so the forecast is fetched by the API with
-  `tyldum.app github.com/maattss/tyldum-app`, and the weather card says "Yr, fra
-  Meteorologisk institutt". Not reachable from Claude's cloud sessions; parsed from
-  recorded examples in `server/modules/weather/met.test.ts`.
+- **A grid item's minimum width is its content's**, so one `truncate`d line inside a card
+  on home widened the page past the phone's screen (and so did a glow positioned outside
+  it). Home's grid uses `minmax(0, 1fr)` and `min-w-0`; check `scrollWidth` against the
+  viewport on a phone-sized screen after layout changes.
 
 - **A blob's object URL must not be revoked in a plain effect cleanup** while the URL
   comes from a memo: React's strict mode unmounts and mounts again in development, so the

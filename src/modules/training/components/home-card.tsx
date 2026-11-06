@@ -171,7 +171,7 @@ function WeekStrip({ on, trained }: { on: IsoDate; trained: readonly IsoDate[] }
                 "flex size-9 items-center justify-center rounded-full transition-colors",
                 done ? "bg-highlight text-primary-foreground" : "bg-muted",
                 isToday && !done && "ring-highlight ring-2 ring-inset",
-                day > on && "bg-muted/50",
+                day > on && "border-input border bg-transparent",
               )}
             >
               {done && <Check className="size-4" strokeWidth={3} />}

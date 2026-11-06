@@ -296,7 +296,7 @@ function Panel({
   return (
     <section className={cn("border-t pt-5", className)}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-medium">{title}</h2>
+        <h2 className="section-title">{title}</h2>
         {action}
       </div>
       {caption && <p className="text-muted-foreground text-sm">{caption}</p>}

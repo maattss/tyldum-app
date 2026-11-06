@@ -147,7 +147,7 @@ export function EstimateCard({
           <Car className="text-muted-foreground mt-0.5 size-5" />
         )}
         <div>
-          <h2 className="font-medium">{t.title}</h2>
+          <h2 className="section-title">{t.title}</h2>
           <p className="text-muted-foreground text-sm">
             {asset.type === "property" ? t.propertyHint : t.carHint} {t.takesOver}
           </p>

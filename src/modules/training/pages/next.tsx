@@ -136,7 +136,7 @@ function Today({ summary }: { summary: TodaySummary }) {
 
       {!summary.inProgress && others.length > 0 && (
         <section className="mt-6">
-          <h2 className="text-muted-foreground mb-2 text-sm font-semibold">{t.other}</h2>
+          <h2 className="section-title mb-1">{t.other}</h2>
           <ul className="divide-y">
             {others.map((session) => (
               <li key={session.id}>
@@ -192,12 +192,14 @@ function SessionCard({
   const t = useMessages(messages);
 
   return (
-    <section>
-      <h2 className="font-heading text-[2.5rem] leading-tight font-bold">
+    // The day's one card: the session, what is in it and the way to start it.
+    <section className="bg-card rounded-card p-5">
+      <p className="eyebrow">{t.exercises(session.exercises.length)}</p>
+      <h2 className="font-heading mt-1 text-[2.25rem] leading-tight font-bold">
         {session.label}: {session.name}
       </h2>
       {session.notes && <p className="text-muted-foreground mt-1 text-sm">{session.notes}</p>}
-      <ul className="mt-3 mb-6 divide-y">
+      <ul className="mt-3 mb-5 divide-y">
         {session.exercises.map((exercise) => (
           <li key={exercise.id} className="flex items-baseline justify-between gap-4 py-3.5">
             {/* Wraps rather than truncating: long names were cut to a few letters. */}

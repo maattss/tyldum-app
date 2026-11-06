@@ -228,7 +228,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       {asset.type === "stock" && <Holdings asset={asset} portfolio={portfolio} />}
 
       <section className="mt-8 border-t pt-6">
-        <h2 className="font-medium">{t.valueHistory}</h2>
+        <h2 className="section-title">{t.valueHistory}</h2>
         <p className="text-muted-foreground text-sm">{t.valueHistoryHint}</p>
         {values.length === 0 && (asset.trades ?? []).length === 0 ? (
           <p className="mt-4 text-sm">
@@ -254,7 +254,7 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
 
       {rows.length > 0 && (
         <section className="mt-8 border-t pt-6">
-          <h2 className="mb-3 font-medium">{t.recordedValues}</h2>
+          <h2 className="mb-3 section-title">{t.recordedValues}</h2>
           <Table>
             <TableHeader>
               <TableRow>

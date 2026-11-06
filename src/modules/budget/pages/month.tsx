@@ -183,7 +183,7 @@ export function MonthPage() {
       {/* Side by side from lg up, where the column is wide enough for both. */}
       <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">
         <section className="max-w-md lg:max-w-none">
-          <h2 className="mb-4 font-medium">{t.cashFlow}</h2>
+          <h2 className="mb-4 section-title">{t.cashFlow}</h2>
           {/* Everything the budget is built from, so the filled-in figures are whole. */}
           {finances.isPending || items.isPending || assets.isPending || rentals.isPending ? (
             <Skeleton className="h-40" />
@@ -214,7 +214,7 @@ export function MonthPage() {
 
         <section className="max-w-md lg:max-w-none">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="font-medium">{t.budget}</h2>
+            <h2 className="section-title">{t.budget}</h2>
             <Link
               to="/budget/items"
               className="text-highlight text-sm underline-offset-4 hover:underline"
@@ -253,7 +253,7 @@ export function MonthPage() {
       </div>
 
       <section className="mt-12">
-        <h2 className="font-medium">{t.assetValues}</h2>
+        <h2 className="section-title">{t.assetValues}</h2>
         <p className="text-muted-foreground mb-4 text-sm">{t.assetValuesHint}</p>
         {assets.isPending ? (
           <Skeleton className="h-40" />

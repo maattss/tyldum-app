@@ -7,7 +7,6 @@ import { shellMessages } from "@/lib/i18n/shell";
 import { useSignedInUser } from "@/lib/session-hint";
 import { cn } from "@/lib/utils";
 import { useVisibleModules } from "@/modules";
-import { WeatherCard } from "@/modules/weather/components/weather-card";
 
 /**
  * Home's own order (2026-11-06): the training week first, then the baby and the budget
@@ -16,7 +15,7 @@ import { WeatherCard } from "@/modules/weather/components/weather-card";
 const HOME_ORDER = ["training", "baby", "budget", "todo"];
 
 /**
- * The front page: the day and the weather, then a card from each shown module in
+ * The front page: the day, then a card from each shown module in
  * HOME_ORDER. Cards sit two abreast from md up; a wide one takes the whole row.
  */
 export function HomePage() {
@@ -42,7 +41,7 @@ export function HomePage() {
       {/* A faint brass glow behind the greeting, the one flourish on the page. */}
       <div
         aria-hidden
-        className="from-highlight/10 pointer-events-none absolute -inset-x-8 -top-24 -z-10 h-64 rounded-full bg-radial to-transparent to-70% blur-2xl"
+        className="from-highlight/10 pointer-events-none absolute inset-x-0 -top-24 -z-10 h-64 rounded-full bg-radial to-transparent to-70% blur-2xl"
       />
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
@@ -61,22 +60,13 @@ export function HomePage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="md:col-span-2 lg:col-span-1">
-          <WeatherCard />
-        </div>
+      {/* minmax(0, 1fr): a long line in a card is cut short rather than widening the page. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
         {cards.map((module) => {
           const { Component, wide } = module.home!;
 
           return (
-            <div
-              key={module.id}
-              className={cn(
-                wide && "md:col-span-2",
-                // Beside the weather from lg up, the training card is the row's other half.
-                module.id === "training" && "lg:col-span-1",
-              )}
-            >
+            <div key={module.id} className={cn("min-w-0", wide && "md:col-span-2")}>
               <Suspense fallback={<Skeleton className="h-40 rounded-card" />}>
                 <Component />
               </Suspense>

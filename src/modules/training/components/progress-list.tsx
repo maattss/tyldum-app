@@ -48,7 +48,7 @@ export function ProgressList() {
 
   return (
     <section className="mb-8">
-      <h2 className="font-medium">{t.title}</h2>
+      <h2 className="section-title">{t.title}</h2>
       <p className="text-muted-foreground mb-2 text-sm">{t.subtitle}</p>
       <ul className="divide-y">
         {progress.data.slice(0, SHOWN).map((lift) => (
