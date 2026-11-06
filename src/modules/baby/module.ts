@@ -11,7 +11,7 @@ export const babyModule: AppModule = {
     en: "The countdown to the due date, and how big the baby is this week.",
     no: "Nedtellingen til termin, og hvor stor babyen er denne uka.",
   },
-  home: { kind: "row", Component: lazy(() => import("./components/home-row")) },
+  home: { Component: lazy(() => import("./components/home-card")) },
   // One page, so the phone's tab bar keeps the modules here.
   nav: [
     {

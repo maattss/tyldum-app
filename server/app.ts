@@ -12,6 +12,7 @@ import { budgetRoutes } from "./modules/budget/routes.js";
 import { golfRoutes } from "./modules/golf/routes.js";
 import { todoRoutes } from "./modules/todo/routes.js";
 import { trainingRoutes } from "./modules/training/routes.js";
+import type { WeatherSource } from "./modules/weather/met.js";
 
 /**
  * Resolve the signed-in user's id from a request, or null if there is none.
@@ -42,6 +43,8 @@ type Dependencies = {
   golfModel: LanguageModel;
   /** What is left of the AI Gateway credits, in US dollars. */
   aiCredits: () => Promise<AiCredits>;
+  /** The weather on home (MET Norway in production). */
+  weather: WeatherSource;
   /**
    * Run work after the response has gone, such as updating the coach's memory: Vercel's
    * waitUntil in production; tests drop it or await it.
@@ -72,6 +75,7 @@ export function createApp({
   trainingModel,
   golfModel,
   aiCredits,
+  weather,
   defer,
 }: Dependencies) {
   return (
@@ -140,6 +144,21 @@ export function createApp({
           console.error("AI Gateway credits lookup failed:", error);
 
           return c.json({ error: "credits_unavailable" }, 502);
+        }
+      })
+
+      // The weather on home. MET being down is a 502 the home page hides, not a crash.
+      .get("/weather", async (c) => {
+        try {
+          const forecast = await weather();
+
+          return forecast
+            ? c.json({ forecast }, 200, { "cache-control": "private, max-age=600" })
+            : c.json({ error: "weather_unavailable" }, 502);
+        } catch (error) {
+          console.error("Weather lookup failed:", error);
+
+          return c.json({ error: "weather_unavailable" }, 502);
         }
       })
   );

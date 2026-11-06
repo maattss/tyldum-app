@@ -98,12 +98,16 @@
   --sidebar-accent-foreground: #151a17;
   --sidebar-border: #e3e1da;
   --sidebar-ring: #8a6a1e;
+  /* Cards stand off the page with a hairline and a soft shadow (the refresh, 2026-11-06). */
+  --card-border: #e6e3db;
+  --card-shadow: 0 1px 2px rgb(21 26 23 / 0.04), 0 8px 24px -12px rgb(21 26 23 / 0.08);
+  --card-sheen: transparent;
 }
 
 .dark {
   --background: #080a09;
-  --foreground: #e6e4dd;
-  --card: #101311;
+  --foreground: #ece9e1;
+  --card: #111412;
   --card-foreground: #e6e4dd;
   --popover: #101311;
   --popover-foreground: #e6e4dd;
@@ -134,6 +138,9 @@
   --sidebar-accent-foreground: #e6e4dd;
   --sidebar-border: #1b1f1d;
   --sidebar-ring: #c9a758;
+  --card-border: rgb(236 233 225 / 0.07);
+  --card-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  --card-sheen: linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 60%);
 }
 
 /* Chart palette, ported from the Laravel app and re-validated with the dataviz skill's
@@ -184,9 +191,39 @@
 /* Page titles: condensed, one size across the app. */
 @utility page-title {
   font-family: var(--font-heading);
-  font-size: 2rem;
-  line-height: 1.1;
+  font-size: 2.25rem;
+  line-height: 1.05;
   font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Every card: a hairline and a soft shadow, and in the dark a faint sheen at the top, so
+   cards read as surfaces rather than holes in the page. */
+@layer components {
+  .bg-card.rounded-card {
+    border: 1px solid var(--card-border);
+    background-image: var(--card-sheen);
+    box-shadow: var(--card-shadow);
+  }
+}
+
+/* A small label over a card's figure: quiet, spaced capitals. */
+@utility eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* A large figure: the condensed face, tabular so it does not jump as it changes. */
+@utility figure {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 
 /* Motion: short and quiet. Pages rise 4 px into place, presses give a little, and sections

@@ -38,11 +38,11 @@ export type AppModule = {
   description: Localized;
   nav: ModuleNavItem[];
   /**
-   * What the home page shows for the module: a card at the top for what to do next, or a
-   * row with a figure (and what goes with it). Without it, the module is not on the home
-   * page. Lazy, so the home page does not load every module's code up front.
+   * The module's card on home; `wide` takes the whole row where cards sit two abreast.
+   * Without it, the module is not on home. Lazy, so home does not load every module's
+   * code up front.
    */
-  home?: { kind: "card" | "row"; Component: ComponentType };
+  home?: { wide?: boolean; Component: ComponentType };
   /** Child routes, relative to `path`. */
   routes: RouteObject[];
 };

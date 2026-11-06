@@ -6,7 +6,7 @@ import { useFocusedPage } from "@/lib/focused";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
 import { cn } from "@/lib/utils";
-import { isCurrent, moduleForPath, modules, prefetchPage } from "@/modules";
+import { isCurrent, moduleForPath, prefetchPage, useVisibleModules } from "@/modules";
 import type { ComponentType } from "react";
 
 type Tab = {
@@ -39,6 +39,7 @@ export function MobileTabBar() {
   const t = useMessages(shellMessages);
   const focused = useFocusedPage();
   const module = moduleForPath(pathname);
+  const modules = useVisibleModules();
 
   if (focused) {
     return null;

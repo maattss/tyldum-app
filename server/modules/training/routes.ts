@@ -19,7 +19,8 @@ import {
   type CoachMessage,
   encodeCoachEvent,
 } from "../../../src/modules/training/coach-stream.js";
-import { startOfIsoWeek, today } from "../../../src/modules/training/domain/dates.js";
+import { addDays, startOfIsoWeek, today } from "../../../src/modules/training/domain/dates.js";
+import { trainingWeek } from "../../../src/modules/training/domain/week.js";
 import { nextSession, trainedYesterday } from "../../../src/modules/training/domain/rotation.js";
 import type { Database } from "../../db/database.js";
 import { type AppEnv, idFrom, json } from "../../http.js";
@@ -55,6 +56,7 @@ import {
 } from "./repositories/programs.js";
 import {
   completedBetween,
+  completedDatesSince,
   deleteSet,
   deleteWorkout,
   finishWorkout,
@@ -220,12 +222,15 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
         const userId = c.get("userId");
         const on = c.req.valid("query").on ?? today();
         // The program and the week at once; the rotation needs the program list first.
-        const [list, inProgress, last, thisWeek] = await Promise.all([
+        const [list, inProgress, last, thisWeek, recent] = await Promise.all([
           listPrograms(db, userId),
           inProgressWorkout(db, userId),
           lastCompletedWorkout(db, userId),
           completedBetween(db, userId, startOfIsoWeek(on), on),
+          // A year back is more streak than anyone needs to see counted.
+          completedDatesSince(db, userId, addDays(startOfIsoWeek(on), -364)),
         ]);
+        const week = trainingWeek(recent, on);
         const current = await rotation(db, userId, on, list);
         const upcoming = upcomingProgram(list, current?.program ?? null, on);
         const yesterday = trainedYesterday(last, on);
@@ -244,6 +249,9 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
           suggestedWeights: weights,
           inProgress,
           thisWeek,
+          // The days trained this week and the weeks in a row at the aim, for home.
+          weekDays: week.days,
+          streakWeeks: week.streakWeeks,
           yesterday: yesterday ? { label: yesterday.label, name: yesterday.name } : null,
           upcoming: upcoming ? { name: upcoming.name, startsOn: upcoming.startsOn } : null,
         });

@@ -5,7 +5,7 @@ Work goes through a pull request: its preview gets its own database branch, CI c
 and merging to `main` deploys. Done work lives in git history and the PRs; this file keeps
 what the app is now and what is left.
 
-## Status — 2026-11-05
+## Status — 2026-11-06
 
 **Live:** https://tyldum.app (Mats signs in as `ma.tyldum@gmail.com`). The app is for
 Mats alone: programs, profile and content are his, not a product for others.
@@ -44,10 +44,34 @@ Mats alone: programs, profile and content are his, not a product for others.
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left, and
   the crash log to copy.
-- **Order:** to-do, training, baby, budget, golf, in the sidebar, the tab bar and on
-  home (to-dos, the next session, the baby countdown).
+- **Home** (2026-11-06): a card each, two abreast from `md` up: the weather in Bergen
+  (MET Norway's forecast through `/api/weather`, cached 15 minutes per instance), the
+  training week (a dot per day trained, the weeks in a row at two or more, the next
+  session to start), the baby countdown, the budget (net worth and its change, free to
+  spend this month, and "Close October" until last month is recorded) and the to-dos.
+- **Modules out of focus:** the account page shows or hides each module in the menu, the
+  tab bar and on home, on the device (`src/lib/hidden-modules.ts`); golf starts hidden.
+  A hidden module keeps its pages and data.
+- **Order:** to-do, training, baby, budget, golf, in the sidebar and the tab bar; home has
+  its own (`HOME_ORDER`).
 
 ## Next steps, in order
+
+### 0. An exceptional app (asked 2026-11-06)
+
+Mats was tired of the UI. He chose a refreshed brass look over a colour per module or a
+light default; golf hidden (data kept); home with the training week, the budget this
+month, baby and to-dos, and the weather in Bergen; the month closed by confirming what
+the budget filled in. Done in the first pass: cards with a hairline, a soft shadow and a
+sheen in the dark (`.bg-card.rounded-card`), larger page titles, `eyebrow` and `figure`
+utilities, the new home and the month's cash flow filled in from the budget ("Confirm
+month"). Left:
+
+- [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
+      page by page.
+- [ ] Training: what to change there (Mats asked "anything we can fix?"); ideas in the PR.
+- [ ] Asset values on the month page are still typed one by one; a bank account that
+      did not change could be kept with one tap.
 
 Pruned 2026-10-24: what is built is in the status above, git history and the PRs; only
 what is left stays here.
@@ -182,7 +206,8 @@ from a video. Known so far:
 
 Sketches: https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd. Dark and light themes as
 tokens in `src/index.css`; Barlow Condensed for headings and figures, Barlow for text;
-one `page-title` size. Lists with thin dividers, at most one card per screen. Brass
+one `page-title` size. Lists with thin dividers; home is cards (2026-11-06), other pages at
+most one card per screen. Brass
 (`--highlight`) only for the main button, the current navigation item and small
 highlights, never large surfaces. On a phone one floating tab bar (hidden during a
 workout): the modules on home, home plus the module's pages inside one; tapping the
@@ -230,6 +255,12 @@ in the middle beside the sidebar in one of three widths: `max-w-xl` for one card
   `VEGVESEN_API_KEY` in all environments.
 
 ## Gotchas found so far
+
+- **MET Norway refuses a request without an identifying User-Agent** and asks for the
+  source to be named (CC BY 4.0), so the forecast is fetched by the API with
+  `tyldum.app github.com/maattss/tyldum-app`, and the weather card says "Yr, fra
+  Meteorologisk institutt". Not reachable from Claude's cloud sessions; parsed from
+  recorded examples in `server/modules/weather/met.test.ts`.
 
 - **A blob's object URL must not be revoked in a plain effect cleanup** while the URL
   comes from a memo: React's strict mode unmounts and mounts again in development, so the

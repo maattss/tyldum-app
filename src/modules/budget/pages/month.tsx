@@ -18,9 +18,14 @@ import {
   useSaveCashFlow,
   useSaveMonthValues,
 } from "@/modules/budget/queries";
-import { type BudgetItem, isDueIn, loanItems, planFor } from "@/modules/budget/domain/budget-items";
+import {
+  type BudgetItem,
+  isDueIn,
+  type MonthPlan,
+  planFor,
+} from "@/modules/budget/domain/budget-items";
 import type { Valuation } from "@/modules/budget/domain/estimate";
-import { withRentalEvents } from "@/modules/budget/domain/rental";
+import { householdItems } from "@/modules/budget/domain/rental";
 import { formatNumber, MINUS_SIGN, type Ore } from "@/modules/budget/domain/money";
 import { toInputValue } from "@/modules/budget/domain/money-input";
 import {
@@ -85,6 +90,8 @@ const en = {
   setUpEstimate: "Turn on the estimate",
   setUpLoan: "Add the repayment plan",
   loadFailed: "Could not load this. Try reloading the page.",
+  prefilled: "Filled in from the budget. Change what was different this month, then confirm.",
+  confirm: "Confirm month",
 };
 
 const no: typeof en = {
@@ -122,6 +129,8 @@ const no: typeof en = {
   setUpEstimate: "Slå på estimat",
   setUpLoan: "Legg inn nedbetalingsplan",
   loadFailed: "Kunne ikke hente dette. Prøv å laste inn siden på nytt.",
+  prefilled: "Fylt inn fra budsjettet. Endre det som var annerledes denne måneden, og bekreft.",
+  confirm: "Bekreft måneden",
 };
 
 const messages = { en, no };
@@ -175,7 +184,8 @@ export function MonthPage() {
       <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">
         <section className="max-w-md lg:max-w-none">
           <h2 className="mb-4 font-medium">{t.cashFlow}</h2>
-          {finances.isPending ? (
+          {/* Everything the budget is built from, so the filled-in figures are whole. */}
+          {finances.isPending || items.isPending || assets.isPending || rentals.isPending ? (
             <Skeleton className="h-40" />
           ) : finances.isError ? (
             <LoadError />
@@ -185,6 +195,19 @@ export function MonthPage() {
               key={monthKey(at)}
               at={at}
               saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
+              plan={
+                items.data
+                  ? planFor(
+                      householdItems(
+                        items.data,
+                        assets.data?.portfolio,
+                        rentals.data?.events ?? [],
+                        at,
+                      ),
+                      at,
+                    )
+                  : null
+              }
             />
           )}
         </section>
@@ -217,8 +240,9 @@ export function MonthPage() {
               at={at}
               // Loans with terms add their term; until the assets load, the entered items.
               // Rentals' empty months and one-off costs change the month too.
-              items={withRentalEvents(
-                [...items.data, ...(assets.data ? loanItems(assets.data.portfolio, at) : [])],
+              items={householdItems(
+                items.data,
+                assets.data?.portfolio,
                 rentals.data?.events ?? [],
                 at,
               )}
@@ -255,11 +279,29 @@ export function MonthPage() {
   );
 }
 
-function CashFlowForm({ at, saved }: { at: YearMonth; saved: MonthlyFinance | undefined }) {
-  const [draft, setDraft] = useState<CashFlowDraft>(() => ({
-    income: toInputValue(saved?.incomeOre ?? null),
-    spending: toInputValue(saved?.spendingOre ?? null),
-  }));
+/**
+ * Income and spending for the month. A month not yet recorded starts filled in from the
+ * budget (income from the fixed items, spending as all but the planned saving), marked as
+ * such, so closing an ordinary month is one tap: only what differed needs typing.
+ */
+function CashFlowForm({
+  at,
+  saved,
+  plan,
+}: {
+  at: YearMonth;
+  saved: MonthlyFinance | undefined;
+  plan: MonthPlan | null;
+}) {
+  const prefilled = saved === undefined && plan !== null && plan.income > 0;
+  const [draft, setDraft] = useState<CashFlowDraft>(() =>
+    prefilled
+      ? { income: toInputValue(plan.income), spending: toInputValue(plan.income - plan.saving) }
+      : {
+          income: toInputValue(saved?.incomeOre ?? null),
+          spending: toInputValue(saved?.spendingOre ?? null),
+        },
+  );
   const [errors, setErrors] = useState<Partial<Record<keyof CashFlowDraft, string>>>({});
   const save = useSaveCashFlow(at);
   const t = useMessages(messages);
@@ -285,6 +327,11 @@ function CashFlowForm({ at, saved }: { at: YearMonth; saved: MonthlyFinance | un
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
+      {prefilled && (
+        <p className="border-highlight/40 bg-highlight/5 rounded-xl border px-3 py-2.5 text-sm">
+          {t.prefilled}
+        </p>
+      )}
       {(["income", "spending"] as const).map((field) => (
         <div key={field} className="space-y-2">
           <Label htmlFor={field}>{common[field]}</Label>
@@ -304,7 +351,7 @@ function CashFlowForm({ at, saved }: { at: YearMonth; saved: MonthlyFinance | un
           {t.savedLabel} <Amount ore={savings} />
         </p>
         <Button type="submit" pending={save.isPending}>
-          {common.save}
+          {prefilled ? t.confirm : common.save}
         </Button>
       </div>
     </form>

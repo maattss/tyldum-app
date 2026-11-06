@@ -11,7 +11,7 @@ export const trainingModule: AppModule = {
     en: "The next session of the rotation, logged set by set, with the weight to use today.",
     no: "Neste økt i rotasjonen, logget sett for sett, med vekten du skal bruke i dag.",
   },
-  home: { kind: "card", Component: lazy(() => import("./components/home-card")) },
+  home: { wide: true, Component: lazy(() => import("./components/home-card")) },
   nav: [
     {
       path: "",

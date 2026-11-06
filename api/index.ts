@@ -12,6 +12,7 @@ import { fetchHousePriceIndex } from "../server/modules/budget/integrations/ssb.
 import { vegvesenLookup } from "../server/modules/budget/integrations/vegvesen.js";
 import { GOLF_MODEL } from "../server/modules/golf/ai.js";
 import { TRAINING_MODEL } from "../server/modules/training/ai/prompts.js";
+import { metWeather } from "../server/modules/weather/met.js";
 
 /**
  * The one Vercel Function behind /api. vercel.json rewrites every /api/* path here and
@@ -26,6 +27,7 @@ const integrations = {
   prices: yahooPrices(),
   rates: norgesBankRates(),
   cronSecret: process.env.CRON_SECRET ?? null,
+  weather: metWeather(),
   // A plain "provider/model" string goes through Vercel AI Gateway, which the function
   // authenticates to with its OIDC token, so there is no provider key to keep.
   trainingModel: TRAINING_MODEL,

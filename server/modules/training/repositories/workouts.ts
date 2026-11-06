@@ -144,6 +144,22 @@ export async function completedBetween(db: Database, userId: string, from: IsoDa
   return row?.count ?? 0;
 }
 
+/** The days of the finished workouts from a day on, for the week and its streak. */
+export async function completedDatesSince(db: Database, userId: string, from: IsoDate) {
+  const rows = await db
+    .select({ performedOn: workouts.performedOn })
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        eq(workouts.state, "completed"),
+        gte(workouts.performedOn, from),
+      ),
+    );
+
+  return rows.map((row) => row.performedOn);
+}
+
 /** The latest finished workouts with every set, for the coach's prompt. */
 export async function recentWorkoutsWithSets(db: Database, userId: string, limit = 10) {
   const recent = await db

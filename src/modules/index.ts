@@ -4,6 +4,7 @@ import { golfModule } from "./golf/module";
 import { todoModule } from "./todo/module";
 import { trainingModule } from "./training/module";
 import type { QueryClient } from "@tanstack/react-query";
+import { useHiddenModules } from "@/lib/hidden-modules";
 import type { AppModule } from "./types";
 
 /** Every module, in the order they appear in navigation. */
@@ -15,6 +16,13 @@ export const modules: AppModule[] = [
   budgetModule,
   golfModule,
 ];
+
+/** The modules in the menu, the tab bar and on home: all but those hidden on the account page. */
+export function useVisibleModules(): AppModule[] {
+  const hidden = useHiddenModules();
+
+  return modules.filter((module) => !hidden.includes(module.id));
+}
 
 /** The module a pathname belongs to, if any. */
 export function moduleForPath(pathname: string): AppModule | undefined {

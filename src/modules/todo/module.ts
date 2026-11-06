@@ -11,7 +11,7 @@ export const todoModule: AppModule = {
     en: "Things to remember to do, so they are not forgotten.",
     no: "Ting å huske på, så de ikke blir glemt.",
   },
-  home: { kind: "row", Component: lazy(() => import("./components/home-row")) },
+  home: { wide: true, Component: lazy(() => import("./components/home-card")) },
   nav: [
     {
       path: "",
