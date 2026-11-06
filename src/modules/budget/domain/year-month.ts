@@ -95,3 +95,10 @@ export function monthLabel({ year, month }: YearMonth, locale: Locale): string {
 
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
+
+/** A month's name alone, "oktober". */
+export function monthName(at: YearMonth, locale: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { month: "long", timeZone: "UTC" }).format(
+    Date.UTC(at.year, at.month - 1, 15),
+  );
+}

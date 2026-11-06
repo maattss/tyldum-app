@@ -8,11 +8,17 @@ import { useAmounts } from "../amounts";
 import { planFor } from "../domain/budget-items";
 import { lastMove } from "../domain/portfolio";
 import { householdItems } from "../domain/rental";
-import { addMonths, currentYearMonth, monthKey, monthWindow } from "../domain/year-month";
+import {
+  addMonths,
+  currentYearMonth,
+  monthKey,
+  monthName,
+  monthWindow,
+} from "../domain/year-month";
 import { budgetMessages } from "../messages";
 import { useAssets, useBudgetItems, useFinances, useRentals } from "../queries";
 import { AmountsToggle } from "./amounts-toggle";
-import { CloseMonthLink, monthName } from "./close-month-link";
+import { CloseMonthLink } from "./close-month-link";
 
 const en = {
   label: "Budget",

@@ -1,8 +1,8 @@
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
-import { intlLocale, useLocale, useMessages } from "@/lib/i18n/context";
+import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import type { YearMonth } from "../domain/year-month";
+import { monthName, type YearMonth } from "../domain/year-month";
 
 const en = {
   close: (month: string) => `Close ${month}`,
@@ -15,13 +15,6 @@ const no: typeof en = {
 };
 
 const messages = { en, no };
-
-/** A month's name alone, "oktober". */
-export function monthName(at: YearMonth, locale: "en" | "no"): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), { month: "long", timeZone: "UTC" }).format(
-    Date.UTC(at.year, at.month - 1, 15),
-  );
-}
 
 /**
  * The way to close a month that is over but not recorded: to its month page, where income

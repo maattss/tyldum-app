@@ -7,7 +7,7 @@ import { CashFlowChart } from "@/modules/budget/components/charts";
 import { ValueChart } from "@/modules/budget/components/value-chart";
 import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
 import { ValuationAmount } from "@/modules/budget/components/valuation-amount";
-import { CloseMonthLink, monthName } from "@/modules/budget/components/close-month-link";
+import { CloseMonthLink } from "@/modules/budget/components/close-month-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -37,6 +37,7 @@ import {
   currentYearMonth,
   monthKey,
   monthLabel,
+  monthName,
   monthWindow,
   type YearMonth,
 } from "@/modules/budget/domain/year-month";
