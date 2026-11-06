@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigation } from "react-router";
+import { useRefreshing } from "@/hooks/use-data-status";
 
 /**
  * A thin line at the top while the next page is on its way, but only once it has taken
  * 150 ms: most pages open at once (their code is fetched ahead), and a line that flashes
  * for every tap would be noise. The current page stays on screen meanwhile.
+ *
+ * The same line while the data on screen is being fetched afresh (useRefreshing): what
+ * shows is from last time, and newer is on its way.
  */
 export function NavigationProgress() {
   const navigation = useNavigation();
@@ -22,7 +26,8 @@ export function NavigationProgress() {
     return () => clearTimeout(timer);
   }, [key]);
 
-  const shown = key !== null && slow === key;
+  const refreshing = useRefreshing();
+  const shown = (key !== null && slow === key) || refreshing;
 
   if (!shown) {
     return null;

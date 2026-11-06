@@ -67,17 +67,29 @@ export function rememberSession(user: HintedUser | null) {
  * This is no more than a guess about who will be signed in: it never grants access, since
  * the API checks the session cookie on every request. If the check finds no session, the
  * hint is dropped (see rememberSession) and the layout sends the visitor to sign-in as before.
+ * A check that fails is not an answer: the hint stays (see signedInUser).
  */
 export function useSignedInUser(): { user: HintedUser | null; isPending: boolean } {
-  const { data: session, isPending } = useSession();
+  const { data, isPending, error } = useSession();
   // Read once: rememberSession keeps storage up to date from here on.
   const [hint] = useState(readSessionHint);
-  // Optional chaining all the way: anything but a real session counts as signed out.
-  const confirmed = session?.user ?? null;
 
-  if (confirmed) {
-    return { user: confirmed, isPending: false };
+  return signedInUser({ user: data?.user ?? null, isPending, failed: error !== null }, hint);
+}
+
+/**
+ * Who the shell draws for. A check that failed (no connection, the service worker having
+ * started the app offline) says nothing about the session, so the hint stands in as it
+ * does while the check is pending; the API still refuses anything without the cookie.
+ */
+export function signedInUser(
+  check: { user: HintedUser | null; isPending: boolean; failed: boolean },
+  hint: HintedUser | null,
+): { user: HintedUser | null; isPending: boolean } {
+  // Optional chaining in the caller: anything but a real session counts as signed out.
+  if (check.user) {
+    return { user: check.user, isPending: false };
   }
 
-  return { user: isPending ? hint : null, isPending };
+  return { user: check.isPending || check.failed ? hint : null, isPending: check.isPending };
 }

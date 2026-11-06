@@ -1,5 +1,6 @@
 import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { AppSidebar } from "@/components/app-sidebar";
+import { OfflineNotice } from "@/components/data-status";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -43,6 +44,7 @@ export function AppLayout() {
               replaces this one at once, as in a native app (a slide-in on every tap read as
               stutter). Each page sets its own width (max-w-xl for one card, 3xl for lists
               and forms, 5xl for overviews) and sits in the middle beside the sidebar. */}
+          <OfflineNotice />
           <div key={pathname} className="*:mx-auto">
             <Outlet />
           </div>

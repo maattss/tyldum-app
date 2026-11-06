@@ -42,6 +42,19 @@ Mats alone: programs, profile and content are his, not a product for others.
   its length) and how far along (`/baby`).
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
+- **Instant start** (2026-11-06): a service worker (vite-plugin-pwa, Workbox, set up in
+  `vite.config.ts`) keeps each deploy's app, code, styles and Latin fonts on the phone and
+  opens the app from them at once. A newer deploy installs behind it and waits; the next
+  page change loads that page afresh, and the start takes the waiting deploy before
+  anything draws (`src/lib/service-worker.ts`). The last API answers are kept in
+  IndexedDB for a week (`src/lib/query-persist.ts`): a page shows them at once and the
+  thin line at the top shows while fresh ones are fetched (after 30 s, `staleTime`).
+  They are dropped when the API or the queries change (`scripts/data-version.ts`, a hash
+  of `server/`, contracts and queries), so a deploy of pages only keeps them; signing out
+  drops them too. Offline, a line over the page says so and how old the data is; a
+  change made offline waits while the app is open, and a toast says so. `/api` never
+  goes through the worker. A failed session check no longer counts as signed out. No
+  push yet.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left, and
   the crash log to copy.
 - **Home** (2026-11-06): a card each, two abreast from `md` up: the
@@ -77,6 +90,8 @@ after that: the coach's chat (bubbles, the box, the sheet), chips and badges wer
 pills and got the same corners; round stays only for dots, ticks, switches, progress bars
 and the avatar. Left:
 
+- [ ] Mats checks the instant and offline start on the iPhone (open the app once online,
+      then again, then in flight mode).
 - [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
       page by page.
 - [ ] Training: what to change there (Mats asked "anything we can fix?"); ideas in the PR.
@@ -267,6 +282,20 @@ in the middle beside the sidebar in one of three widths: `max-w-xl` for one card
   `VEGVESEN_API_KEY` in all environments.
 
 ## Gotchas found so far
+
+- **A new service worker must not take over an open app.** Workbox removes the old
+  deploy's files when the new worker activates, so a page the open app had not loaded yet
+  then fails ("react error", and a crash notice on the next start). The new worker waits
+  until the next page change, which loads that page afresh; the start then takes it
+  before anything draws.
+- **A top-level await in `main.tsx` doubles the start's files** (24 to 50: the bundler
+  splits the shared code differently). Chain on a promise instead.
+- **TanStack Query assumes online at the start** and hears only of changes after, so an
+  app opened offline believes it is online; `main.tsx` sets it from `navigator.onLine`.
+- **Test the service worker against `vp preview` with `/api` mocked**: the preview
+  answers `/api` with index.html, which the app reads as signed out. Its answers carry
+  `Vary: Origin`, so a cache lookup needs `ignoreVary`. A rebuild that changes only a
+  comment changes no file, so no new worker.
 
 - **A grid item's minimum width is its content's**, so one `truncate`d line inside a card
   on home widened the page past the phone's screen (and so did a glow positioned outside
