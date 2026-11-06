@@ -6,6 +6,7 @@ import { useFocusedPage } from "@/lib/focused";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
 import { cn } from "@/lib/utils";
+import { QuickActions } from "@/components/quick-actions";
 import { isCurrent, moduleForPath, prefetchPage, useVisibleModules } from "@/modules";
 import type { ComponentType } from "react";
 
@@ -27,8 +28,12 @@ type Tab = {
  *
  * Smooth as a native bar: it is never rebuilt, the current tab is marked by one pill
  * that slides to it, and it follows the tap at once (the page being opened, not the one
- * still shown while it loads). A solid background, as blurring what scrolls under it
- * made scrolling stutter on an iPhone.
+ * still shown while it loads).
+ *
+ * In glass (2026-11-06, Mats chose "B"): a capsule of icons where only the current tab
+ * carries its name, in a brass lens, and beside it on home and the modules' level a round
+ * button for what is done most (QuickActions). Blur stuttered on the old full-width bar; this one is smaller and on a
+ * layer of its own, and has to be checked on the iPhone.
  */
 export function MobileTabBar() {
   const location = useLocation();
@@ -69,14 +74,18 @@ export function MobileTabBar() {
       // Out of the way while the keyboard is up (see typing.ts).
       className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),1.25rem)] z-40 in-data-typing:hidden md:hidden"
     >
-      <Tabs set={inModule ? module.id : "modules"}>
-        <TabLink tab={home} />
-        {/* Inside a module, home is the way out rather than one of its pages. */}
-        {inModule && <span aria-hidden className="bg-border mx-0.5 h-7 w-px shrink-0" />}
-        {tabs.map((tab) => (
-          <TabLink key={tab.to} tab={tab} />
-        ))}
-      </Tabs>
+      <div className="mx-auto flex max-w-md items-center gap-2.5">
+        <Tabs set={inModule ? module.id : "modules"}>
+          <TabLink tab={home} />
+          {/* Inside a module, home is the way out rather than one of its pages. */}
+          {inModule && <span aria-hidden className="bg-foreground/15 h-6 w-px shrink-0" />}
+          {tabs.map((tab) => (
+            <TabLink key={tab.to} tab={tab} />
+          ))}
+        </Tabs>
+        {/* Inside a module its own pages need the room. */}
+        {!inModule && <QuickActions />}
+      </div>
     </nav>
   );
 }
@@ -124,14 +133,14 @@ function Tabs({ set, children }: { set: string; children: ReactNode }) {
   return (
     <div
       ref={bar}
-      className="bg-card relative mx-auto flex h-16 max-w-md items-center rounded-2xl border border-(--card-border) px-1.5 shadow-lg shadow-black/20"
+      className="glass relative flex h-15 min-w-0 flex-1 items-center gap-0.5 rounded-full px-1.5"
     >
       {pill && (
         <span
           aria-hidden
           style={style}
           className={cn(
-            "bg-muted absolute top-1.5 left-0 h-13 rounded-xl",
+            "glass-lens absolute top-1.5 left-0 h-12 rounded-full",
             slide &&
               "transition-[transform,width] duration-200 ease-out motion-reduce:transition-none",
           )}
@@ -160,21 +169,22 @@ function TabLink({ tab: { to, label, icon: Icon, current } }: { tab: Tab }) {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
       }}
+      aria-label={current ? undefined : label}
       className={cn(
-        // Above the pill, which marks the current one.
-        "press relative flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors",
-        current ? "text-highlight" : "text-muted-foreground active:bg-muted/40",
+        // Above the pill, which marks the current one. The others are an icon wide; the
+        // current one takes the rest, for its name.
+        "press relative flex h-12 items-center justify-center gap-1.5 rounded-full transition-colors",
+        current
+          ? "text-highlight min-w-0 flex-1 px-3.5"
+          : "text-foreground/75 active:bg-foreground/10 w-11 shrink-0",
       )}
     >
-      <Icon className="size-[22px]" />
-      <span
-        className={cn(
-          "max-w-full truncate px-0.5 text-[10px] leading-none",
-          current && "font-semibold",
-        )}
-      >
-        {label}
-      </span>
+      <Icon className="size-[22px] shrink-0" />
+      {current && (
+        <span className="animate-in fade-in truncate text-sm font-semibold duration-200">
+          {label}
+        </span>
+      )}
     </Link>
   );
 }

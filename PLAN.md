@@ -41,7 +41,9 @@ Mats alone: programs, profile and content are his, not a product for others.
   the baby is in cm and grams ("under 1 g" before week 8; with a drawing that grows with
   its length) and how far along (`/baby`).
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
-  pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
+  pages inside one), in glass since 2026-11-06: a capsule of icons where the current tab
+  carries its name in a brass lens, and beside it on the modules' level a round "+" for a
+  quick sheet (a to-do noted down, the next session started); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left, and
   the crash log to copy.
 - **Home** (2026-11-06): a card each, two abreast from `md` up: the
@@ -80,6 +82,8 @@ and the avatar. Left:
 - [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
       page by page.
 - [ ] Training: what to change there (Mats asked "anything we can fix?"); ideas in the PR.
+- [ ] The glass menu: check on the iPhone that scrolling under it does not stutter (blur
+      did on the old full-width bar). If it does: a smaller blur, or solid again.
 - [ ] Budget has five tabs on a phone (Overview, Month, Items, Rental, Assets); Rental
       could move under Assets or Items. Mats to choose.
 - [ ] Asset values on the month page are still typed one by one; a bank account that
