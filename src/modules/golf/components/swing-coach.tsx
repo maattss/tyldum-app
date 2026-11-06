@@ -76,7 +76,7 @@ export function SwingCoach({ swing, autoAsk }: { swing: SavedSwing; autoAsk: boo
 
   return (
     <section className="space-y-3">
-      <h2 className="font-medium">{t.title}</h2>
+      <h2 className="section-title">{t.title}</h2>
 
       {coach.isPending ? (
         <Thinking swing={swing} steps={t.steps} hint={t.waitHint} />

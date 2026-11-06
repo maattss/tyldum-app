@@ -5,19 +5,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { intlLocale, useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
 import { useSignedInUser } from "@/lib/session-hint";
-import { modules } from "@/modules";
-
-/** Home's own order: the next session and the due date at a glance, then the to-dos. */
-const HOME_ORDER = ["training", "baby", "todo"];
+import { cn } from "@/lib/utils";
+import { useVisibleModules } from "@/modules";
 
 /**
- * The front page: the day, then what each module wants to say, in HOME_ORDER: a card for
- * what to do next, or a row with a figure. A module with nothing for home is not on it.
+ * Home's own order (2026-11-06): the training week first, then the baby and the budget
+ * side by side where there is room, then the to-dos.
+ */
+const HOME_ORDER = ["training", "baby", "budget", "todo"];
+
+/**
+ * The front page: the day, then a card from each shown module in
+ * HOME_ORDER. Cards sit two abreast from md up; a wide one takes the whole row.
  */
 export function HomePage() {
   const { user } = useSignedInUser();
   const { locale } = useLocale();
   const t = useMessages(shellMessages);
+  const visible = useVisibleModules();
   // Read once: the page is not left open across midnight often enough to matter.
   const [today] = useState(() => new Date());
   const name = user?.name ?? "";
@@ -27,31 +32,23 @@ export function HomePage() {
     day: "numeric",
     month: "long",
   }).format(today);
-
-  // Rows next to each other share a list; a card stands on its own between them.
-  const groups: { kind: "card" | "row"; modules: typeof modules }[] = [];
-
-  for (const module of HOME_ORDER.flatMap((id) => modules.filter((each) => each.id === id))) {
-    const kind = module.home?.kind;
-    const last = groups.at(-1);
-
-    if (kind === undefined) {
-      continue;
-    }
-
-    if (kind === "row" && last?.kind === "row") {
-      last.modules.push(module);
-    } else {
-      groups.push({ kind, modules: [module] });
-    }
-  }
+  const cards = HOME_ORDER.flatMap((id) =>
+    visible.filter((module) => module.id === id && module.home),
+  );
 
   return (
-    <div className="max-w-xl space-y-7">
-      <div className="flex items-center justify-between gap-4">
+    <div className="relative isolate max-w-5xl">
+      {/* A faint brass glow behind the greeting, the one flourish on the page. */}
+      <div
+        aria-hidden
+        className="from-highlight/10 pointer-events-none absolute inset-x-0 -top-24 -z-10 h-64 rounded-full bg-radial to-transparent to-70% blur-2xl"
+      />
+      <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <p className="text-muted-foreground text-sm first-letter:uppercase">{day}</p>
-          <h1 className="page-title">{firstName ? t.greeting(firstName) : t.home}</h1>
+          <h1 className="page-title">
+            {firstName ? t.greeting(firstName, today.getHours()) : t.home}
+          </h1>
         </div>
         {/* The account lives here on a phone, where the tab bar has no room for it. */}
         <Link
@@ -63,31 +60,20 @@ export function HomePage() {
         </Link>
       </div>
 
-      {groups.map((group) =>
-        group.kind === "card" ? (
-          group.modules.map((module) => {
-            const Component = module.home!.Component;
+      {/* minmax(0, 1fr): a long line in a card is cut short rather than widening the page. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+        {cards.map((module) => {
+          const { Component, wide } = module.home!;
 
-            return (
-              <Suspense key={module.id} fallback={<Skeleton className="h-24 rounded-card" />}>
+          return (
+            <div key={module.id} className={cn("min-w-0", wide && "md:col-span-2")}>
+              <Suspense fallback={<Skeleton className="h-40 rounded-card" />}>
                 <Component />
               </Suspense>
-            );
-          })
-        ) : (
-          <div key={group.modules[0]!.id} className="divide-y">
-            {group.modules.map((module) => {
-              const Component = module.home!.Component;
-
-              return (
-                <Suspense key={module.id} fallback={<Skeleton className="my-4 h-6" />}>
-                  <Component />
-                </Suspense>
-              );
-            })}
-          </div>
-        ),
-      )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

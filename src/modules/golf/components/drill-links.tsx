@@ -17,7 +17,7 @@ export function DrillLinks({ ids }: { ids: string[] }) {
         <Link
           key={drill.id}
           to={`/golf/drills/${drill.id}`}
-          className="press bg-muted text-highlight hover:bg-muted/70 active:bg-muted/70 inline-flex min-h-9 items-center rounded-full px-3"
+          className="press bg-muted text-highlight hover:bg-muted/70 active:bg-muted/70 inline-flex min-h-9 items-center rounded-lg px-3"
         >
           {drill.name[locale]}
         </Link>

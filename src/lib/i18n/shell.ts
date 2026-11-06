@@ -7,7 +7,9 @@ const en = {
   signOut: "Sign out",
   theme: "Theme",
   language: "Language",
-  greeting: (name: string) => `Hi, ${name}`,
+  /** By the hour: morning until 10, evening from 18, night until 5. */
+  greeting: (name: string, hour: number) =>
+    `${hour < 5 ? "Good night" : hour < 10 ? "Good morning" : hour < 18 ? "Hi" : "Good evening"}, ${name}`,
   themes: { light: "Light", dark: "Dark", system: "System" },
 };
 
@@ -19,7 +21,8 @@ const no: typeof en = {
   signOut: "Logg ut",
   theme: "Tema",
   language: "Språk",
-  greeting: (name: string) => `Hei, ${name}`,
+  greeting: (name: string, hour: number) =>
+    `${hour < 5 ? "God natt" : hour < 10 ? "God morgen" : hour < 18 ? "Hei" : "God kveld"}, ${name}`,
   themes: { light: "Lyst", dark: "Mørkt", system: "System" },
 };
 

@@ -5,7 +5,7 @@ Work goes through a pull request: its preview gets its own database branch, CI c
 and merging to `main` deploys. Done work lives in git history and the PRs; this file keeps
 what the app is now and what is left.
 
-## Status — 2026-11-05
+## Status — 2026-11-06
 
 **Live:** https://tyldum.app (Mats signs in as `ma.tyldum@gmail.com`). The app is for
 Mats alone: programs, profile and content are his, not a product for others.
@@ -44,10 +44,46 @@ Mats alone: programs, profile and content are his, not a product for others.
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left, and
   the crash log to copy.
-- **Order:** to-do, training, baby, budget, golf, in the sidebar, the tab bar and on
-  home (to-dos, the next session, the baby countdown).
+- **Home** (2026-11-06): a card each, two abreast from `md` up: the
+  training week (a dot per day trained, the weeks in a row at two or more, the next
+  session to start), the baby countdown, the budget (net worth and its change, free to
+  spend this month, and "Close October" until last month is recorded) and the to-dos.
+- **Modules out of focus:** the account page shows or hides each module in the menu, the
+  tab bar and on home, on the device (`src/lib/hidden-modules.ts`); golf starts hidden.
+  A hidden module keeps its pages and data.
+- **Order:** to-do, training, baby, budget, golf, in the sidebar and the tab bar; home has
+  its own (`HOME_ORDER`).
 
 ## Next steps, in order
+
+### 0. An exceptional app (asked 2026-11-06)
+
+Mats was tired of the UI. He chose a refreshed brass look over a colour per module or a
+light default; golf hidden (data kept); home with the training week, the budget this
+month, baby and to-dos; the month closed by confirming what the budget filled in. The
+weather in Bergen was built and then dropped (Mats: not needed). Done: cards with a
+hairline, a soft shadow and a sheen in the dark (`.bg-card.rounded-card`), larger page
+titles, `eyebrow`, `figure` and `section-title` (section headings in the condensed face),
+the new home, the next session and net worth as their page's card, and the month's cash
+flow filled in from the budget ("Confirm month"). Then sharper and darker (Mats): radii
+from 20 to 14 px on cards and 12 px elsewhere, buttons and the tab bar no longer pills,
+the dark page near black (`#030404`) with cards a step up and a crisp hairline instead of
+shadow and sheen. Then: net worth's chart in brass (one line, nothing to tell apart; the
+charts with several series keep their contrasting colours), the overview's tiles on the
+latest recorded month with "Close October" instead of a notice of zeros, the change on
+home as a percentage too (shown with the amounts hidden, since the month it last moved),
+and one "Ask the coach" on the next session instead of two. A review of every page
+after that: the coach's chat (bubbles, the box, the sheet), chips and badges were still
+pills and got the same corners; round stays only for dots, ticks, switches, progress bars
+and the avatar. Left:
+
+- [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
+      page by page.
+- [ ] Training: what to change there (Mats asked "anything we can fix?"); ideas in the PR.
+- [ ] Budget has five tabs on a phone (Overview, Month, Items, Rental, Assets); Rental
+      could move under Assets or Items. Mats to choose.
+- [ ] Asset values on the month page are still typed one by one; a bank account that
+      did not change could be kept with one tap.
 
 Pruned 2026-10-24: what is built is in the status above, git history and the PRs; only
 what is left stays here.
@@ -182,7 +218,8 @@ from a video. Known so far:
 
 Sketches: https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd. Dark and light themes as
 tokens in `src/index.css`; Barlow Condensed for headings and figures, Barlow for text;
-one `page-title` size. Lists with thin dividers, at most one card per screen. Brass
+one `page-title` size. Lists with thin dividers; home is cards (2026-11-06), other pages at
+most one card per screen. Brass
 (`--highlight`) only for the main button, the current navigation item and small
 highlights, never large surfaces. On a phone one floating tab bar (hidden during a
 workout): the modules on home, home plus the module's pages inside one; tapping the
@@ -230,6 +267,11 @@ in the middle beside the sidebar in one of three widths: `max-w-xl` for one card
   `VEGVESEN_API_KEY` in all environments.
 
 ## Gotchas found so far
+
+- **A grid item's minimum width is its content's**, so one `truncate`d line inside a card
+  on home widened the page past the phone's screen (and so did a glow positioned outside
+  it). Home's grid uses `minmax(0, 1fr)` and `min-w-0`; check `scrollWidth` against the
+  viewport on a phone-sized screen after layout changes.
 
 - **A blob's object URL must not be revoked in a plain effect cleanup** while the URL
   comes from a memo: React's strict mode unmounts and mounts again in development, so the

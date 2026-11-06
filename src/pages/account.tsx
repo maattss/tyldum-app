@@ -39,6 +39,9 @@ import {
   useMessages,
 } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
+import { setModuleHidden, useHiddenModules } from "@/lib/hidden-modules";
+import { modules } from "@/modules";
+import { cn } from "@/lib/utils";
 import { type Theme, useTheme } from "@/lib/theme/context";
 
 const passkeysKey = ["passkeys"] as const;
@@ -51,6 +54,12 @@ const THEMES: readonly Theme[] = ["light", "dark", "system"];
 const en = {
   preferences: "Preferences",
   preferencesHint: "How tyldum.app looks on this device.",
+  modulesTitle: "Modules",
+  modulesHint:
+    "What shows in the menu and on home on this device. A hidden module keeps its data and its pages.",
+  shown: "Shown",
+  hidden: "Hidden",
+  toggleModule: (name: string, shown: boolean) => (shown ? `Hide ${name}` : `Show ${name}`),
   passkeys: "Passkeys",
   passkeysHint: "Sign in with Face ID, Touch ID or a security key instead of your password.",
   addPasskey: "Add a passkey",
@@ -97,6 +106,12 @@ const en = {
 const no: typeof en = {
   preferences: "Innstillinger",
   preferencesHint: "Hvordan tyldum.app ser ut på denne enheten.",
+  modulesTitle: "Moduler",
+  modulesHint:
+    "Hva som vises i menyen og på hjem på denne enheten. En skjult modul beholder dataene og sidene sine.",
+  shown: "Vises",
+  hidden: "Skjult",
+  toggleModule: (name: string, shown: boolean) => (shown ? `Skjul ${name}` : `Vis ${name}`),
   passkeys: "Passnøkler",
   passkeysHint: "Logg inn med Face ID, Touch ID eller en sikkerhetsnøkkel i stedet for passord.",
   addPasskey: "Legg til passnøkkel",
@@ -160,6 +175,7 @@ export function AccountPage() {
       </section>
 
       <Preferences />
+      <Modules />
 
       <Passkeys />
       <ChangePassword />
@@ -191,7 +207,7 @@ function Preferences() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.preferences}</h2>
+      <h2 className="section-title">{t.preferences}</h2>
       <p className="text-muted-foreground text-sm">{t.preferencesHint}</p>
       <div className="mt-4 grid max-w-sm gap-4">
         <div className="space-y-2">
@@ -225,6 +241,60 @@ function Preferences() {
           </Select>
         </div>
       </div>
+    </section>
+  );
+}
+
+/** Which modules show in the menu and on home; golf starts hidden. */
+function Modules() {
+  const hidden = useHiddenModules();
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+
+  return (
+    <section className="border-t pt-6">
+      <h2 className="section-title">{t.modulesTitle}</h2>
+      <p className="text-muted-foreground text-sm">{t.modulesHint}</p>
+      <ul className="mt-3 max-w-sm divide-y">
+        {modules.map((module) => {
+          const Icon = module.icon;
+          const shown = !hidden.includes(module.id);
+
+          return (
+            <li key={module.id}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={shown}
+                aria-label={t.toggleModule(module.name[locale], shown)}
+                onClick={() => setModuleHidden(module.id, shown)}
+                className="tap flex min-h-12 w-full items-center gap-3 text-left"
+              >
+                <Icon
+                  className={cn("size-5", shown ? "text-highlight" : "text-muted-foreground")}
+                />
+                <span className={cn("flex-1", !shown && "text-muted-foreground")}>
+                  {module.name[locale]}
+                </span>
+                <span
+                  aria-hidden
+                  className={cn(
+                    "relative h-6 w-10 rounded-full transition-colors",
+                    shown ? "bg-highlight" : "bg-input",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "bg-background absolute top-0.5 left-0.5 size-5 rounded-full shadow transition-transform",
+                      shown && "translate-x-4",
+                    )}
+                  />
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -281,7 +351,7 @@ function Passkeys() {
     <section className="border-t pt-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-medium">{t.passkeys}</h2>
+          <h2 className="section-title">{t.passkeys}</h2>
           <p className="text-muted-foreground text-sm">{t.passkeysHint}</p>
         </div>
         <Button size="sm" onClick={() => add.mutate()} pending={add.isPending}>
@@ -387,7 +457,7 @@ function ChangePassword() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.password}</h2>
+      <h2 className="section-title">{t.password}</h2>
       <form onSubmit={submit} className="mt-4 max-w-sm space-y-4">
         {/* Lets password managers file the change under the right account. */}
         <input type="hidden" autoComplete="username" />
@@ -439,7 +509,7 @@ function OtherSessions() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.otherDevices}</h2>
+      <h2 className="section-title">{t.otherDevices}</h2>
       <p className="text-muted-foreground text-sm">{t.otherDevicesHint}</p>
       <Button
         variant="outline"
@@ -468,7 +538,7 @@ function AiCredits() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.ai}</h2>
+      <h2 className="section-title">{t.ai}</h2>
       <p className="text-muted-foreground text-sm">{t.aiHint}</p>
       <div className="mt-4">
         {credits.isPending ? (
@@ -497,7 +567,7 @@ function Diagnostics() {
 
   return (
     <section className="border-t pt-6">
-      <h2 className="font-medium">{t.diagnostics}</h2>
+      <h2 className="section-title">{t.diagnostics}</h2>
       <p className="text-muted-foreground text-sm">{t.diagnosticsHint}</p>
       <Button
         variant="outline"

@@ -12,7 +12,7 @@ export function StatusBadge({ state, className }: { state: WorkoutState; classNa
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium",
         state === "completed" && "bg-highlight/10 text-highlight",
         state === "skipped" && "bg-muted text-muted-foreground",
         state === "in_progress" && "text-highlight border-highlight/40 border",

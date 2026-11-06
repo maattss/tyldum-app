@@ -532,12 +532,12 @@ function Results({
       </section>
 
       <section>
-        <h2 className="mb-3 font-medium">{t.results}</h2>
+        <h2 className="mb-3 section-title">{t.results}</h2>
         <SwingMeasurementList measurements={measurements} />
       </section>
 
       <form onSubmit={(event) => void submit(event)} className="bg-card space-y-4 rounded-card p-4">
-        <h2 className="font-medium">{t.save}</h2>
+        <h2 className="section-title">{t.save}</h2>
         {/* min-w-0 on the columns too: as grid items they keep their content's width, and
             Safari's date field has a minimum of its own that pushed past the box. */}
         <div className="grid gap-4 sm:grid-cols-2">

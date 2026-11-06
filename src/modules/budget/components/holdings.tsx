@@ -182,7 +182,7 @@ export function Holdings({ asset, portfolio }: { asset: PortfolioAsset; portfoli
   return (
     <section className="mt-8 border-t pt-6">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-medium">{t.title}</h2>
+        <h2 className="section-title">{t.title}</h2>
         <TradeDialog asset={asset} />
       </div>
       <p className="text-muted-foreground text-sm">{trades.length === 0 ? t.empty : t.hint}</p>

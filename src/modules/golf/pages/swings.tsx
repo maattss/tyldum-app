@@ -135,7 +135,7 @@ export function SwingsPage() {
 
       {unsaved.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-2 font-medium">{t.onPhone}</h2>
+          <h2 className="mb-2 section-title">{t.onPhone}</h2>
           <ul className="divide-y border-y">
             {unsaved.map((video) => (
               <li key={video.key} className="flex items-center gap-3">
@@ -161,7 +161,7 @@ export function SwingsPage() {
       )}
 
       <section className="mb-8">
-        <h2 className="mb-2 font-medium">{t.saved}</h2>
+        <h2 className="mb-2 section-title">{t.saved}</h2>
         {saved.isPending ? (
           <Skeleton className="h-40" />
         ) : saved.isError ? (
@@ -178,7 +178,7 @@ export function SwingsPage() {
       </section>
 
       <section className="bg-card rounded-card p-4">
-        <h2 className="mb-2 font-medium">{t.tipsTitle}</h2>
+        <h2 className="mb-2 section-title">{t.tipsTitle}</h2>
         <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
           {t.tips.map((tip) => (
             <li key={tip}>{tip}</li>

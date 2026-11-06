@@ -188,7 +188,7 @@ function AssetsOverview({ portfolio }: { portfolio: Portfolio }) {
           { heading: common.liabilities, group: portfolio.owed(), empty: t.nothingOwed },
         ].map(({ heading, group, empty }) => (
           <section key={heading}>
-            <h2 className="mb-3 font-medium">{heading}</h2>
+            <h2 className="mb-3 section-title">{heading}</h2>
             {group.length === 0 ? (
               <p className="text-muted-foreground text-sm">{empty}</p>
             ) : (

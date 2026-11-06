@@ -153,7 +153,7 @@ function ExerciseList({ exercises }: { exercises: Exercise[] }) {
             <span className="font-medium">{exerciseName(exercise.name, locale)}</span>
             <span className="text-muted-foreground flex shrink-0 items-center gap-2 text-xs">
               {exercise.custom && (
-                <span className="bg-highlight/10 text-highlight rounded-full px-2 py-0.5 font-medium">
+                <span className="bg-highlight/10 text-highlight rounded-md px-2 py-0.5 font-medium">
                   {t.yours}
                 </span>
               )}

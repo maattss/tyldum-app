@@ -55,14 +55,14 @@ export function StatTile({
   const Arrow = direction > 0 ? ArrowUpRight : ArrowDownRight;
 
   return (
-    // The hero figure stands on the page; the smaller ones sit in quiet tiles beside it.
-    <div className={cn("min-w-0", hero ? "py-2" : "bg-card rounded-card px-3.5 py-3")}>
-      <div className={cn("text-muted-foreground", hero ? "text-sm" : "text-[13px]")}>{label}</div>
+    // The hero figure is the page's card; the smaller ones sit in quiet tiles beside it.
+    <div className={cn("bg-card min-w-0 rounded-card", hero ? "p-5" : "px-3.5 py-3")}>
+      <div className={cn(hero ? "eyebrow" : "text-muted-foreground text-[13px]")}>{label}</div>
       {/* Proportional digits: equal-width ones make a large standalone number look loose. */}
       <div
         className={cn(
-          "font-heading mt-0.5 font-semibold",
-          hero ? "text-[2.75rem] leading-none sm:text-5xl" : "text-xl",
+          "font-heading font-semibold tabular-nums",
+          hero ? "figure mt-2 text-[2.75rem] sm:text-5xl" : "mt-0.5 text-xl",
           ore < 0 && "text-bad",
         )}
       >

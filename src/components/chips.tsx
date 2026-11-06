@@ -25,7 +25,7 @@ export function Chips<T extends string | number | null>({
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "press min-h-11 rounded-full border px-4 text-sm",
+            "press min-h-11 rounded-lg border px-4 text-sm",
             option.value === value
               ? "bg-muted text-highlight border-transparent font-semibold"
               : "hover:bg-muted",

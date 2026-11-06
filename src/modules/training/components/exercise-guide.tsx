@@ -63,7 +63,7 @@ export function ExerciseGuide({ exercise }: { exercise: string }) {
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="mx-auto max-w-2xl gap-0 rounded-t-3xl p-0 pb-[max(env(safe-area-inset-bottom),1rem)]"
+        className="mx-auto max-w-2xl gap-0 rounded-t-2xl p-0 pb-[max(env(safe-area-inset-bottom),1rem)]"
       >
         <SheetHeader className="flex-row items-start justify-between gap-3">
           <div className="min-w-0">

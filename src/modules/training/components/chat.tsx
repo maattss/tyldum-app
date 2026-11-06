@@ -91,12 +91,14 @@ export function ChatLog({
 function Bubble({ role, children }: { role: ChatTurn["role"]; children: ReactNode }) {
   return (
     <div className={cn("flex", role === "user" ? "justify-end" : "justify-start")}>
+      {/* The app's card for the coach, a brass tint for what was asked, as the close-the-month
+          link: corners as sharp as everything else, the speaker's corner sharper still. */}
       <p
         className={cn(
-          "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-wrap",
+          "max-w-[85%] rounded-xl border px-3.5 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap",
           role === "user"
-            ? "bg-accent text-accent-foreground rounded-br-md"
-            : "bg-card rounded-bl-md",
+            ? "border-highlight/30 bg-highlight/10 rounded-br-sm"
+            : "bg-card rounded-bl-sm border-(--card-border)",
         )}
       >
         {children}
@@ -158,7 +160,7 @@ export function ChatComposer({
   return (
     <form
       onSubmit={(event) => void submit(event)}
-      className="bg-background flex items-end gap-1.5 rounded-3xl border p-1"
+      className="bg-card focus-within:border-highlight/50 flex items-end gap-1.5 rounded-xl border border-(--card-border) p-1 transition-colors"
     >
       <textarea
         ref={box}
@@ -180,7 +182,7 @@ export function ChatComposer({
       <Button
         type="submit"
         size="icon"
-        className="size-9 shrink-0 rounded-full md:size-9"
+        className="size-9 shrink-0 md:size-9"
         aria-label={sendLabel}
         // Keep the focus in the box. Otherwise the press takes it, the keyboard drops, the
         // sheet and the box move with it before the finger lifts, and the tap misses the

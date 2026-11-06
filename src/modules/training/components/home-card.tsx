@@ -1,13 +1,21 @@
+import { Check, Dumbbell, Flame } from "lucide-react";
 import { Link } from "react-router";
+import { HomeCard } from "@/components/home-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useLocale, useMessages } from "@/lib/i18n/context";
+import { intlLocale, useLocale, useMessages } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { addDays, fromIsoDate, type IsoDate, startOfIsoWeek } from "../domain/dates";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { formatNumber } from "../format";
 import { useToday } from "../queries";
 import { useBeginWorkout } from "../use-begin-workout";
 
 const en = {
+  label: "Training",
+  streak: (weeks: number) => `${weeks} weeks in a row`,
+  trained: "trained",
+  rest: "no workout",
   next: "Next session",
   inProgress: "Workout in progress",
   start: "Start",
@@ -18,6 +26,10 @@ const en = {
 };
 
 const no: typeof en = {
+  label: "Trening",
+  streak: (weeks: number) => `${weeks} uker på rad`,
+  trained: "trent",
+  rest: "ingen økt",
   next: "Neste økt",
   inProgress: "Økt pågår",
   start: "Start",
@@ -32,7 +44,7 @@ const messages = { en, no };
 /** How many exercises the card names before "+N more". */
 const NAMED = 2;
 
-/** The next session on the home page, startable from there. */
+/** The week and the next session on the home page, startable from there. */
 export default function TrainingHomeCard() {
   const today = useToday();
   const { begin, starting } = useBeginWorkout();
@@ -40,35 +52,25 @@ export default function TrainingHomeCard() {
   const t = useMessages(messages);
 
   if (today.isPending) {
-    return <Skeleton className="h-24 rounded-card" />;
+    return <Skeleton className="h-56 rounded-card" />;
   }
 
   if (today.isError) {
     return null;
   }
 
-  const { inProgress, phase, nextSessionId, thisWeek, suggestedWeights } = today.data;
+  const {
+    inProgress,
+    phase,
+    nextSessionId,
+    thisWeek,
+    suggestedWeights,
+    weekDays,
+    streakWeeks,
+    on,
+  } = today.data;
   const next = phase?.sessions.find((session) => session.id === nextSessionId);
-
-  if (inProgress) {
-    return (
-      <Card label={t.inProgress} title={`${inProgress.label}: ${inProgress.name}`}>
-        <Button asChild size="lg" className="h-11 px-5">
-          <Link to={`/training/workouts/${inProgress.id}`}>{t.carryOn}</Link>
-        </Button>
-      </Card>
-    );
-  }
-
-  if (!next) {
-    return (
-      <Card label={t.next} title={t.noProgram}>
-        {null}
-      </Card>
-    );
-  }
-
-  const named = next.exercises.slice(0, NAMED).map((exercise) => {
+  const named = (next?.exercises ?? []).slice(0, NAMED).map((exercise) => {
     const name = exerciseName(exercise.exercise.name, locale);
     const weight = suggestedWeights[exercise.id] ?? exercise.targetWeightKg;
 
@@ -78,51 +80,110 @@ export default function TrainingHomeCard() {
 
     return `${name} ${addsToBodyweight(exercise.exercise.name) ? "+" : ""}${formatNumber(weight, locale)}`;
   });
-  const rest = next.exercises.length - named.length;
+  const rest = (next?.exercises.length ?? 0) - named.length;
   const summary = [...named, ...(rest > 0 ? [t.more(rest)] : [])].join(" · ");
 
   return (
-    <Card
-      label={`${t.next} · ${t.thisWeek(thisWeek)}`}
-      title={`${next.label}: ${next.name}`}
-      summary={summary}
+    <HomeCard
+      to="/training"
+      icon={Dumbbell}
+      label={phase ? `${t.label} · ${phase.name}` : t.label}
+      aside={
+        streakWeeks > 1 && (
+          <span className="text-highlight flex items-center gap-1 text-sm font-medium">
+            <Flame className="size-4" />
+            {t.streak(streakWeeks)}
+          </span>
+        )
+      }
     >
-      <Button size="lg" className="h-11 px-5" disabled={starting} onClick={() => begin(next.id)}>
-        {t.start}
-      </Button>
-    </Card>
+      <WeekStrip on={on} trained={weekDays} />
+      <p className="text-muted-foreground mt-2 text-sm">{t.thisWeek(thisWeek)}</p>
+
+      <div className="mt-4 flex items-center gap-3 border-t pt-4">
+        <Link
+          to="/training"
+          className="tap hover:bg-muted/50 -m-2 flex min-w-0 flex-1 flex-col rounded-xl p-2"
+        >
+          <span className="text-muted-foreground text-[13px]">
+            {inProgress ? t.inProgress : t.next}
+          </span>
+          <span className="font-heading truncate text-xl leading-tight font-bold">
+            {inProgress
+              ? `${inProgress.label}: ${inProgress.name}`
+              : next
+                ? `${next.label}: ${next.name}`
+                : t.noProgram}
+          </span>
+          {!inProgress && next && (
+            <span className="text-muted-foreground truncate text-[13px]">{summary}</span>
+          )}
+        </Link>
+        {inProgress ? (
+          <Button asChild size="lg" className="h-11 shrink-0 px-5">
+            <Link to={`/training/workouts/${inProgress.id}`}>{t.carryOn}</Link>
+          </Button>
+        ) : (
+          next && (
+            <Button
+              size="lg"
+              className="h-11 shrink-0 px-5"
+              disabled={starting}
+              onClick={() => begin(next.id)}
+            >
+              {t.start}
+            </Button>
+          )
+        )}
+      </div>
+    </HomeCard>
   );
 }
 
 /**
- * A compact card: what is next on the left in a few lines, the one button on the right,
- * so it does not crowd out the rest of home.
+ * Monday to Sunday as seven dots: filled where a workout was finished, a ring around
+ * today, faint for the days still to come.
  */
-function Card({
-  label,
-  title,
-  summary,
-  children,
-}: {
-  label: string;
-  title: string;
-  summary?: string;
-  children: React.ReactNode;
-}) {
+function WeekStrip({ on, trained }: { on: IsoDate; trained: readonly IsoDate[] }) {
+  const { locale } = useLocale();
+  const monday = startOfIsoWeek(on);
+  const weekday = new Intl.DateTimeFormat(intlLocale(locale), { weekday: "narrow" });
+
   return (
-    <section className="bg-card animate-in fade-in flex items-center gap-3 rounded-card p-4 duration-500">
-      {/* The card's text is the way into Training, not only the small label above it. */}
-      <Link
-        to="/training"
-        className="tap hover:bg-muted/50 group -m-2 flex min-w-0 flex-1 flex-col rounded-xl p-2"
-      >
-        <span className="text-muted-foreground group-hover:text-highlight text-[13px]">
-          {label}
-        </span>
-        <h2 className="font-heading truncate text-xl leading-tight font-bold">{title}</h2>
-        {summary && <p className="text-muted-foreground truncate text-[13px]">{summary}</p>}
-      </Link>
-      {children && <div className="shrink-0">{children}</div>}
-    </section>
+    <ol className="grid grid-cols-7 gap-1.5">
+      {Array.from({ length: 7 }, (_, index) => {
+        const day = addDays(monday, index);
+        const done = trained.includes(day);
+        const isToday = day === on;
+
+        return (
+          <li key={day} className="flex flex-col items-center gap-1.5">
+            <span
+              className={cn(
+                "text-[11px] font-medium uppercase",
+                isToday ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {weekday.format(fromIsoDate(day))}
+            </span>
+            <span
+              className={cn(
+                "flex size-9 items-center justify-center rounded-full transition-colors",
+                done ? "bg-highlight text-primary-foreground" : "bg-muted",
+                isToday && !done && "ring-highlight ring-2 ring-inset",
+                day > on && "border-input border bg-transparent",
+              )}
+            >
+              {done && <Check className="size-4" strokeWidth={3} />}
+              <span className="sr-only">{done ? t(locale).trained : t(locale).rest}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
+}
+
+function t(locale: "en" | "no") {
+  return messages[locale];
 }

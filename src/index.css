@@ -48,7 +48,7 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   /* Cards and tiles: one radius, rather than 20 px by hand here and 2xl there. */
-  --radius-card: 20px;
+  --radius-card: 14px;
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -89,7 +89,7 @@
   --chart-3: #3d4540;
   --chart-4: #b9b5aa;
   --chart-5: #18211d;
-  --radius: 1rem;
+  --radius: 0.75rem;
   --sidebar: #efede8;
   --sidebar-foreground: #151a17;
   --sidebar-primary: #18211d;
@@ -98,42 +98,50 @@
   --sidebar-accent-foreground: #151a17;
   --sidebar-border: #e3e1da;
   --sidebar-ring: #8a6a1e;
+  /* Cards stand off the page with a hairline and a soft shadow (the refresh, 2026-11-06). */
+  --card-border: #e6e3db;
+  --card-shadow: 0 1px 2px rgb(21 26 23 / 0.05);
+  --card-sheen: transparent;
 }
 
 .dark {
-  --background: #080a09;
-  --foreground: #e6e4dd;
-  --card: #101311;
-  --card-foreground: #e6e4dd;
-  --popover: #101311;
-  --popover-foreground: #e6e4dd;
+  /* Darker and sharper (2026-11-06): near-black page, cards a step up, crisp hairlines. */
+  --background: #030404;
+  --foreground: #f1eee7;
+  --card: #0b0d0c;
+  --card-foreground: #f1eee7;
+  --popover: #0d0f0e;
+  --popover-foreground: #f1eee7;
   --primary: #c9a758;
-  --primary-foreground: #080a09;
-  --secondary: #171b19;
-  --secondary-foreground: #e6e4dd;
-  --muted: #131715;
-  --muted-foreground: #8b958f;
-  --accent: #171b19;
-  --accent-foreground: #e6e4dd;
+  --primary-foreground: #030404;
+  --secondary: #121514;
+  --secondary-foreground: #f1eee7;
+  --muted: #111413;
+  --muted-foreground: #8f9993;
+  --accent: #141716;
+  --accent-foreground: #f1eee7;
   --highlight: #c9a758;
   --warning: #f59e0b;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: #1b1f1d;
-  --input: #282d2a;
+  --border: #1a1e1c;
+  --input: #262b28;
   --ring: #c9a758;
   --chart-1: #c9a758;
   --chart-2: #8b958f;
   --chart-3: #5c6660;
   --chart-4: #3a443f;
   --chart-5: #e6e4dd;
-  --sidebar: #0b0d0c;
-  --sidebar-foreground: #e6e4dd;
+  --sidebar: #060707;
+  --sidebar-foreground: #f1eee7;
   --sidebar-primary: #c9a758;
-  --sidebar-primary-foreground: #080a09;
-  --sidebar-accent: #131715;
-  --sidebar-accent-foreground: #e6e4dd;
-  --sidebar-border: #1b1f1d;
+  --sidebar-primary-foreground: #030404;
+  --sidebar-accent: #111413;
+  --sidebar-accent-foreground: #f1eee7;
+  --sidebar-border: #161a18;
   --sidebar-ring: #c9a758;
+  --card-border: rgb(241 238 231 / 0.08);
+  --card-shadow: none;
+  --card-sheen: none;
 }
 
 /* Chart palette, ported from the Laravel app and re-validated with the dataviz skill's
@@ -156,7 +164,7 @@
 }
 
 .dark {
-  --viz-grid: #1b1f1d;
+  --viz-grid: #161a18;
   --viz-1: #3987e5;
   --viz-2: #d95926;
   --viz-3: #199e70;
@@ -184,9 +192,48 @@
 /* Page titles: condensed, one size across the app. */
 @utility page-title {
   font-family: var(--font-heading);
-  font-size: 2rem;
-  line-height: 1.1;
+  font-size: 2.25rem;
+  line-height: 1.05;
   font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Every card: a hairline and a soft shadow, and in the dark a faint sheen at the top, so
+   cards read as surfaces rather than holes in the page. */
+@layer components {
+  .bg-card.rounded-card {
+    border: 1px solid var(--card-border);
+    background-image: var(--card-sheen);
+    box-shadow: var(--card-shadow);
+  }
+}
+
+/* A section's heading on a page: the condensed face, a step under the page title. */
+@utility section-title {
+  font-family: var(--font-heading);
+  font-size: 1.3125rem;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+/* A small label over a card's figure: quiet, spaced capitals. */
+@utility eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* A large figure: the condensed face, tabular so it does not jump as it changes. */
+@utility figure {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
 
 /* Motion: short and quiet. Pages rise 4 px into place, presses give a little, and sections

@@ -116,7 +116,7 @@ function HelpsWith({ drillId }: { drillId: string }) {
           <li key={cause.id}>
             <Link
               to={`/golf/faults/${fault.id}`}
-              className="press bg-muted hover:bg-muted/70 active:bg-muted/70 inline-flex min-h-11 items-center rounded-full px-4 text-sm"
+              className="press bg-muted hover:bg-muted/70 active:bg-muted/70 inline-flex min-h-11 items-center rounded-lg px-4 text-sm"
             >
               {fault.name[locale]}: {cause.name[locale].toLowerCase()}
             </Link>

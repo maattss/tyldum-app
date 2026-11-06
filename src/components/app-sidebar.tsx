@@ -27,7 +27,7 @@ import {
 import { signOut } from "@/lib/auth-client";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { shellMessages } from "@/lib/i18n/shell";
-import { isCurrent, modules, prefetchPage } from "@/modules";
+import { isCurrent, prefetchPage, useVisibleModules } from "@/modules";
 
 export function AppSidebar({ user }: { user: { name: string; email: string } }) {
   const client = useQueryClient();
@@ -35,6 +35,7 @@ export function AppSidebar({ user }: { user: { name: string; email: string } }) 
   const navigate = useNavigate();
   const { locale } = useLocale();
   const t = useMessages(shellMessages);
+  const modules = useVisibleModules();
 
   return (
     <Sidebar>

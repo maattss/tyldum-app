@@ -208,13 +208,13 @@ function Swing({ swing }: { swing: SavedSwing }) {
       <SwingCoach swing={swing} autoAsk={justSaved} />
 
       <section>
-        <h2 className="mb-3 font-medium">{t.results}</h2>
+        <h2 className="mb-3 section-title">{t.results}</h2>
         <SwingMeasurementList measurements={swing.measurements} />
       </section>
 
       {swing.notes && (
         <section>
-          <h2 className="mb-1 font-medium">{t.notes}</h2>
+          <h2 className="mb-1 section-title">{t.notes}</h2>
           <p className="text-sm whitespace-pre-line">{swing.notes}</p>
         </section>
       )}

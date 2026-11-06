@@ -202,7 +202,7 @@ function Stocks({
       </StatGrid>
 
       <section className="mt-8 border-t pt-5">
-        <h2 className="font-medium">{t.development}</h2>
+        <h2 className="section-title">{t.development}</h2>
         <p className="text-muted-foreground text-sm">{t.developmentCaption}</p>
         <div className="mt-3">
           <ValueChart

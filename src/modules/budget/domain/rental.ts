@@ -218,3 +218,16 @@ export function rentalEquity(
     returnBp: equity > 0 ? Math.round((yearResultAfterTax * 10_000) / equity) : null,
   };
 }
+
+/**
+ * Every item that counts in a month's household budget: the entered ones, each loan's
+ * term (once the assets are there) and the rentals' empty months and one-off costs.
+ */
+export function householdItems(
+  items: BudgetItem[],
+  portfolio: Portfolio | undefined,
+  events: RentalEvent[],
+  at: YearMonth,
+): BudgetItem[] {
+  return withRentalEvents([...items, ...(portfolio ? loanItems(portfolio, at) : [])], events, at);
+}
