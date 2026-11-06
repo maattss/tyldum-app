@@ -2,13 +2,14 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
-import { serviceWorker } from "./scripts/service-worker.ts";
+import { VitePWA } from "vite-plugin-pwa";
+import { dataVersion } from "./scripts/data-version.ts";
 
 // https://viteplus.dev/config/
 export default defineConfig({
   define: {
-    // Names the deploy, so answers kept on the phone from an earlier one are dropped.
-    __BUILD_ID__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? `local-${Date.now()}`),
+    // The data's shape, so answers kept on the phone from older API code are dropped.
+    __DATA_VERSION__: JSON.stringify(dataVersion(fileURLToPath(new URL(".", import.meta.url)))),
   },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
@@ -55,5 +56,43 @@ export default defineConfig({
       },
     ],
   },
-  plugins: lazyPlugins(() => [react(), tailwindcss(), serviceWorker()]),
+  plugins: lazyPlugins(() => [
+    react(),
+    tailwindcss(),
+    // The service worker (/sw.js, Workbox): each deploy's app kept on the phone and opened
+    // from it at once. A newer deploy waits until the next page change
+    // (src/lib/service-worker.ts). /api never goes through it.
+    VitePWA({
+      registerType: "prompt",
+      injectRegister: false,
+      // public/manifest.webmanifest stays as it is.
+      manifest: false,
+      workbox: {
+        // The app, its code and styles and the fonts' Latin subsets (æ, ø and å
+        // included). The rest (the golf model's 12 MB of WebAssembly, rarer subsets, the
+        // old .woff fallbacks) is kept the first time it loads, below.
+        globPatterns: ["index.html", "**/*.{js,css}", "assets/*-latin-[0-9]*.woff2"],
+        navigateFallback: "/index.html",
+        // The API, and files such as /manifest.webmanifest, are not pages.
+        navigateFallbackDenylist: [/^\/api\//, /\/[^/]+\.[^/]+$/],
+        // Named by their content's hash already.
+        dontCacheBustURLsMatching: /^assets\//,
+        cleanupOutdatedCaches: true,
+        // The first worker takes the open page at once; a newer one still waits (prompt).
+        clientsClaim: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "assets",
+              expiration: { maxEntries: 60 },
+              // Vite's preview answers `Vary: Origin`; a hashed file is the same either way.
+              matchOptions: { ignoreVary: true },
+            },
+          },
+        ],
+      },
+    }),
+  ]),
 });

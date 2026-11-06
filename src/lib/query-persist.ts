@@ -26,8 +26,10 @@ export const persistOptions: PersistQueryClientProviderProps["persistOptions"] =
     key: "tyldum-queries",
   }),
   maxAge: PERSIST_MAX_AGE_MS,
-  // Each deploy starts afresh: an answer shaped for the last deploy's pages could crash
-  // this one's.
-  buster: __BUILD_ID__,
-  dehydrateOptions: { shouldDehydrateQuery: shouldPersist },
+  // Dropped when the API or the queries change: an answer shaped for older code could
+  // crash newer pages. A deploy that changes only pages keeps them.
+  buster: __DATA_VERSION__,
+  // Paused changes are not kept: restored without their functions they could not be
+  // sent, only fail. They wait while the app is open (OfflineSaveNotice says so).
+  dehydrateOptions: { shouldDehydrateQuery: shouldPersist, shouldDehydrateMutation: () => false },
 };
