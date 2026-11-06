@@ -68,10 +68,17 @@ export default defineConfig({
       // public/manifest.webmanifest stays as it is.
       manifest: false,
       workbox: {
-        // The app, its code and styles and the fonts' Latin subsets (æ, ø and å
+        // The app (theme.js too, which runs before it, and the mark), its code and styles
+        // and the fonts' Latin subsets (æ, ø and å
         // included). The rest (the golf model's 12 MB of WebAssembly, rarer subsets, the
         // old .woff fallbacks) is kept the first time it loads, below.
-        globPatterns: ["index.html", "**/*.{js,css}", "assets/*-latin-[0-9]*.woff2"],
+        globPatterns: [
+          "index.html",
+          "theme.js",
+          "favicon.svg",
+          "**/*.{js,css}",
+          "assets/*-latin-[0-9]*.woff2",
+        ],
         navigateFallback: "/index.html",
         // The API, and files such as /manifest.webmanifest, are not pages.
         navigateFallbackDenylist: [/^\/api\//, /\/[^/]+\.[^/]+$/],
