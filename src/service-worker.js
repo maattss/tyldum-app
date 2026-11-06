@@ -4,16 +4,15 @@
 //
 // - Each deploy's files go into a cache of their own when the new worker installs, so the
 //   app starts from the phone and every page's code is there without a connection.
-// - Opening a page asks the network first, so a deploy shows at once, but falls back to
-//   the cached app after a few seconds or when offline (the gym's bad signal).
+// - Opening a page answers from the cache at once when this deploy is cached, and from
+//   the network otherwise (the first start). A newer deploy installs behind it and takes
+//   over at the next page change (src/lib/service-worker.ts).
 // - The API is never touched: data, sign-in and saved sets go to the network as before.
 
 /* global self, caches, fetch */
 
 const { version, precache } = self.__SW_BUILD__;
 const CACHE = `tyldum-${version}`;
-/** How long opening a page waits for the network before using the cached app. */
-const NETWORK_WAIT_MS = 3000;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -42,9 +41,6 @@ self.addEventListener("activate", (event) => {
           await caches.delete(name);
         }
       }
-
-      // The page's request starts while the worker starts, instead of after.
-      await self.registration.navigationPreload?.enable();
       await self.clients.claim();
     })(),
   );
@@ -77,21 +73,12 @@ async function cachedApp() {
 }
 
 /**
- * The network's page if it answers in time, otherwise the cached app. Only the cached app
- * matches the cached files, so the network's page is never stored here.
+ * The cached app at once, so the app starts without waiting on the network; the network
+ * only before this deploy is cached. The network's page is never stored here: only the
+ * cached app matches the cached files.
  */
-function openPage(event) {
-  const network = Promise.resolve(event.preloadResponse)
-    .then((preloaded) => preloaded ?? fetch(event.request))
-    .then(
-      async (response) => (response.ok ? response : ((await cachedApp()) ?? response)),
-      async (error) => (await cachedApp()) ?? Promise.reject(error),
-    );
-  const slow = new Promise((resolve) => setTimeout(resolve, NETWORK_WAIT_MS)).then(
-    async () => (await cachedApp()) ?? network,
-  );
-
-  return Promise.race([network, slow]);
+async function openPage(event) {
+  return (await cachedApp()) ?? fetch(event.request);
 }
 
 /**

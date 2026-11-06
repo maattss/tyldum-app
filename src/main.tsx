@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -11,7 +11,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { LocaleProvider } from "@/lib/i18n/provider";
 import { noteEvent, noteReactError, watchCrashes } from "@/lib/crash-log";
 import { createQueryClient } from "@/lib/query-client";
-import { registerServiceWorker } from "@/lib/service-worker";
+import { persistOptions } from "@/lib/query-persist";
+import { hasNewVersion, registerServiceWorker } from "@/lib/service-worker";
 import { ThemeProvider } from "@/lib/theme/provider";
 import { SetOutboxSync } from "@/modules/training/components/set-outbox-sync";
 import { leaveTyping, watchTyping } from "@/lib/typing";
@@ -37,6 +38,13 @@ let shown = location.pathname;
 router.subscribe((state) => {
   if (state.navigation.state === "idle" && state.location.pathname !== shown) {
     shown = state.location.pathname;
+
+    // A newer deploy took over: load it now, on the page just opened.
+    if (hasNewVersion()) {
+      location.reload();
+      return;
+    }
+
     // A field left focused on the page just left must not keep the tab bar hidden.
     leaveTyping(updateTyping);
     noteEvent("page", { path: shown });
@@ -52,7 +60,8 @@ createRoot(document.getElementById("root")!, {
     <AppErrorBoundary>
       <ThemeProvider>
         <LocaleProvider>
-          <QueryClientProvider client={queryClient}>
+          {/* The last answers from the phone first, then fresh ones (query-persist.ts). */}
+          <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
             <ClearCacheOnUserChange />
             {/* Sets logged without a connection, sent once there is one. */}
             <SetOutboxSync />
@@ -63,7 +72,7 @@ createRoot(document.getElementById("root")!, {
               {/* Web Vitals from real visits; switched on per project in Vercel. */}
               <SpeedInsights />
             </TooltipProvider>
-          </QueryClientProvider>
+          </PersistQueryClientProvider>
         </LocaleProvider>
       </ThemeProvider>
     </AppErrorBoundary>

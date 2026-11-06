@@ -42,12 +42,15 @@ Mats alone: programs, profile and content are his, not a product for others.
   its length) and how far along (`/baby`).
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
-- **Offline start** (2026-11-06): a service worker (`src/service-worker.js`, built as
+- **Instant start** (2026-11-06): a service worker (`src/service-worker.js`, built as
   `/sw.js` by `scripts/service-worker.ts`) keeps each deploy's app, code, styles and
-  Latin fonts on the phone. Opening a page asks the network first and uses the cached app
-  after 3 s or offline; `/api` is never touched, so data still needs a connection (pages
-  show skeletons offline; sets are held as before). A failed session check no longer
-  counts as signed out, so the shell draws for the last user offline. No push yet.
+  Latin fonts on the phone and opens the app from them at once; a newer deploy installs
+  behind it and is loaded at the next page change. The last API answers are kept in
+  IndexedDB for a week (`src/lib/query-persist.ts`), so a page shows them at once and
+  fetches fresh ones behind (after 30 s, `staleTime`), also offline; each deploy drops
+  them (`__BUILD_ID__`), and so does signing out. `/api` never goes through the worker.
+  A failed session check no longer counts as signed out, so the shell draws for the last
+  user offline. No push yet.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left, and
   the crash log to copy.
 - **Home** (2026-11-06): a card each, two abreast from `md` up: the
@@ -83,9 +86,8 @@ after that: the coach's chat (bubbles, the box, the sheet), chips and badges wer
 pills and got the same corners; round stays only for dots, ticks, switches, progress bars
 and the avatar. Left:
 
-- [ ] Mats checks the offline start on the iPhone (open the app once online, then in
-      flight mode). Next, if wanted: keep the last data too (TanStack Query persisted),
-      so pages show it offline instead of skeletons.
+- [ ] Mats checks the instant and offline start on the iPhone (open the app once online,
+      then again, then in flight mode).
 - [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
       page by page.
 - [ ] Training: what to change there (Mats asked "anything we can fix?"); ideas in the PR.

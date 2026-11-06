@@ -9,6 +9,15 @@ export function registerServiceWorker() {
     return;
   }
 
+  // A worker taking over from another is a newer deploy; the first one to install is not.
+  if (navigator.serviceWorker.controller) {
+    watchForNewVersion();
+  } else {
+    navigator.serviceWorker.addEventListener("controllerchange", watchForNewVersion, {
+      once: true,
+    });
+  }
+
   window.addEventListener(
     "load",
     () => {
@@ -27,4 +36,21 @@ export function registerServiceWorker() {
     },
     { once: true },
   );
+}
+
+let newVersion = false;
+
+function watchForNewVersion() {
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    newVersion = true;
+  });
+}
+
+/**
+ * Whether a newer deploy has taken over since the app started. The app started from the
+ * cached version at once; it moves to the new one at the next page change (main.tsx),
+ * not under a finger or mid-workout.
+ */
+export function hasNewVersion(): boolean {
+  return newVersion;
 }

@@ -6,6 +6,10 @@ import { serviceWorker } from "./scripts/service-worker.ts";
 
 // https://viteplus.dev/config/
 export default defineConfig({
+  define: {
+    // Names the deploy, so answers kept on the phone from an earlier one are dropped.
+    __BUILD_ID__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? `local-${Date.now()}`),
+  },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

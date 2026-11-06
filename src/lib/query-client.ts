@@ -2,6 +2,7 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { ApiError } from "./api/client";
 import { authClient } from "./auth-client";
 import { errorDetails, noteEvent } from "./crash-log";
+import { PERSIST_MAX_AGE_MS } from "./query-persist";
 
 /**
  * Retry a failed query only when trying again could help: a network error or a 5xx (a
@@ -36,7 +37,9 @@ export function createQueryClient() {
     defaultOptions: {
       // Fresh for half a minute: moving between pages does not refetch everything, and
       // every change the app makes invalidates what it touched anyway.
-      queries: { staleTime: 30_000, retry: shouldRetry },
+      // Kept as long as the copy on the phone (query-persist.ts), or an unused page's
+      // answer would be dropped from it after five minutes.
+      queries: { staleTime: 30_000, gcTime: PERSIST_MAX_AGE_MS, retry: shouldRetry },
     },
   });
 }
