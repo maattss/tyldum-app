@@ -124,14 +124,14 @@ function Tabs({ set, children }: { set: string; children: ReactNode }) {
   return (
     <div
       ref={bar}
-      className="bg-card relative mx-auto flex h-16 max-w-md items-center rounded-full border px-1.5 shadow-lg shadow-black/10"
+      className="bg-card relative mx-auto flex h-16 max-w-md items-center rounded-2xl border border-(--card-border) px-1.5 shadow-lg shadow-black/20"
     >
       {pill && (
         <span
           aria-hidden
           style={style}
           className={cn(
-            "bg-muted/70 absolute top-1.5 left-0 h-13 rounded-full",
+            "bg-muted absolute top-1.5 left-0 h-13 rounded-xl",
             slide &&
               "transition-[transform,width] duration-200 ease-out motion-reduce:transition-none",
           )}
@@ -162,7 +162,7 @@ function TabLink({ tab: { to, label, icon: Icon, current } }: { tab: Tab }) {
       }}
       className={cn(
         // Above the pill, which marks the current one.
-        "press relative flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-full transition-colors",
+        "press relative flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors",
         current ? "text-highlight" : "text-muted-foreground active:bg-muted/40",
       )}
     >

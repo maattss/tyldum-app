@@ -65,7 +65,10 @@ weather in Bergen was built and then dropped (Mats: not needed). Done: cards wit
 hairline, a soft shadow and a sheen in the dark (`.bg-card.rounded-card`), larger page
 titles, `eyebrow`, `figure` and `section-title` (section headings in the condensed face),
 the new home, the next session and net worth as their page's card, and the month's cash
-flow filled in from the budget ("Confirm month"). Left:
+flow filled in from the budget ("Confirm month"). Then sharper and darker (Mats): radii
+from 20 to 14 px on cards and 12 px elsewhere, buttons and the tab bar no longer pills,
+the dark page near black (`#030404`) with cards a step up and a crisp hairline instead of
+shadow and sheen. Left:
 
 - [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
       page by page.
