@@ -42,6 +42,12 @@ Mats alone: programs, profile and content are his, not a product for others.
   its length) and how far along (`/baby`).
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
+- **Offline start** (2026-11-06): a service worker (`src/service-worker.js`, built as
+  `/sw.js` by `scripts/service-worker.ts`) keeps each deploy's app, code, styles and
+  Latin fonts on the phone. Opening a page asks the network first and uses the cached app
+  after 3 s or offline; `/api` is never touched, so data still needs a connection (pages
+  show skeletons offline; sets are held as before). A failed session check no longer
+  counts as signed out, so the shell draws for the last user offline. No push yet.
 - **Account:** language, theme, passkeys, password, other devices, AI credits left, and
   the crash log to copy.
 - **Home** (2026-11-06): a card each, two abreast from `md` up: the
@@ -77,6 +83,9 @@ after that: the coach's chat (bubbles, the box, the sheet), chips and badges wer
 pills and got the same corners; round stays only for dots, ticks, switches, progress bars
 and the avatar. Left:
 
+- [ ] Mats checks the offline start on the iPhone (open the app once online, then in
+      flight mode). Next, if wanted: keep the last data too (TanStack Query persisted),
+      so pages show it offline instead of skeletons.
 - [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
       page by page.
 - [ ] Training: what to change there (Mats asked "anything we can fix?"); ideas in the PR.
@@ -267,6 +276,12 @@ in the middle beside the sidebar in one of three widths: `max-w-xl` for one card
   `VEGVESEN_API_KEY` in all environments.
 
 ## Gotchas found so far
+
+- **A cache lookup honours `Vary`**: Vite's preview answers `Vary: Origin`, and a module
+  script's request carries an Origin the service worker's install did not, so every file
+  missed the cache offline. The worker matches with `ignoreVary` (the files are hashed).
+  Test it against `vp preview` with `/api` mocked: the preview answers `/api` with
+  index.html, which the app reads as signed out.
 
 - **A grid item's minimum width is its content's**, so one `truncate`d line inside a card
   on home widened the page past the phone's screen (and so did a glow positioned outside

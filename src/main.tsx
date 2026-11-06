@@ -11,6 +11,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { LocaleProvider } from "@/lib/i18n/provider";
 import { noteEvent, noteReactError, watchCrashes } from "@/lib/crash-log";
 import { createQueryClient } from "@/lib/query-client";
+import { registerServiceWorker } from "@/lib/service-worker";
 import { ThemeProvider } from "@/lib/theme/provider";
 import { SetOutboxSync } from "@/modules/training/components/set-outbox-sync";
 import { leaveTyping, watchTyping } from "@/lib/typing";
@@ -26,6 +27,9 @@ const updateTyping = watchTyping();
 
 // Every page's code, a moment after the start has drawn, so no tap waits for it.
 window.addEventListener("load", () => setTimeout(() => preloadPages(), 1500), { once: true });
+
+// The app and its files kept on the phone, so it starts without waiting on the network.
+registerServiceWorker();
 
 // Where the app goes, so a crash's log says what led up to it.
 let shown = location.pathname;

@@ -12,7 +12,9 @@ import { rememberSession } from "@/lib/session-hint";
  * this check is about, so clearing it would only throw away the start-up's requests.
  */
 export function ClearCacheOnUserChange() {
-  const { data, isPending } = useSession();
+  const { data, isPending: checking, error } = useSession();
+  // A check that failed (offline) is no answer: neither a new user nor signed out.
+  const isPending = checking || error !== null;
   // Optional chaining all the way: anything but a real session counts as signed out.
   const user = data?.user ?? null;
   const userId = user?.id ?? null;
