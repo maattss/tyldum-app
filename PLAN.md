@@ -68,11 +68,17 @@ the new home, the next session and net worth as their page's card, and the month
 flow filled in from the budget ("Confirm month"). Then sharper and darker (Mats): radii
 from 20 to 14 px on cards and 12 px elsewhere, buttons and the tab bar no longer pills,
 the dark page near black (`#030404`) with cards a step up and a crisp hairline instead of
-shadow and sheen. Left:
+shadow and sheen. Then: net worth's chart in brass (one line, nothing to tell apart; the
+charts with several series keep their contrasting colours), the overview's tiles on the
+latest recorded month with "Close October" instead of a notice of zeros, the change on
+home as a percentage too (shown with the amounts hidden, since the month it last moved),
+and one "Ask the coach" on the next session instead of two. Left:
 
 - [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
       page by page.
 - [ ] Training: what to change there (Mats asked "anything we can fix?"); ideas in the PR.
+- [ ] Budget has five tabs on a phone (Overview, Month, Items, Rental, Assets); Rental
+      could move under Assets or Items. Mats to choose.
 - [ ] Asset values on the month page are still typed one by one; a bank account that
       did not change could be kept with one tap.
 

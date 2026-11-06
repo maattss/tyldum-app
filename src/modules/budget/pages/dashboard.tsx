@@ -1,4 +1,4 @@
-import { Info, PencilLine } from "lucide-react";
+import { PencilLine } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { AllocationBar } from "@/modules/budget/components/allocation-bar";
@@ -7,7 +7,7 @@ import { CashFlowChart } from "@/modules/budget/components/charts";
 import { ValueChart } from "@/modules/budget/components/value-chart";
 import { StatGrid, StatTile } from "@/modules/budget/components/stat-tile";
 import { ValuationAmount } from "@/modules/budget/components/valuation-amount";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { CloseMonthLink, monthName } from "@/modules/budget/components/close-month-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -33,7 +33,9 @@ import {
 } from "@/modules/budget/domain/portfolio";
 import { isStockAccount, stockHoldings } from "@/modules/budget/domain/stocks";
 import {
+  addMonths,
   currentYearMonth,
+  monthKey,
   monthLabel,
   monthWindow,
   type YearMonth,
@@ -59,9 +61,6 @@ const en = {
   sincePrevious: "since previous recorded month",
   includesEstimates: "includes estimated values",
   vsLastMonth: "vs last month",
-  nothingEnteredTitle: "Nothing entered for this month yet",
-  nothingEnteredBody:
-    "Income, spending and saved stay at zero until you record this month's cash flow.",
   netWorthCaption:
     "Assets minus liabilities: shares and funds day by day, the rest with each month's value",
   netWorthDescription: "Net worth over time",
@@ -90,9 +89,6 @@ const no: typeof en = {
   sincePrevious: "siden forrige registrerte måned",
   includesEstimates: "inkluderer estimerte verdier",
   vsLastMonth: "mot forrige måned",
-  nothingEnteredTitle: "Ingenting registrert for denne måneden ennå",
-  nothingEnteredBody:
-    "Inntekt, utgifter og spart står på null til du registrerer kontantstrømmen for denne måneden.",
   netWorthCaption:
     "Eiendeler minus gjeld: aksjer og fond dag for dag, resten med hver måneds verdi",
   netWorthDescription: "Formue over tid",
@@ -167,8 +163,15 @@ function Overview({
 }) {
   const window = monthWindow(now, CHART_MONTHS);
   const netWorthSeries = portfolio.netWorthSeries(window);
-  const cashFlow = compareWithPreviousMonth(finances, now);
+  // The latest recorded month, since the current one is recorded only once it is over:
+  // tiles at zero with a notice all month said nothing.
+  const latest = [...finances].sort((a, b) => monthKey(a) - monthKey(b)).at(-1);
+  const shown: YearMonth = latest ? { year: latest.year, month: latest.month } : now;
+  const cashFlow = compareWithPreviousMonth(finances, shown);
+  const previous = addMonths(now, -1);
+  const previousClosed = finances.some((row) => monthKey(row) === monthKey(previous));
   const { locale } = useLocale();
+  const inMonth = (label: string) => `${label} · ${monthName(shown, locale)}`;
   const t = useMessages(messages);
   const common = useMessages(budgetMessages);
 
@@ -190,20 +193,20 @@ function Overview({
         />
         <StatGrid className="lg:col-span-2">
           <StatTile
-            label={common.income}
+            label={inMonth(common.income)}
             ore={cashFlow.current?.incomeOre ?? 0}
             delta={cashFlow.incomeChange}
             deltaLabel={t.vsLastMonth}
           />
           <StatTile
-            label={common.spending}
+            label={inMonth(common.spending)}
             ore={cashFlow.current?.spendingOre ?? 0}
             delta={cashFlow.spendingChange}
             deltaLabel={t.vsLastMonth}
             upIsGood={false}
           />
           <StatTile
-            label={common.saved}
+            label={inMonth(common.saved)}
             ore={cashFlow.current ? savings(cashFlow.current) : 0}
             delta={cashFlow.savingsChange}
             deltaLabel={t.vsLastMonth}
@@ -211,20 +214,16 @@ function Overview({
         </StatGrid>
       </div>
 
-      {cashFlow.current === undefined && (
-        <Alert className="mt-4">
-          <Info />
-          <AlertTitle>{t.nothingEnteredTitle}</AlertTitle>
-          <AlertDescription>{t.nothingEnteredBody}</AlertDescription>
-        </Alert>
-      )}
+      {!previousClosed && <CloseMonthLink at={previous} className="mt-4" />}
 
       {/* One series, so the heading names it and no legend is needed. */}
       <Panel className="mt-8" title={common.netWorth} caption={t.netWorthCaption}>
         <ValueChart
           name={common.netWorth}
           description={t.netWorthDescription}
-          color="var(--viz-1)"
+          // One line with nothing to tell apart, so the app's own brass; the charts with
+          // several series keep their contrasting colours.
+          color="var(--highlight)"
           first={portfolio.firstDate(portfolio.all)}
           today={portfolio.today}
           valueOn={(date) => portfolio.totalOn(portfolio.all, date)}

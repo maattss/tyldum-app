@@ -1,4 +1,4 @@
-import { CalendarClock, Dumbbell, MessageCircle, Play } from "lucide-react";
+import { CalendarClock, Dumbbell, Play } from "lucide-react";
 import { Link } from "react-router";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,6 @@ const en = {
     count === 1 ? "1 session this week" : `${count} sessions this week`,
   aim: "aim for 2–3",
   upcoming: (name: string, date: string) => `${name} starts ${date}.`,
-  askCoach: "Ask the coach",
   exercises: (count: number) => (count === 1 ? "1 exercise" : `${count} exercises`),
 };
 
@@ -43,7 +42,6 @@ const no: typeof en = {
   aim: "mål 2–3",
   // The Norwegian short date already ends with a full stop: "20. okt."
   upcoming: (name: string, date: string) => `${name} starter ${date}`,
-  askCoach: "Spør coachen",
   exercises: (count: number) => (count === 1 ? "1 øvelse" : `${count} øvelser`),
 };
 
@@ -163,15 +161,6 @@ function Today({ summary }: { summary: TodaySummary }) {
           </ul>
         </section>
       )}
-
-      <div className="mt-6">
-        <Button asChild variant="outline" size="sm">
-          <Link to="/training/coach">
-            <MessageCircle />
-            {t.askCoach}
-          </Link>
-        </Button>
-      </div>
     </>
   );
 }

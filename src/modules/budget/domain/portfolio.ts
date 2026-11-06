@@ -333,3 +333,25 @@ export function latestChange(series: readonly (Ore | null)[]): Ore | null {
 
   return previous === undefined || latest === undefined ? null : latest - previous;
 }
+
+/**
+ * The latest month a series moved, and by how much from the month before it: what home
+ * shows as "since September". Months that only carried a value forward do not count, so a
+ * month not yet recorded does not read as no change. Null when it never moved.
+ */
+export function lastMove(
+  series: readonly (Ore | null)[],
+): { delta: Ore; fromIndex: number } | null {
+  for (let index = series.length - 1; index > 0; index -= 1) {
+    const latest = series[index];
+    const previous = series[index - 1];
+
+    if (latest !== null && latest !== undefined && previous !== null && previous !== undefined) {
+      if (latest !== previous) {
+        return { delta: latest - previous, fromIndex: index - 1 };
+      }
+    }
+  }
+
+  return null;
+}
