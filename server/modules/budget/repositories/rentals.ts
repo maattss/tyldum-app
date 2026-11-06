@@ -4,6 +4,7 @@ import type { rentalEventInput, rentalUnitInput } from "../../../../src/modules/
 import type { RentalEvent, RentalUnit } from "../../../../src/modules/budget/domain/rental.js";
 import type { Database } from "../../../db/database.js";
 import { assets, rentalEvents, rentalUnits } from "../schema.js";
+import { owns, deleteOwned } from "../../../db/owned.js";
 
 type UnitInput = z.output<typeof rentalUnitInput>;
 type EventInput = z.output<typeof rentalEventInput>;
@@ -56,12 +57,7 @@ export async function listRentals(
 
 /** Whether the unit is one of the user's. */
 export async function ownsUnit(db: Database, userId: string, unitId: number): Promise<boolean> {
-  const [row] = await db
-    .select({ id: rentalUnits.id })
-    .from(rentalUnits)
-    .where(and(eq(rentalUnits.id, unitId), eq(rentalUnits.userId, userId)));
-
-  return row !== undefined;
+  return owns(db, rentalUnits, userId, unitId);
 }
 
 /**
@@ -132,12 +128,7 @@ export async function updateUnit(
 
 /** Delete a unit and its events; its items stay, as the household's own. */
 export async function deleteUnit(db: Database, userId: string, unitId: number): Promise<boolean> {
-  const deleted = await db
-    .delete(rentalUnits)
-    .where(and(eq(rentalUnits.id, unitId), eq(rentalUnits.userId, userId)))
-    .returning({ id: rentalUnits.id });
-
-  return deleted.length > 0;
+  return deleteOwned(db, rentalUnits, userId, unitId);
 }
 
 export async function addEvent(

@@ -19,6 +19,7 @@ import {
 } from "../schema.js";
 import type { IndexRow } from "../integrations/ssb.js";
 import type { Vehicle } from "../integrations/vegvesen.js";
+import { ownedRow } from "../../../db/owned.js";
 
 export type SaveResult = "saved" | "not_found" | "wrong_type";
 
@@ -37,7 +38,7 @@ export async function ownedAssetType(
   const [row] = await db
     .select({ type: assets.type })
     .from(assets)
-    .where(and(eq(assets.id, assetId), eq(assets.userId, userId)));
+    .where(ownedRow(assets, userId, assetId));
 
   return row?.type ?? null;
 }

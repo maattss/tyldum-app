@@ -4,6 +4,7 @@ import type { PortfolioAsset } from "../../../../src/modules/budget/domain/portf
 import type { YearMonth } from "../../../../src/modules/budget/domain/year-month.js";
 import type { Database } from "../../../db/database.js";
 import { assets, assetValues } from "../schema.js";
+import { ownedRow, deleteOwned } from "../../../db/owned.js";
 
 const assetColumns = {
   id: assets.id,
@@ -87,7 +88,7 @@ export async function updateAsset(
   const updated = await db
     .update(assets)
     .set(input)
-    .where(and(eq(assets.id, assetId), eq(assets.userId, userId)))
+    .where(ownedRow(assets, userId, assetId))
     .returning({ id: assets.id });
 
   return updated.length > 0;
@@ -97,12 +98,7 @@ export async function updateAsset(
  * Delete an asset and, by cascade, its history. Returns false if the user has no such asset.
  */
 export async function deleteAsset(db: Database, userId: string, assetId: number): Promise<boolean> {
-  const deleted = await db
-    .delete(assets)
-    .where(and(eq(assets.id, assetId), eq(assets.userId, userId)))
-    .returning({ id: assets.id });
-
-  return deleted.length > 0;
+  return deleteOwned(db, assets, userId, assetId);
 }
 
 /**

@@ -1,5 +1,5 @@
 import type { LanguageModel } from "ai";
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import {
   bagInput,
@@ -12,6 +12,7 @@ import type { Database } from "../../db/database.js";
 import { type AppEnv, idFrom, json } from "../../http.js";
 import { coachSwing } from "./ai.js";
 import { golfProfiles, golfSwings } from "./schema.js";
+import { ownedRow, deleteOwned } from "../../db/owned.js";
 
 type Dependencies = {
   database: () => Database;
@@ -117,7 +118,7 @@ export function golfRoutes({ database, model }: Dependencies) {
             : await db
                 .select(swingColumns)
                 .from(golfSwings)
-                .where(and(eq(golfSwings.id, id), eq(golfSwings.userId, userId)));
+                .where(ownedRow(golfSwings, userId, id));
 
         if (swing === undefined) {
           return c.json({ error: "not_found" }, 404);
@@ -155,14 +156,9 @@ export function golfRoutes({ database, model }: Dependencies) {
       .delete("/swings/:id", async (c) => {
         const id = idFrom(c.req.param("id"));
         const deleted =
-          id === null
-            ? []
-            : await database()
-                .delete(golfSwings)
-                .where(and(eq(golfSwings.id, id), eq(golfSwings.userId, c.get("userId"))))
-                .returning({ id: golfSwings.id });
+          id !== null && (await deleteOwned(database(), golfSwings, c.get("userId"), id));
 
-        return deleted.length === 0 ? c.json({ error: "not_found" }, 404) : c.body(null, 204);
+        return deleted ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
       })
   );
 }

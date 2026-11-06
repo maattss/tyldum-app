@@ -5,7 +5,7 @@ import { season2026 } from "../../../src/modules/training/programs/season-2026.j
 import { winter2026 } from "../../../src/modules/training/programs/winter-2026.js";
 import { testApp } from "../../test/app.js";
 import type { Database } from "../../db/database.js";
-import { createTestDatabase } from "../../test/database.js";
+import { createTestDatabase, ensureTestUser } from "../../test/database.js";
 import { loadProgram } from "./repositories/programs.js";
 
 /** The model's replies, in order; an Error is thrown instead, as an outage would be. */
@@ -103,7 +103,13 @@ beforeEach(() => {
   prompts = [];
 });
 
-const newUser = () => `user_${crypto.randomUUID()}`;
+const newUser = async () => {
+  const id = `user_${crypto.randomUUID()}`;
+
+  await ensureTestUser(db, id);
+
+  return id;
+};
 
 function call(user: string | null, method: string, path: string, body?: unknown) {
   const headers: Record<string, string> = { "content-type": "application/json" };
@@ -146,7 +152,7 @@ async function read<T = any>(response: Response | Promise<Response>): Promise<T>
 
 /** A user with the season program and its log, as Mats has it. */
 async function withSeason() {
-  const user = newUser();
+  const user = await newUser();
   await loadProgram(db, user, season2026);
   return user;
 }
@@ -221,7 +227,7 @@ describe("loading a program", () => {
 
 describe("replacing a program", () => {
   test("swaps in an edited definition while nothing is logged on it, and not after", async () => {
-    const user = newUser();
+    const user = await newUser();
     await loadProgram(db, user, winter2026);
 
     const edited = { ...winter2026, name: "Vinter, endret" };
@@ -341,7 +347,7 @@ describe("weight suggestions", () => {
   });
 
   test("through the winter: heavy carries on from volume, Christmas eases off, heavy 2 picks up heavy 1", async () => {
-    const user = newUser();
+    const user = await newUser();
     await loadProgram(db, user, winter2026);
 
     /** Do the phase's U1 on a day, with every squat set at one weight and rep count. */
@@ -493,7 +499,7 @@ describe("logging", () => {
     const { set } = await read(
       call(user, "POST", `/workouts/${a.id}/sets`, { exerciseId: squat, reps: 6, weightKg: 80 }),
     );
-    const stranger = newUser();
+    const stranger = await newUser();
     const { phase } = await today(user, "2026-10-12");
 
     expect((await call(stranger, "GET", `/workouts/${a.id}`)).status).toBe(404);
@@ -833,11 +839,11 @@ describe("coach", () => {
     expect(squat.points.length).toBeGreaterThanOrEqual(2);
     expect(squat.points[0]).toMatchObject({ top: { weightKg: expect.any(Number) } });
     expect(["rising", "stalled", "falling", "new"]).toContain(squat.trend.kind);
-    expect((await read(call(newUser(), "GET", "/progress"))).lifts).toEqual([]);
+    expect((await read(call(await newUser(), "GET", "/progress"))).lifts).toEqual([]);
   });
 
   test("needs a program, and rewrites only the user's own sessions", async () => {
-    const user = newUser();
+    const user = await newUser();
 
     expect((await call(user, "POST", "/coach", { message: "Hei", locale: "en" })).status).toBe(409);
 
@@ -939,13 +945,13 @@ describe("the coach's memory", () => {
       "Goals and dates:\n- Golf i mars",
     );
     // Another user's is their own.
-    expect((await read(ask(newUser(), "GET", "/coach/memory"))).memory).toBeNull();
+    expect((await read(ask(await newUser(), "GET", "/coach/memory"))).memory).toBeNull();
   });
 });
 
 describe("exercises", () => {
   test("the library is there for every user, and names are unique ignoring case", async () => {
-    const user = newUser();
+    const user = await newUser();
     const { exercises } = await read(call(user, "GET", "/exercises"));
 
     expect(exercises.length).toBe(63);

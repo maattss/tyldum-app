@@ -1,4 +1,5 @@
-import { date, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { date, pgTable } from "drizzle-orm/pg-core";
+import { owner, timestamps } from "../../db/columns.js";
 
 /**
  * One row per user: the due date the countdown counts to. It moves now and then (a scan
@@ -6,11 +7,7 @@ import { date, pgTable, text, timestamp } from "drizzle-orm/pg-core";
  * worked out from it.
  */
 export const pregnancies = pgTable("pregnancies", {
-  userId: text("user_id").primaryKey(),
+  userId: owner().primaryKey(),
   dueDate: date("due_date", { mode: "string" }).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
+  ...timestamps(),
 });

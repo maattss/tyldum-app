@@ -9,6 +9,7 @@ import {
 import type { Database } from "../../../db/database.js";
 import type { PriceProvider, Quote, RateProvider } from "../integrations/market.js";
 import { assets, assetTrades, currencyRates, instrumentPrices, instruments } from "../schema.js";
+import { ownedRow } from "../../../db/owned.js";
 
 const tradeColumns = {
   id: assetTrades.id,
@@ -185,7 +186,7 @@ export async function addTrade(
   const [asset] = await db
     .select({ type: assets.type })
     .from(assets)
-    .where(and(eq(assets.id, assetId), eq(assets.userId, userId)));
+    .where(ownedRow(assets, userId, assetId));
 
   if (asset === undefined) {
     return { result: "not_found" };
