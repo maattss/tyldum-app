@@ -215,19 +215,20 @@ from a video. Known so far:
 
 ## Decisions
 
-| Area      | Choice                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------- |
-| Base      | A clone of saldo-web with its history (Saldo is retired)                                                |
-| Stack     | Saldo's: Vite+ SPA, React Router, TanStack Query, shadcn/ui, Hono in one Vercel Function, Drizzle       |
-| Database  | Neon (`tyldum-db`, free, `fra1`)                                                                        |
-| Auth      | Better Auth, password and passkeys, no sign-up                                                          |
-| Modules   | `src/modules/<id>` and `server/modules/<id>`; the shell is built from `src/modules/index.ts`            |
-| API       | Each module under `/api/<id>`; the budget cron at `/api/cron/house-price-index`                         |
-| Languages | English and Norwegian Bokmål, copy next to the code as `{ en, no }`, chosen on the account page         |
-| Training  | Mats's rotation; programs are data in the repo (`src/modules/training/programs/`), loaded with a script |
-| Golf      | Content is typed data in the repo (`src/modules/golf/content/`); only the profile lives in the database |
-| Golf      | Swing videos stay on the phone; only measurements, keyframes and notes will reach the database          |
-| AI        | AI Gateway with a "provider/model" string and the function's OIDC token, so there is no provider key    |
+| Area      | Choice                                                                                                                              |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Base      | A clone of saldo-web with its history (Saldo is retired)                                                                            |
+| Stack     | Saldo's: Vite+ SPA, React Router, TanStack Query, shadcn/ui, Hono in one Vercel Function, Drizzle                                   |
+| Database  | Neon (`tyldum-db`, free, `fra1`)                                                                                                    |
+| Auth      | Better Auth, password and passkeys, no sign-up                                                                                      |
+| Modules   | `src/modules/<id>` and `server/modules/<id>`; the shell is built from `src/modules/index.ts`                                        |
+| Ownership | Every `user_id` is `owner()` (references `auth_users`, cascade); single rows go through `server/db/owned.ts`, as in work.tyldum.app |
+| API       | Each module under `/api/<id>`; the budget cron at `/api/cron/house-price-index`                                                     |
+| Languages | English and Norwegian Bokmål, copy next to the code as `{ en, no }`, chosen on the account page                                     |
+| Training  | Mats's rotation; programs are data in the repo (`src/modules/training/programs/`), loaded with a script                             |
+| Golf      | Content is typed data in the repo (`src/modules/golf/content/`); only the profile lives in the database                             |
+| Golf      | Swing videos stay on the phone; only measurements, keyframes and notes will reach the database                                      |
+| AI        | AI Gateway with a "provider/model" string and the function's OIDC token, so there is no provider key                                |
 
 ### Design rules (from the redesign)
 
@@ -288,6 +289,10 @@ in the middle beside the sidebar in one of three widths: `max-w-xl` for one card
   `VEGVESEN_API_KEY` in all environments.
 
 ## Gotchas found so far
+
+- **Tests need a user row** since every `user_id` references `auth_users`: the test
+  sign-in (`server/test/app.ts`) creates whoever `x-test-user` names, and tests that call
+  repositories directly use `ensureTestUser` (`server/test/database.ts`).
 
 - **`onError` must let Hono's own refusals through.** It answered every error as a 500,
   so the CSRF check's 403 (an `HTTPException`) came out as a 500; it now returns
