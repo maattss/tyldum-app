@@ -72,7 +72,10 @@ shadow and sheen. Then: net worth's chart in brass (one line, nothing to tell ap
 charts with several series keep their contrasting colours), the overview's tiles on the
 latest recorded month with "Close October" instead of a notice of zeros, the change on
 home as a percentage too (shown with the amounts hidden, since the month it last moved),
-and one "Ask the coach" on the next session instead of two. Left:
+and one "Ask the coach" on the next session instead of two. A review of every page
+after that: the coach's chat (bubbles, the box, the sheet), chips and badges were still
+pills and got the same corners; round stays only for dots, ticks, switches, progress bars
+and the avatar. Left:
 
 - [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
       page by page.
