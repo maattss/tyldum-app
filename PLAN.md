@@ -246,6 +246,26 @@ fields included. Controls are 44 px high on a phone, 36 px from `md` up. Every p
 in the middle beside the sidebar in one of three widths: `max-w-xl` for one card,
 `max-w-3xl` for lists and forms, `max-w-5xl` for overviews.
 
+## Shared with work.tyldum.app
+
+work.tyldum.app (`maattss/work-tyldum-app`) is built on the same stack and methods, and the
+two are meant to stay alike: a pattern that works in one is copied to the other with the
+same file name, and its PLAN.md lists the same. Shared now (2026-11-06):
+
+- **Start:** the service worker, answers in IndexedDB dropped by `scripts/data-version.ts`,
+  query defaults, the offline line.
+- **Failures:** the crash log, crash notice and error screen, the reload of stale code.
+- **API:** `onError` as JSON with Hono's refusals let through, `no-store` unless a route
+  says otherwise, `csrf()`, the security headers in `vercel.json`.
+- **Data:** `server/db/owned.ts` and `server/db/columns.ts`, tests against PGlite.
+- **UI:** the shadcn primitives, the `index.css` utilities, `PageHeader`, `BackLink`,
+  `HomeCard`, `NavigationProgress`, the tab bar; work uses steel where this app uses brass.
+- **CI and ops:** check, migrations match the schema, test, build; Neon preview-branch
+  cleanup; Speed Insights.
+
+Only in work: `useApiMutation` with optimistic rows and `useAutosave`; here the lists add
+and re-sort rows and free text has Save buttons, so they did not fit.
+
 ## Infrastructure
 
 - **Vercel project** `tyldum-app` in team `maattss-projects` (Hobby), functions in `fra1`,
