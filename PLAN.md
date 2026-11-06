@@ -271,6 +271,12 @@ in the middle beside the sidebar in one of three widths: `max-w-xl` for one card
 - **CI:** `.github/workflows/ci.yml` runs check, test and build on Node 24 for every push
   to `main` and every pull request. Vercel deploys regardless, so merge only when it is
   green.
+- **Security headers** (2026-11-06, as work.tyldum.app has had since 2026-10-12): a CSP
+  in `vercel.json` with no inline scripts (the theme script is `public/theme.js`), no
+  framing, `'wasm-unsafe-eval'` and `storage.googleapis.com` for the golf model, `blob:`
+  for swing videos; nosniff, no-referrer, Permissions-Policy, COOP and HSTS. Every `/api`
+  answer is `no-store` unless the route sets its own caching, and Hono's `csrf()` refuses
+  form posts and bodiless requests from other origins, `work.tyldum.app` included.
 - **Secrets are sensitive** (2026-10-17): Neon's password was rotated and the
   integration's variables are Secret in Production and Preview, in tyldum-app and
   work-tyldum-app alike, so the dashboard and `vercel env pull` no longer show them. Only
@@ -282,6 +288,13 @@ in the middle beside the sidebar in one of three widths: `max-w-xl` for one card
   `VEGVESEN_API_KEY` in all environments.
 
 ## Gotchas found so far
+
+- **`onError` must let Hono's own refusals through.** It answered every error as a 500,
+  so the CSRF check's 403 (an `HTTPException`) came out as a 500; it now returns
+  `error.getResponse()` for those.
+- **One CSP refusal is expected:** zod checks whether `eval` is allowed
+  (`Function("")` in a try) and validates without it when not. Harmless; work.tyldum.app
+  shows the same.
 
 - **A new service worker must not take over an open app.** Workbox removes the old
   deploy's files when the new worker activates, so a page the open app had not loaded yet

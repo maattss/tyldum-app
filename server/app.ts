@@ -1,5 +1,7 @@
 import type { LanguageModel } from "ai";
 import { Hono } from "hono";
+import { csrf } from "hono/csrf";
+import { HTTPException } from "hono/http-exception";
 import type { Database } from "./db/database.js";
 import type { AppEnv } from "./http.js";
 import type { PriceProvider, RateProvider } from "./modules/budget/integrations/market.js";
@@ -81,10 +83,32 @@ export function createApp({
       // Anything a route did not expect: logged, and answered as JSON like every other
       // error, rather than Hono's plain-text 500.
       .onError((error, c) => {
+        // A refusal Hono raises on purpose (the CSRF check's 403) answers as it says.
+        if (error instanceof HTTPException) {
+          return error.getResponse();
+        }
+
         console.error("Unhandled API error:", error);
 
         return c.json({ error: "internal" }, 500);
       })
+
+      // Nothing the API answers is for a cache: every response is one user's data or
+      // session, so neither the browser nor anything in between may keep a copy. A route
+      // that says otherwise keeps its own (the exercise animations, the same for a year).
+      .use(async (c, next) => {
+        await next();
+
+        if (!c.res.headers.has("cache-control")) {
+          c.header("Cache-Control", "no-store");
+        }
+      })
+
+      // A form or a no-CORS fetch from another origin is refused. That includes sibling
+      // sites such as work.tyldum.app, which count as the same site for SameSite=Lax
+      // cookies. JSON from another origin needs a CORS preflight, which this API never
+      // grants.
+      .use(csrf())
 
       // Signing in happens here, so these are the only routes without a session check.
       // Registered first: Hono runs matching handlers in order, and this one answers.

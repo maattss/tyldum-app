@@ -1,13 +1,16 @@
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { kr } from "../src/modules/budget/domain/money.js";
+import { ANIMATION_IDS } from "../src/modules/training/domain/exercise-guide.js";
+import { exerciseAnimations } from "./modules/training/schema.js";
 import { testApp } from "./test/app.js";
 import type { Database } from "./db/database.js";
 import { createTestDatabase } from "./test/database.js";
 
 let app: ReturnType<typeof testApp>;
+let db: Database;
 
 beforeAll(async () => {
-  const db: Database = await createTestDatabase();
+  db = await createTestDatabase();
 
   // Stands in for the session check: the signed-in user is whatever this header says.
   app = testApp(db);
@@ -43,6 +46,63 @@ describe("authentication", () => {
 
       expect(response.status, `${method} ${path}`).toBe(401);
     }
+  });
+});
+
+describe("caching", () => {
+  test("no response is stored, signed in or not", async () => {
+    for (const user of [null, newUser()]) {
+      const response = await call(user, "GET", "/api/todo");
+
+      expect(response.headers.get("cache-control")).toBe("no-store");
+    }
+  });
+
+  test("a route that says otherwise keeps its own", async () => {
+    const [sourceId] = ANIMATION_IDS;
+
+    await db
+      .insert(exerciseAnimations)
+      .values({ sourceId: sourceId!, gif: new Uint8Array([71, 73, 70]) });
+    const response = await call(newUser(), "GET", `/api/training/animations/${sourceId}`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
+  });
+});
+
+describe("cross-site requests", () => {
+  test("a form post or bodiless delete from another origin is refused", async () => {
+    const user = newUser();
+
+    for (const [method, contentType] of [
+      ["POST", "application/x-www-form-urlencoded"],
+      ["POST", "text/plain"],
+      ["DELETE", undefined],
+    ] as const) {
+      const headers: Record<string, string> = {
+        "x-test-user": user,
+        origin: "https://work.tyldum.app",
+        "sec-fetch-site": "same-site",
+      };
+
+      if (contentType !== undefined) {
+        headers["content-type"] = contentType;
+      }
+
+      const response = await app.request("https://tyldum.app/api/todo/1", { method, headers });
+
+      expect(response.status, `${method} ${contentType}`).toBe(403);
+    }
+  });
+
+  test("the same origin is let through", async () => {
+    const response = await app.request("https://tyldum.app/api/todo/1", {
+      method: "DELETE",
+      headers: { "x-test-user": newUser(), origin: "https://tyldum.app" },
+    });
+
+    expect(response.status).toBe(404);
   });
 });
 
