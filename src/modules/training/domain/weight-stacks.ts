@@ -16,14 +16,14 @@ const STATION = Array.from({ length: 20 }, (_, index) => 5 + 7 * index).flatMap(
   weight + 2.5,
 ]);
 
-/** The leg press: 15 kg, then 10 kg plates to 195. */
+/** The leg press, and the leg extension, which has the same stack: 15 kg, then 10 kg plates to 195. */
 const LEG_PRESS = Array.from({ length: 19 }, (_, index) => 15 + 10 * index);
 
 export type WeightStack = { name: string; weights: number[] };
 
 const STACKS = {
   cable: { name: "cable tower, per handle", weights: CABLE_TOWER },
-  legPress: { name: "leg press", weights: LEG_PRESS },
+  legPress: { name: "leg press and leg extension", weights: LEG_PRESS },
   station: {
     name: "pulldown, row and leg curl station (with the 2.5 kg add-on)",
     weights: STATION,
@@ -40,6 +40,7 @@ const EXERCISE_STACKS: Record<string, keyof typeof STACKS> = {
   "Tricep Pushdowns": "cable",
   "Lat Pulldown": "station",
   "Leg Curls": "station",
+  "Leg Extensions": "legPress",
   "Leg Press": "legPress",
   "Seated Cable Row": "station",
 };
