@@ -30,6 +30,8 @@ const en = {
   aim: "aim for 2–3",
   upcoming: (name: string, date: string) => `${name} starts ${date}.`,
   exercises: (count: number) => (count === 1 ? "1 exercise" : `${count} exercises`),
+  lastDone: (date: string) => `last ${date}`,
+  neverDone: "not done yet",
   reviewing: "The coach is looking at the workout you finished…",
   review: "The coach after your last workout",
   reviewChange: (label: string) => `The coach has adjusted ${label}`,
@@ -50,6 +52,8 @@ const no: typeof en = {
   // The Norwegian short date already ends with a full stop: "20. okt."
   upcoming: (name: string, date: string) => `${name} starter ${date}`,
   exercises: (count: number) => (count === 1 ? "1 øvelse" : `${count} øvelser`),
+  lastDone: (date: string) => `sist ${date}`,
+  neverDone: "ikke gjort ennå",
   reviewing: "Coachen ser på økta du fullførte …",
   review: "Coachen etter forrige økt",
   reviewChange: (label: string) => `Coachen har justert ${label}`,
@@ -152,10 +156,15 @@ function Today({ summary }: { summary: TodaySummary }) {
               <li key={session.id}>
                 <ListRow
                   title={`${session.label}: ${session.name}`}
-                  meta={
-                    t.exercises(session.exercises.length) +
-                    (session.optional ? ` · ${t.optional}` : "")
-                  }
+                  meta={[
+                    t.exercises(session.exercises.length),
+                    session.optional ? t.optional : null,
+                    summary.lastDone[session.id]
+                      ? t.lastDone(formatShortDate(summary.lastDone[session.id]!, locale))
+                      : t.neverDone,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                   trailing={
                     <Button
                       variant="outline"

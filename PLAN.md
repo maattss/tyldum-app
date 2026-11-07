@@ -36,6 +36,17 @@ Mats alone: programs, profile and content are his, not a product for others.
   The review (`training_coach_reviews`, one per user) shows on the next session as a
   change to start with or put in the program, or a note that it goes as planned, and is
   said in the conversation; the page says the coach is looking for up to 90 s.
+  Cable and machine exercises use the weights the gym's stacks have
+  (`domain/weight-stacks.ts`, from photos, 2026-11-07): the cable tower per handle (2.5
+  to 17.5 in 2.5s, then 3.75s to 47.5) for face pulls, Pallof, pushdowns, crunches,
+  woodchops and flyes, and the station (5 + 7n to 138, with a 2.5 add-on) for pulldowns,
+  rows and leg curls, and the leg press (15 to 195 in 10s). An increase is the stack's next weight, other weights its nearest, and the
+  coach is told them. Leg extension is not mapped yet.
+  The coach and the review also see what was planned but not done over the last four
+  weeks (`describeCoverage`): each session's count and last day, what was left out the
+  last time each was done, and exercises not done at all, so a skipped exercise is
+  carried into a later session and an optional run left for weeks is raised. Neste økt
+  shows when each other session was last done.
   **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
   Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
   1 March); loaded in production.

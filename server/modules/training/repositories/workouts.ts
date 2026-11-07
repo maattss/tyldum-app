@@ -1,3 +1,4 @@
+import { onStack, stackFor } from "../../../../src/modules/training/domain/weight-stacks.js";
 import { and, asc, desc, eq, gte, inArray, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import type {
   FinishWorkoutInput,
@@ -126,6 +127,31 @@ export async function lastCompletedWorkout(
     .limit(1);
 
   return workout ?? null;
+}
+
+/** The last day each session was done, for the sessions given; ones never done are left out. */
+export async function lastDoneBySession(
+  db: Database,
+  userId: string,
+  sessionIds: number[],
+): Promise<Record<number, IsoDate>> {
+  if (sessionIds.length === 0) {
+    return {};
+  }
+
+  const rows = await db
+    .select({ sessionId: workouts.sessionId, on: sql<IsoDate>`max(${workouts.performedOn})` })
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        eq(workouts.state, "completed"),
+        inArray(workouts.sessionId, sessionIds),
+      ),
+    )
+    .groupBy(workouts.sessionId);
+
+  return Object.fromEntries(rows.map((row) => [row.sessionId!, row.on]));
 }
 
 /** How many workouts were completed between two dates, both included. */
@@ -293,10 +319,11 @@ async function history(
   );
 
   return {
-    suggest: (target: Target, exerciseId: number) =>
-      suggestWeight(target, inPhase.get(exerciseId) ?? [], {
-        earlier: earlier.get(exerciseId) ?? [],
+    suggest: (target: Target, exercise: { id: number; name: string }) =>
+      suggestWeight(target, inPhase.get(exercise.id) ?? [], {
+        earlier: earlier.get(exercise.id) ?? [],
         deload: phase.deload,
+        stack: stackFor(exercise.name),
       }),
     /** The sets the suggestion came from, for "last time" in the logger. */
     last: (exerciseId: number) => inPhase.get(exerciseId) ?? earlier.get(exerciseId) ?? [],
@@ -312,7 +339,7 @@ export async function suggestedWeights(
   db: Database,
   userId: string,
   phase: PhaseScope,
-  prescriptions: (Target & { id: number; exerciseId: number })[],
+  prescriptions: (Target & { id: number; exerciseId: number; exercise: { name: string } })[],
   on: string,
 ): Promise<Record<number, number | null>> {
   const past = await history(
@@ -327,7 +354,10 @@ export async function suggestedWeights(
   return Object.fromEntries(
     prescriptions.map((prescription) => [
       prescription.id,
-      past.suggest(prescription, prescription.exerciseId).weightKg,
+      past.suggest(prescription, {
+        id: prescription.exerciseId,
+        name: prescription.exercise.name,
+      }).weightKg,
     ]),
   );
 }
@@ -424,11 +454,15 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
           exercise,
           target: prescription,
           last: past?.last(exercise.id) ?? [],
-          // A weight in a change for today is the coach's, over the progression rule's.
+          // A weight in a change for today is the coach's, over the progression rule's;
+          // on a cable or machine, the nearest the stack has.
           suggestion:
             changed && prescription.targetWeightKg !== null
-              ? { weightKg: prescription.targetWeightKg, reason: "coach" as const }
-              : (past?.suggest(prescription, exercise.id) ?? null),
+              ? {
+                  weightKg: coachWeight(prescription.targetWeightKg, exercise.name),
+                  reason: "coach" as const,
+                }
+              : (past?.suggest(prescription, exercise) ?? null),
           sets: sets.filter((row) => row.exercise.id === exercise.id).map((row) => row.set),
         };
       }),
@@ -442,6 +476,12 @@ export async function workoutDetail(db: Database, userId: string, workoutId: num
       })),
     ],
   };
+}
+
+function coachWeight(weightKg: number, exerciseName: string): number {
+  const stack = stackFor(exerciseName);
+
+  return stack === null ? weightKg : onStack(weightKg, stack);
 }
 
 export type WorkoutDetail = NonNullable<Awaited<ReturnType<typeof workoutDetail>>>;

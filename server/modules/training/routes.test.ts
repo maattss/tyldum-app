@@ -320,8 +320,9 @@ describe("weight suggestions", () => {
     expect(byName(a, "Back Squat").suggestion).toEqual({ weightKg: 80, reason: "increase" });
     expect(byName(a, "Romanian Deadlift").suggestion).toEqual({ weightKg: 85, reason: "increase" });
     expect(byName(a, "Pull-ups").suggestion).toEqual({ weightKg: 7.5, reason: "increase" });
-    // Face pull's last sets have no reps logged, so the program's 28 kg stands.
-    expect(byName(a, "Face Pulls").suggestion).toEqual({ weightKg: 28, reason: "start" });
+    // Face pull's last sets have no reps logged, so the program's 28 kg stands, set to
+    // the nearest the cable tower has.
+    expect(byName(a, "Face Pulls").suggestion).toEqual({ weightKg: 28.75, reason: "start" });
     // One set of 10 at 61 kg is not three: stay.
     expect(byName(a, "Seated Cable Row").suggestion).toEqual({ weightKg: 61, reason: "repeat" });
   });
@@ -1013,10 +1014,17 @@ describe("the coach's look at a finished workout", () => {
     expect(prompts[1]).toContain("by the progression rule");
     expect(prompts[1]).toContain('80 kg × 6 @10 (\\"Grind\\")');
     expect(prompts[1]).toContain("most progress per minute");
+    // And what was planned but left out: A's other exercises were not logged.
+    expect(prompts[1]).toContain("PLANNED BUT NOT DONE (last 4 weeks):");
+    expect(prompts[1]).toMatch(/A on 2026-10-12: [^\\]*Romanian Deadlift/);
     expect(prompts[1]).toContain("Norwegian (bokmål)");
 
     const summary = await today(user, "2026-10-13");
     const b = summary.phase.sessions.find((session: any) => session.label === "B");
+    const a = summary.phase.sessions.find((session: any) => session.label === "A");
+
+    // When each session was last done, for the page's list.
+    expect(summary.lastDone).toEqual({ [a.id]: "2026-10-12", [b.id]: "2026-10-06" });
 
     expect(summary.reviewing).toBe(false);
     expect(summary.review.note).toContain("B kortes ned");
