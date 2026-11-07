@@ -30,6 +30,7 @@ import { golfSummary } from "../golf/summary.js";
 import { streamCoach } from "./ai/coach.js";
 import {
   describeAhead,
+  describeCoverage,
   describeDone,
   describeProgram,
   describeProgress,
@@ -65,6 +66,7 @@ import {
   finishWorkout,
   inProgressWorkout,
   lastCompletedWorkout,
+  lastDoneBySession,
   listWorkouts,
   logSet,
   ownWorkout,
@@ -84,6 +86,12 @@ type Dependencies = {
   /** Run work after the response has gone (Vercel's waitUntil); see `remember`. */
   defer: (task: () => Promise<void>) => void;
 };
+
+/** How many recent workouts the coach sees in full. */
+const COACH_WORKOUTS = 10;
+
+/** Enough workouts to cover the four weeks of PLANNED BUT NOT DONE at five a week. */
+const COVERAGE_WORKOUTS = 25;
 
 /** How many earlier messages the coach sees. */
 const COACH_HISTORY = 20;
@@ -250,7 +258,7 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
       }
 
       const [recent, library, golf, memory, progress, weights] = await Promise.all([
-        recentWorkoutsWithSets(db, userId),
+        recentWorkoutsWithSets(db, userId, COVERAGE_WORKOUTS),
         listExercises(db, userId),
         golfSummary(db, userId),
         getMemory(db, userId),
@@ -260,12 +268,13 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
       const review = await reviewWorkout(
         model,
         {
-          ...describeProgram(current.tree, next, recent),
+          ...describeProgram(current.tree, next, recent.slice(-COACH_WORKOUTS)),
           library: library.map((exercise) => exercise.name),
           golf,
           memory: memory?.content ?? null,
           progress: describeProgress(progress),
           ahead: describeAhead(next, weights),
+          coverage: describeCoverage(current.phase.sessions, recent, done.performedOn),
         },
         locale,
       );
@@ -321,10 +330,17 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
         const yesterday = trainedYesterday(last, on);
         // The next session's weights as the logger will suggest them, not the program's
         // starting ones.
-        const weights =
+        const [weights, lastDone] = await Promise.all([
           current?.phase && current.next
-            ? await suggestedWeights(db, userId, current.phase, current.next.exercises, on)
-            : {};
+            ? suggestedWeights(db, userId, current.phase, current.next.exercises, on)
+            : ({} as Record<number, number | null>),
+          // When each session was last done, so one left for weeks (the run) shows.
+          lastDoneBySession(
+            db,
+            userId,
+            current?.phase?.sessions.map((session) => session.id) ?? [],
+          ),
+        ]);
 
         return c.json({
           on,
@@ -332,6 +348,7 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
           phase: current?.phase ?? null,
           nextSessionId: current?.next?.id ?? null,
           suggestedWeights: weights,
+          lastDone,
           inProgress,
           thisWeek,
           // The days trained this week and the weeks in a row at the aim, for home.
@@ -598,7 +615,7 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
         const [history, recent, library, golf, open, memory, progress, weights] = await Promise.all(
           [
             recentMessages(db, userId, COACH_HISTORY),
-            recentWorkoutsWithSets(db, userId),
+            recentWorkoutsWithSets(db, userId, COVERAGE_WORKOUTS),
             listExercises(db, userId),
             golfSummary(db, userId),
             workoutId === undefined ? null : workoutDetail(db, userId, workoutId),
@@ -615,13 +632,16 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
           model,
           message,
           {
-            ...describeProgram(current.tree, current.next, recent),
+            ...describeProgram(current.tree, current.next, recent.slice(-COACH_WORKOUTS)),
             library: library.map((exercise) => exercise.name),
             golf,
             workout: workout ? describeWorkout(workout) : undefined,
             memory: memory?.content ?? null,
             progress: describeProgress(progress),
             ahead: ahead && !workout ? describeAhead(ahead, weights) : undefined,
+            coverage: current.phase
+              ? describeCoverage(current.phase.sessions, recent, on)
+              : undefined,
             conversation: history.map(({ role, content }) => ({ role, content })),
           },
           locale,

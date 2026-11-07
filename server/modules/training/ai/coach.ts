@@ -68,7 +68,9 @@ should go today. Look at MEMORY, RECENT TRAINING (how the last sessions went, 1 
 and their notes) and PROGRESS PER LIFT, and adjust today's session for the most
 progress: more weight than the rule's where the last sets were easy and the lift is
 rising; less volume, or a lighter day, after low ratings or poor notes; a swap while
-something hurts; a different approach for a lift stalled for weeks. Propose the whole
+something hurts; a different approach for a lift stalled for weeks; an exercise that
+matters for the goal and was left out lately (PLANNED BUT NOT DONE) brought in, in place
+of one done often, so it is not forgotten. Propose the whole
 session for that label; the user chooses whether it is for today only or the program.
 A weight you give is today's weight to lift (it replaces the rule's suggestion today);
 in the program it only sets where an exercise starts. Leave weightKg out where the
@@ -100,6 +102,8 @@ export type CoachContext = {
   progress?: string;
   /** The session the user is about to start, when they ask before it. */
   ahead?: string;
+  /** What the program asks for that has not been getting done lately. */
+  coverage?: string;
   conversation: { role: ChatRole; content: string }[];
 };
 
@@ -119,6 +123,9 @@ export function buildCoachPrompt(message: string, context: CoachContext): string
     "",
     "PROGRESS PER LIFT (last 16 weeks):",
     context.progress ?? "Not given.",
+    "",
+    "PLANNED BUT NOT DONE (last 4 weeks):",
+    context.coverage ?? "Not given.",
     "",
     "EXERCISE LIBRARY:",
     context.library.join(", "),

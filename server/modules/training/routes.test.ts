@@ -1014,10 +1014,17 @@ describe("the coach's look at a finished workout", () => {
     expect(prompts[1]).toContain("by the progression rule");
     expect(prompts[1]).toContain('80 kg × 6 @10 (\\"Grind\\")');
     expect(prompts[1]).toContain("most progress per minute");
+    // And what was planned but left out: A's other exercises were not logged.
+    expect(prompts[1]).toContain("PLANNED BUT NOT DONE (last 4 weeks):");
+    expect(prompts[1]).toMatch(/A on 2026-10-12: [^\\]*Romanian Deadlift/);
     expect(prompts[1]).toContain("Norwegian (bokmål)");
 
     const summary = await today(user, "2026-10-13");
     const b = summary.phase.sessions.find((session: any) => session.label === "B");
+    const a = summary.phase.sessions.find((session: any) => session.label === "A");
+
+    // When each session was last done, for the page's list.
+    expect(summary.lastDone).toEqual({ [a.id]: "2026-10-12", [b.id]: "2026-10-06" });
 
     expect(summary.reviewing).toBe(false);
     expect(summary.review.note).toContain("B kortes ned");

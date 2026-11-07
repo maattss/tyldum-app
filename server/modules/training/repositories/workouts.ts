@@ -129,6 +129,31 @@ export async function lastCompletedWorkout(
   return workout ?? null;
 }
 
+/** The last day each session was done, for the sessions given; ones never done are left out. */
+export async function lastDoneBySession(
+  db: Database,
+  userId: string,
+  sessionIds: number[],
+): Promise<Record<number, IsoDate>> {
+  if (sessionIds.length === 0) {
+    return {};
+  }
+
+  const rows = await db
+    .select({ sessionId: workouts.sessionId, on: sql<IsoDate>`max(${workouts.performedOn})` })
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.userId, userId),
+        eq(workouts.state, "completed"),
+        inArray(workouts.sessionId, sessionIds),
+      ),
+    )
+    .groupBy(workouts.sessionId);
+
+  return Object.fromEntries(rows.map((row) => [row.sessionId!, row.on]));
+}
+
 /** How many workouts were completed between two dates, both included. */
 export async function completedBetween(db: Database, userId: string, from: IsoDate, to: IsoDate) {
   const [row] = await db

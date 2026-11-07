@@ -41,6 +41,13 @@ Change the next session when what was logged calls for it:
 - Something hurts: a swap or less load for what it affects, until notes say it is fine.
 - A lift stalled for weeks: a different approach (rep range, variation, a lighter
   week for it).
+- What was planned but not done (PLANNED BUT NOT DONE): an exercise left out of the
+  workout just finished, or not done at all for weeks, is not to be forgotten. Bring the
+  ones that matter for the goal into the next session in place of what was done often or
+  serves the goal least, or as a short finisher, without making it longer. Drop for good
+  only what does not matter. An optional session (such as a run) not done for more than a
+  week: say so in the note and when it fits best (not the day before a heavy leg
+  session), or fold its key part into the next session when that costs little time.
 - The user wants the most progress per minute in the gym. Keep the session short: fewer,
   harder working sets over many easy ones; exercises that do not compete (upper and
   lower, push and pull) paired as supersets with the same letter; the accessories that
@@ -61,9 +68,10 @@ When you change it:
   chin-ups, what is added to the body); for an exercise in MACHINE WEIGHTS, only a weight
   its stack has. Leave weightKg out where the rule's is right.
 
-"note" is to the user, two or three sentences: what you saw in the workout, with numbers
+"note" is to the user, two to four sentences: what you saw in the workout, with numbers
 from the logs, and what you changed in the next session and why; or that it goes as
-planned, with the weights for its main lifts.`;
+planned, with the weights for its main lifts; and anything important that has been left
+undone.`;
 
 /** What the review asks, as the user would. */
 const REVIEW_REQUEST =

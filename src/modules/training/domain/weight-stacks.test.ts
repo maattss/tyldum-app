@@ -11,6 +11,9 @@ describe("weight stacks", () => {
     expect(station.weights.slice(0, 4)).toEqual([5, 7.5, 12, 14.5]);
     expect(station.weights[station.weights.length - 1]).toBe(140.5);
     expect(stackFor("Leg Curls")).toBe(station);
+    expect(stackFor("Leg Press")!.weights).toEqual([
+      15, 25, 35, 45, 55, 65, 75, 85, 95, 105, 115, 125, 135, 145, 155, 165, 175, 185, 195,
+    ]);
     expect(stackFor("Back Squat")).toBeNull();
   });
 
