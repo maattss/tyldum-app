@@ -152,21 +152,27 @@ export function BabyFigure({
           >
             {embryo ? (
               <>
-                <path d="M50 46 C34 58 36 88 58 94 C72 98 82 88 74 82 C66 77 60 84 56 78 C50 70 52 58 62 54 Z" />
+                {/* A C: the big head, the back curving down to a tail that curls in. */}
+                <path d="M52 52 C36 62 34 86 50 96 C60 103 76 101 80 90 C82 83 77 79 72 82 C70 88 66 90 62 88 C56 84 55 70 61 59 Z" />
+                {/* The heart bulges out under the head before the chest closes over it. */}
+                <ellipse cx="65" cy="66" rx="8.5" ry="8" />
                 {pregnancyWeek >= 7 && (
                   <>
-                    <ellipse cx="62" cy="68" rx="5" ry="3" transform="rotate(30 62 68)" />
-                    <ellipse cx="50" cy="84" rx="5" ry="3" transform="rotate(-20 50 84)" />
+                    {/* Limb buds: an arm under the heart, a leg near the tail. */}
+                    <ellipse cx="68" cy="77" rx="5.5" ry="3" transform="rotate(30 68 77)" />
+                    <ellipse cx="70" cy="93" rx="5" ry="3" transform="rotate(-20 70 93)" />
                   </>
                 )}
-                <circle cx="62" cy="44" r="17" />
-                <circle cx="68" cy="42" r="2" fill="var(--highlight)" stroke="none" />
+                <circle cx="62" cy="42" r="17" />
+                {pregnancyWeek >= 6 && (
+                  <circle cx="69" cy="41" r="2.2" fill="var(--highlight)" stroke="none" />
+                )}
                 {heartRate && (
                   <circle
                     className={cn(animated && "baby-heart")}
                     style={beat}
-                    cx="56"
-                    cy="64"
+                    cx="65"
+                    cy="66"
                     r={Math.max(5, 2.6 / scale)}
                     fill="url(#baby-heart)"
                     stroke="none"
