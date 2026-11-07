@@ -1,4 +1,4 @@
-import { CalendarHeart, Pencil } from "lucide-react";
+import { CalendarHeart, Heart, Pencil } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { fromIsoDate, today } from "../../training/domain/dates";
 import { BabyFigure } from "../components/baby-figure";
 import { sizeForWeek } from "../content/sizes";
+import { heartRateAt } from "../domain/heart-rate";
 import { type PregnancyStatus, pregnancyOn } from "../domain/pregnancy";
 import { babyMessages } from "../messages";
 import { useDueDate, useSaveDueDate } from "../queries";
@@ -40,6 +41,7 @@ const en = {
   about: (length: string, weight: string | null) =>
     weight === null ? `about ${length}` : `about ${length} and ${weight}`,
   under: "under",
+  heart: (bpm: number) => `The heart beats about ${bpm} times a minute`,
   sizeHint: "Every baby is its own size; these are averages.",
   progress: "How far along",
   weekOf: (week: number) => `Week ${Math.min(week, 40)} of 40`,
@@ -71,6 +73,7 @@ const no: typeof en = {
   about: (length: string, weight: string | null) =>
     weight === null ? `ca. ${length}` : `ca. ${length} og ${weight}`,
   under: "under",
+  heart: (bpm: number) => `Hjertet slår ca. ${bpm} ganger i minuttet`,
   sizeHint: "Alle babyer er ulike; dette er gjennomsnitt.",
   progress: "Hvor langt på vei",
   weekOf: (week: number) => `Uke ${Math.min(week, 40)} av 40`,
@@ -184,25 +187,29 @@ function Size({ status, locale }: { status: PregnancyStatus; locale: Locale }) {
         ? `${number(size.weightG / 1000)} kg`
         : `${number(size.weightG)} g`;
 
+  const heartRate = heartRateAt(status.weeks + status.days / 7);
+
   return (
-    <section className="bg-card rounded-card p-5">
-      <div className="flex items-center gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-muted-foreground text-[13px]">{t.sizeOf}</p>
-          <p className="font-heading mt-0.5 text-[2rem] leading-tight font-bold">
-            {size.like[locale]}
-          </p>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {t.about(`${number(size.lengthCm)} cm`, weight)}
-          </p>
-        </div>
-        <BabyFigure
-          pregnancyWeek={status.pregnancyWeek}
-          lengthCm={size.lengthCm}
-          className="size-24 sm:size-28"
-        />
-      </div>
-      <p className="text-muted-foreground mt-3 text-xs">{t.sizeHint}</p>
+    <section className="bg-card rounded-card p-5 text-center">
+      <BabyFigure
+        pregnancyWeek={status.pregnancyWeek}
+        lengthCm={size.lengthCm}
+        heartRate={heartRate}
+        animated
+        className="mx-auto size-44 sm:size-56"
+      />
+      <p className="text-muted-foreground mt-4 text-[13px]">{t.sizeOf}</p>
+      <p className="font-heading mt-0.5 text-[2rem] leading-tight font-bold">{size.like[locale]}</p>
+      <p className="text-muted-foreground mt-1 text-sm">
+        {t.about(`${number(size.lengthCm)} cm`, weight)}
+      </p>
+      {heartRate && (
+        <p className="mt-3 inline-flex items-center gap-1.5 text-sm">
+          <Heart className="text-highlight size-4 fill-current" aria-hidden />
+          {t.heart(heartRate)}
+        </p>
+      )}
+      <p className="text-muted-foreground mt-4 text-xs">{t.sizeHint}</p>
     </section>
   );
 }
