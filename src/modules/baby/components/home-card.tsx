@@ -8,7 +8,7 @@ import { sizeForWeek } from "../content/sizes";
 import { pregnancyOn } from "../domain/pregnancy";
 import { babyMessages } from "../messages";
 import { useDueDate } from "../queries";
-import { BabyFigure } from "./baby-figure";
+import { BabyOrb } from "./baby-orb";
 
 const en = {
   label: "Baby",
@@ -86,13 +86,7 @@ export default function BabyHomeCard() {
             <p className="text-muted-foreground truncate text-sm">{t.like(size.like[locale])}</p>
           )}
         </div>
-        {size && (
-          <BabyFigure
-            pregnancyWeek={status.pregnancyWeek}
-            lengthCm={size.lengthCm}
-            className="size-20"
-          />
-        )}
+        {size && <BabyOrb lengthCm={size.lengthCm} className="size-20" />}
       </Link>
       <div
         className="bg-muted mt-4 h-1.5 overflow-hidden rounded-full"

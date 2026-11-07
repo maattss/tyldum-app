@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { intlLocale, type Locale, useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { fromIsoDate, today } from "../../training/domain/dates";
-import { BabyFigure } from "../components/baby-figure";
+import { BabyOrb } from "../components/baby-orb";
 import { sizeForWeek } from "../content/sizes";
 import { heartRateAt } from "../domain/heart-rate";
 import { type PregnancyStatus, pregnancyOn } from "../domain/pregnancy";
@@ -191,12 +191,11 @@ function Size({ status, locale }: { status: PregnancyStatus; locale: Locale }) {
 
   return (
     <section className="bg-card rounded-card p-5 text-center">
-      <BabyFigure
-        pregnancyWeek={status.pregnancyWeek}
+      <BabyOrb
         lengthCm={size.lengthCm}
         heartRate={heartRate}
         animated
-        className="mx-auto size-44 sm:size-56"
+        className="mx-auto -my-2 size-56 sm:size-64"
       />
       <p className="text-muted-foreground mt-4 text-[13px]">{t.sizeOf}</p>
       <p className="font-heading mt-0.5 text-[2rem] leading-tight font-bold">{size.like[locale]}</p>
