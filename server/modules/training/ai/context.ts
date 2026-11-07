@@ -9,6 +9,9 @@ type RecentWorkout = {
   perceivedExertion: number | null;
   rating: number | null;
   notes: string | null;
+  /** Started and finished, for how long it took. */
+  createdAt?: Date;
+  completedAt?: Date | null;
   sets: {
     exercise: string;
     reps: number | null;
@@ -167,7 +170,9 @@ export function describeDone(workout: RecentWorkout): string {
     byExercise.set(set.exercise, [...(byExercise.get(set.exercise) ?? []), text]);
   }
 
+  const minutes = duration(workout);
   const felt = [
+    minutes !== null ? `took ${minutes} min` : null,
     workout.rating ? `went ${workout.rating}/6 (6 is great)` : null,
     workout.perceivedExertion ? `effort ${workout.perceivedExertion}/10` : null,
     workout.notes ? `notes: "${workout.notes}"` : null,
@@ -178,6 +183,20 @@ export function describeDone(workout: RecentWorkout): string {
     (felt.length > 0 ? `, ${felt.join(", ")}` : "") +
     [...byExercise].map(([exercise, sets]) => `\n    - ${exercise}: ${sets.join(", ")}`).join("")
   );
+}
+
+/**
+ * Minutes from start to finish, or null when it says nothing: a workout opened again
+ * later, or finished hours after the last set, would read as a very long session.
+ */
+function duration({ createdAt, completedAt }: Pick<RecentWorkout, "createdAt" | "completedAt">) {
+  if (!createdAt || !completedAt) {
+    return null;
+  }
+
+  const minutes = Math.round((completedAt.getTime() - createdAt.getTime()) / 60_000);
+
+  return minutes >= 5 && minutes <= 240 ? minutes : null;
 }
 
 /** Progress per lift for the coach, one line each: the latest best set, its trend. */

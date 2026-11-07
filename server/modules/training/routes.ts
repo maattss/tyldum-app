@@ -17,6 +17,7 @@ import {
 import {
   type CoachEvent,
   type CoachMessage,
+  type CoachProposal,
   encodeCoachEvent,
 } from "../../../src/modules/training/coach-stream.js";
 import { addDays, startOfIsoWeek, today } from "../../../src/modules/training/domain/dates.js";
@@ -35,10 +36,12 @@ import {
   describeWorkout,
 } from "./ai/context.js";
 import { updateMemory } from "./ai/memory.js";
+import { reviewWorkout } from "./ai/review.js";
 import { exerciseAnimation } from "./repositories/animations.js";
 import { appendMessages, clearMessages, recentMessages } from "./repositories/chat.js";
 import { createExercise, listExercises } from "./repositories/exercises.js";
 import { getMemory, replaceMemory, saveMemory } from "./repositories/memory.js";
+import { clearReview, getReview, saveReview } from "./repositories/reviews.js";
 import {
   currentProgram,
   deleteProgram,
@@ -169,6 +172,9 @@ function streamEvents(events: AsyncGenerator<CoachEvent>, defer: Dependencies["d
   });
 }
 
+/** How long after a workout is finished the page waits for the coach's review of it. */
+const REVIEW_WAIT_MS = 90_000;
+
 /** How often a memory update starts again when another saved in between. */
 const MEMORY_ATTEMPTS = 3;
 
@@ -188,30 +194,108 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
     locale: Locale,
     event: () => Promise<string | null>,
   ) {
-    defer(async () => {
-      try {
-        const what = await event();
+    defer(() => rememberNow(db, userId, locale, event));
+  }
 
-        if (what === null) {
+  async function rememberNow(
+    db: Database,
+    userId: string,
+    locale: Locale,
+    event: () => Promise<string | null>,
+  ) {
+    try {
+      const what = await event();
+
+      if (what === null) {
+        return;
+      }
+
+      // Read, rewrite, and save only if nothing else saved meanwhile; else again from
+      // the newer memory, so this event and the other both end up in it.
+      for (let attempt = 1; attempt <= MEMORY_ATTEMPTS; attempt++) {
+        const memory = (await getMemory(db, userId))?.content ?? null;
+        const updated = await updateMemory(model, { memory, event: what, locale });
+
+        if (await replaceMemory(db, userId, updated, memory)) {
           return;
         }
-
-        // Read, rewrite, and save only if nothing else saved meanwhile; else again from
-        // the newer memory, so this event and the other both end up in it.
-        for (let attempt = 1; attempt <= MEMORY_ATTEMPTS; attempt++) {
-          const memory = (await getMemory(db, userId))?.content ?? null;
-          const updated = await updateMemory(model, { memory, event: what, locale });
-
-          if (await replaceMemory(db, userId, updated, memory)) {
-            return;
-          }
-        }
-
-        console.error(`The coach's memory kept changing; gave up after ${MEMORY_ATTEMPTS} tries.`);
-      } catch (error) {
-        console.error("Updating the coach's memory failed:", error);
       }
-    });
+
+      console.error(`The coach's memory kept changing; gave up after ${MEMORY_ATTEMPTS} tries.`);
+    } catch (error) {
+      console.error("Updating the coach's memory failed:", error);
+    }
+  }
+
+  /**
+   * The coach's look at a workout just finished, for the next session: what the
+   * progression rule cannot see (RPE, notes, how it went, what hurts, time) may hold a
+   * weight, lighten the day or swap an exercise. Kept for the next session's page and
+   * said in the conversation. After the memory is rewritten, so it reads the newest. A
+   * failure only means no review this time; it is logged, not shown.
+   */
+  async function reviewNow(db: Database, userId: string, locale: Locale, workoutId: number) {
+    try {
+      const done = await workoutWithSets(db, userId, workoutId);
+
+      if (done === null || done.state !== "completed") {
+        return;
+      }
+
+      const current = await rotation(db, userId, done.performedOn);
+      const next = current?.next;
+
+      if (!current?.phase || !next) {
+        return;
+      }
+
+      const [recent, library, golf, memory, progress, weights] = await Promise.all([
+        recentWorkoutsWithSets(db, userId),
+        listExercises(db, userId),
+        golfSummary(db, userId),
+        getMemory(db, userId),
+        liftProgress(db, userId, done.performedOn),
+        suggestedWeights(db, userId, current.phase, next.exercises, done.performedOn),
+      ]);
+      const review = await reviewWorkout(
+        model,
+        {
+          ...describeProgram(current.tree, next, recent),
+          library: library.map((exercise) => exercise.name),
+          golf,
+          memory: memory?.content ?? null,
+          progress: describeProgress(progress),
+          ahead: describeAhead(next, weights),
+        },
+        locale,
+      );
+      // A change naming an exercise the library does not have is left out, as in the chat.
+      const unknown = review.exercises
+        ? unknownExercises(
+            review.exercises.map((exercise) => exercise.exerciseName),
+            library,
+          )
+        : [];
+      const note =
+        unknown.length === 0
+          ? review.note
+          : `${review.note}\n\n${UNKNOWN_EXERCISES[locale](unknown.join(", "))}`;
+
+      // Only the latest workout's: one finished meanwhile has a review of its own coming.
+      if ((await lastCompletedWorkout(db, userId))?.id !== workoutId) {
+        return;
+      }
+
+      await saveReview(db, userId, {
+        workoutId,
+        sessionId: next.id,
+        note,
+        exercises: unknown.length === 0 ? (review.exercises ?? null) : null,
+      });
+      await appendMessages(db, userId, current.program.id, [{ role: "assistant", content: note }]);
+    } catch (error) {
+      console.error("Reviewing the workout failed:", error);
+    }
   }
 
   return (
@@ -222,13 +306,14 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
         const userId = c.get("userId");
         const on = c.req.valid("query").on ?? today();
         // The program and the week at once; the rotation needs the program list first.
-        const [list, inProgress, last, thisWeek, recent] = await Promise.all([
+        const [list, inProgress, last, thisWeek, recent, review] = await Promise.all([
           listPrograms(db, userId),
           inProgressWorkout(db, userId),
           lastCompletedWorkout(db, userId),
           completedBetween(db, userId, startOfIsoWeek(on), on),
           // A year back is more streak than anyone needs to see counted.
           completedDatesSince(db, userId, addDays(startOfIsoWeek(on), -364)),
+          getReview(db, userId),
         ]);
         const week = trainingWeek(recent, on);
         const current = await rotation(db, userId, on, list);
@@ -254,6 +339,31 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
           streakWeeks: week.streakWeeks,
           yesterday: yesterday ? { label: yesterday.label, name: yesterday.name } : null,
           upcoming: upcoming ? { name: upcoming.name, startsOn: upcoming.startsOn } : null,
+          // The coach is still looking at a workout just finished (it takes some seconds,
+          // after the response); the page asks again until the review is there.
+          reviewing:
+            review === null &&
+            inProgress === null &&
+            last?.completedAt != null &&
+            Date.now() - last.completedAt.getTime() < REVIEW_WAIT_MS,
+          // The coach's look at the last workout, while it is for the session up next.
+          review:
+            review && current?.next?.id === review.sessionId && inProgress === null
+              ? {
+                  note: review.note,
+                  proposal: review.exercises
+                    ? ({
+                        summary: review.note,
+                        sessionLabel: current.next.label,
+                        sessionName: current.next.name,
+                        sessionId: current.next.id,
+                        exercises: review.exercises,
+                        workoutId: null,
+                        ahead: true,
+                      } satisfies CoachProposal)
+                    : null,
+                }
+              : null,
         });
       })
 
@@ -365,12 +475,28 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
           return c.json({ error: "another_in_progress" }, 409);
         }
 
-        // A workout done (or skipped) is something the coach should remember.
-        if (workout.state !== "in_progress") {
-          remember(db, c.get("userId"), input.locale ?? "en", async () => {
-            const done = await workoutWithSets(db, c.get("userId"), id);
+        // A review of an earlier workout is out of date once another is done, and a
+        // workout opened again will be looked at when it is finished again.
+        if (workout.state !== "skipped") {
+          await clearReview(db, c.get("userId"));
+        }
 
-            return done && `A workout was ${done.state}:\n${describeDone(done)}`;
+        // A workout done (or skipped) is something the coach should remember, and one
+        // done is looked at for the next session, after the memory has it.
+        if (workout.state !== "in_progress") {
+          const userId = c.get("userId");
+          const locale = input.locale ?? "en";
+
+          defer(async () => {
+            await rememberNow(db, userId, locale, async () => {
+              const done = await workoutWithSets(db, userId, id);
+
+              return done && `A workout was ${done.state}:\n${describeDone(done)}`;
+            });
+
+            if (workout.state === "completed") {
+              await reviewNow(db, userId, locale, id);
+            }
           });
         }
 
@@ -598,12 +724,18 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
         }
 
         if (scope === "today") {
+          // The coach's review for this session is used.
+          await clearReview(db, userId, sessionId);
+
           return c.json({
             exercises: await replaceWorkoutExercises(db, userId, workout!, exercises),
           });
         }
 
         const count = await replaceSessionExercises(db, userId, sessionId, exercises);
+
+        // The coach's review for this session is used.
+        await clearReview(db, userId, sessionId);
 
         // A change for today made earlier would hide this one from the open workout.
         if (workout !== null) {
@@ -622,6 +754,13 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
         return c.json({
           memory: await saveMemory(database(), c.get("userId"), c.req.valid("json").content),
         });
+      })
+
+      // The coach's review put aside: the next session goes as the program has it.
+      .delete("/coach/review", async (c) => {
+        await clearReview(database(), c.get("userId"));
+
+        return c.body(null, 204);
       })
 
       // The conversation only: what the coach remembers stays.

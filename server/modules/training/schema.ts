@@ -6,6 +6,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   real,
@@ -23,6 +24,7 @@ import {
   PROGRAM_STATUSES,
   WORKOUT_STATES,
 } from "../../../src/modules/training/domain/kinds.js";
+import type { PlannedExercise } from "../../../src/modules/training/domain/plan.js";
 import { owner } from "../../db/columns.js";
 import { authUsers } from "../../db/auth-schema.js";
 
@@ -296,4 +298,25 @@ export const coachMemory = pgTable("training_coach_memory", {
   userId: owner().primaryKey(),
   content: text("content").notNull(),
   updatedAt,
+});
+
+/**
+ * The coach's look at the latest workout, made after it is finished: a note on how it
+ * went and, when the logs call for it, the next session as the coach would have it. Shown
+ * on the next session until it is used, put aside, or the next workout is finished. One
+ * per user.
+ */
+export const coachReviews = pgTable("training_coach_reviews", {
+  userId: owner().primaryKey(),
+  workoutId: integer("workout_id")
+    .notNull()
+    .references(() => workouts.id, { onDelete: "cascade" }),
+  /** The session the review is for: the next one in the rotation after the workout. */
+  sessionId: integer("session_id")
+    .notNull()
+    .references(() => sessions.id, { onDelete: "cascade" }),
+  note: text("note").notNull(),
+  /** The whole session as the coach would have it; null when it should go as planned. */
+  exercises: jsonb("exercises").$type<PlannedExercise[]>(),
+  createdAt,
 });
