@@ -10,7 +10,7 @@ const CABLE_TOWER = [
   2.5, 5, 7.5, 10, 12.5, 15, 17.5, 21.25, 25, 28.75, 32.5, 36.25, 40, 43.75, 47.5,
 ];
 
-/** The station for pulldowns and rows: 5 kg, then 7 kg plates, each with or without the 2.5 kg add-on. */
+/** The station for pulldowns, rows and leg curls: 5 kg, then 7 kg plates, each with or without the 2.5 kg add-on. */
 const STATION = Array.from({ length: 20 }, (_, index) => 5 + 7 * index).flatMap((weight) => [
   weight,
   weight + 2.5,
@@ -20,7 +20,10 @@ export type WeightStack = { name: string; weights: number[] };
 
 const STACKS = {
   cable: { name: "cable tower, per handle", weights: CABLE_TOWER },
-  station: { name: "pulldown and row station (with the 2.5 kg add-on)", weights: STATION },
+  station: {
+    name: "pulldown, row and leg curl station (with the 2.5 kg add-on)",
+    weights: STATION,
+  },
 } satisfies Record<string, WeightStack>;
 
 /** Which stack each exercise is done on, by its library name. */
@@ -32,6 +35,7 @@ const EXERCISE_STACKS: Record<string, keyof typeof STACKS> = {
   "Pallof Press": "cable",
   "Tricep Pushdowns": "cable",
   "Lat Pulldown": "station",
+  "Leg Curls": "station",
   "Seated Cable Row": "station",
 };
 

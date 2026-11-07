@@ -10,6 +10,7 @@ describe("weight stacks", () => {
     expect(cable.weights).toContain(21.25);
     expect(station.weights.slice(0, 4)).toEqual([5, 7.5, 12, 14.5]);
     expect(station.weights[station.weights.length - 1]).toBe(140.5);
+    expect(stackFor("Leg Curls")).toBe(station);
     expect(stackFor("Back Squat")).toBeNull();
   });
 
