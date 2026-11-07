@@ -28,7 +28,15 @@ Mats alone: programs, profile and content are his, not a product for others.
   exercises. The coach's reply streams as it is written; it remembers (a memory
   rewritten after every workout and exchange), sees the ratings, notes and progress per
   lift, and can be asked before a session or mid-session from a sheet, where a proposal
-  can change today only (`training_workout_exercises`) or the program. **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
+  can change today only (`training_workout_exercises`) or the program. After every
+  finished workout the coach looks at it (2026-11-07, `ai/review.ts`, after the memory
+  is rewritten): what the progression rule cannot see (RPE, notes, rating, what hurts, how
+  long it took) may hold a weight, lighten the day, swap an exercise or shorten the
+  session with supersets; Mats asked for it as tailored and time-efficient as it can be.
+  The review (`training_coach_reviews`, one per user) shows on the next session as a
+  change to start with or put in the program, or a note that it goes as planned, and is
+  said in the conversation; the page says the coach is looking for up to 90 s.
+  **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
   Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
   1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),

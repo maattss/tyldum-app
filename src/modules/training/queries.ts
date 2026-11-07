@@ -71,7 +71,11 @@ export const todayQuery = queryOptions({
 });
 
 export function useToday() {
-  return useQuery(todayQuery);
+  return useQuery({
+    ...todayQuery,
+    // While the coach looks at the workout just finished, until its review is in.
+    refetchInterval: (query) => (query.state.data?.reviewing ? 3000 : false),
+  });
 }
 
 export const programsQuery = queryOptions({
@@ -384,6 +388,16 @@ export function useProgress() {
   return useQuery({
     queryKey: queryKeys.progress,
     queryFn: async () => (await okJson(training.progress.$get({ query: on() }))).lifts,
+  });
+}
+
+/** Put the coach's review of the last workout aside: the next session goes as planned. */
+export function useDismissReview() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => ok(training.coach.review.$delete()),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.all }),
   });
 }
 

@@ -7,6 +7,7 @@ import { testApp } from "../../test/app.js";
 import type { Database } from "../../db/database.js";
 import { createTestDatabase, ensureTestUser } from "../../test/database.js";
 import { loadProgram } from "./repositories/programs.js";
+import { getReview } from "./repositories/reviews.js";
 
 /** The model's replies, in order; an Error is thrown instead, as an outage would be. */
 let replies: (object | Error)[] = [];
@@ -898,6 +899,8 @@ describe("the coach's memory", () => {
     });
 
     replies.push({ memory: "Lifts:\n- Back Squat: 85 kg × 5 @9 (2026-10-12)" });
+    // Then the coach looks at the workout for the next session (its own tests below).
+    replies.push({ note: "B som planlagt." });
     await ask(user, "POST", `/workouts/${a.id}/finish`, {
       rating: 2,
       notes: "Sliten, venstre kne",
@@ -921,10 +924,10 @@ describe("the coach's memory", () => {
     await read(ask(user, "POST", "/coach?on=2026-10-13", { message: "Kneet?", locale: "no" }));
     await settle();
 
-    expect(prompts[1]).toContain("MEMORY:");
-    expect(prompts[1]).toContain("Back Squat: 85 kg × 5 @9 (2026-10-12)");
-    expect(prompts[1]).toContain("went 2/6");
-    expect(prompts[2]).toContain('The user wrote to the coach: \\"Kneet?\\"');
+    expect(prompts[2]).toContain("MEMORY:");
+    expect(prompts[2]).toContain("Back Squat: 85 kg × 5 @9 (2026-10-12)");
+    expect(prompts[2]).toContain("went 2/6");
+    expect(prompts[3]).toContain('The user wrote to the coach: \\"Kneet?\\"');
     expect((await read(ask(user, "GET", "/coach/memory"))).memory.content).toBe(
       "Body:\n- Venstre kne murrer (2026-10-12)",
     );
@@ -946,6 +949,169 @@ describe("the coach's memory", () => {
     );
     // Another user's is their own.
     expect((await read(ask(await newUser(), "GET", "/coach/memory"))).memory).toBeNull();
+  });
+});
+
+describe("the coach's look at a finished workout", () => {
+  /** Work deferred past the response, to await in the test. */
+  let deferred: Promise<void>[] = [];
+  let reviewing: ReturnType<typeof testApp>;
+
+  beforeAll(() => {
+    reviewing = testApp(db, {
+      trainingModel: model,
+      defer: (task) => void deferred.push(task()),
+    });
+  });
+
+  const ask = (user: string, method: string, path: string, body?: unknown) =>
+    reviewing.request(`/api/training${path}`, {
+      method,
+      headers: { "content-type": "application/json", "x-test-user": user },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  const settle = async () => {
+    await Promise.all(deferred);
+    deferred = [];
+  };
+
+  /** A done with a hard squat, its memory and review answered by `review`. */
+  async function finishA(user: string, review: object | Error) {
+    const a = await startNext(user, "2026-10-12");
+
+    await call(user, "POST", `/workouts/${a.id}/sets`, {
+      exerciseId: byName(a, "Back Squat").exercise.id,
+      reps: 6,
+      weightKg: 80,
+      rpe: 10,
+      notes: "Grind",
+    });
+    replies.push({ memory: "Lifts:\n- Back Squat: 80 kg × 6 @10" }, review);
+    await ask(user, "POST", `/workouts/${a.id}/finish`, { rating: 2, locale: "no" });
+
+    return a;
+  }
+
+  test("adjusts the next session from what the rule cannot see, and it can start with it", async () => {
+    const user = await withSeason();
+
+    await finishA(user, {
+      note: "Knebøy 80 kg × 6 @10 var tungt. B kortes ned: to sett benk, skulderpress ut.",
+      exercises: [
+        { exerciseName: "Bench Press", sets: 2, reps: "6-8", weightKg: 65 },
+        { exerciseName: "Bulgarian Split Squat" },
+      ],
+    });
+
+    // Until the review is in, the page is told the coach is still looking.
+    expect((await today(user, "2026-10-13")).reviewing).toBe(true);
+    await settle();
+
+    // The review saw the workout with its RPE and note, and B with the rule's weights.
+    expect(prompts[1]).toContain("SESSION AHEAD:");
+    expect(prompts[1]).toContain("B — Press + unilaterale bein");
+    expect(prompts[1]).toContain("by the progression rule");
+    expect(prompts[1]).toContain('80 kg × 6 @10 (\\"Grind\\")');
+    expect(prompts[1]).toContain("most progress per minute");
+    expect(prompts[1]).toContain("Norwegian (bokmål)");
+
+    const summary = await today(user, "2026-10-13");
+    const b = summary.phase.sessions.find((session: any) => session.label === "B");
+
+    expect(summary.reviewing).toBe(false);
+    expect(summary.review.note).toContain("B kortes ned");
+    expect(summary.review.proposal).toMatchObject({
+      sessionId: b.id,
+      sessionLabel: "B",
+      workoutId: null,
+      ahead: true,
+      exercises: [
+        { exerciseName: "Bench Press", sets: 2, weightKg: 65 },
+        { exerciseName: "Bulgarian Split Squat" },
+      ],
+    });
+
+    // The coach says it in the conversation too, so it can be asked about.
+    const { messages } = await read(call(user, "GET", "/coach"));
+    expect(messages[messages.length - 1]).toMatchObject({
+      role: "assistant",
+      content: summary.review.note,
+    });
+
+    // Starting B with it changes today's workout only, and the review is used.
+    const { workout } = await read(
+      call(user, "POST", "/workouts", { sessionId: b.id, performedOn: "2026-10-13" }),
+    );
+    expect(
+      (
+        await call(user, "PUT", "/coach/proposal", {
+          sessionId: b.id,
+          exercises: summary.review.proposal.exercises,
+          scope: "today",
+          workoutId: workout.id,
+        })
+      ).status,
+    ).toBe(200);
+    expect((await today(user, "2026-10-13")).review).toBeNull();
+    expect(await getReview(db, user)).toBeNull();
+
+    const detail = (await read(call(user, "GET", `/workouts/${workout.id}`))).workout;
+    expect(byName(detail, "Bench Press").suggestion).toMatchObject({
+      weightKg: 65,
+      reason: "coach",
+    });
+    expect(byName(detail, "Dumbbell Shoulder Press")).toBeUndefined();
+  });
+
+  test("says when it goes as planned, can be put aside, and the next workout replaces it", async () => {
+    const user = await withSeason();
+
+    await finishA(user, { note: "Alt satt. B som planlagt med benk på 65 kg." });
+    await settle();
+
+    let summary = await today(user, "2026-10-13");
+    expect(summary.review).toEqual({
+      note: "Alt satt. B som planlagt med benk på 65 kg.",
+      proposal: null,
+    });
+
+    // Another user sees nothing of it.
+    expect((await today(await newUser(), "2026-10-13")).review).toBeNull();
+
+    expect((await ask(user, "DELETE", "/coach/review")).status).toBe(204);
+    expect((await today(user, "2026-10-13")).review).toBeNull();
+
+    // A change naming an exercise the library lacks is left out, and the note says why.
+    const user2 = await withSeason();
+
+    await finishA(user2, {
+      note: "Bytt til landmine.",
+      exercises: [{ exerciseName: "Landmine Press" }],
+    });
+    await settle();
+    summary = await today(user2, "2026-10-13");
+    expect(summary.review.proposal).toBeNull();
+    expect(summary.review.note).toContain("Landmine Press finnes ikke i øvelsesbiblioteket");
+
+    // Finishing the next workout drops the review of the one before at once.
+    const b = await startNext(user2, "2026-10-13");
+    await call(user2, "POST", `/workouts/${b.id}/finish`, {});
+    expect(await getReview(db, user2)).toBeNull();
+  });
+
+  test("a failure leaves no review, and only a completed workout is looked at", async () => {
+    const user = await withSeason();
+
+    await finishA(user, new Error("gateway down"));
+    await settle();
+    expect(await getReview(db, user)).toBeNull();
+
+    const a = await startNext(user, "2026-10-13");
+    replies.push({ memory: "Hoppet over A." });
+    await ask(user, "POST", `/workouts/${a.id}/finish`, { state: "skipped" });
+    await settle();
+    expect(prompts).toHaveLength(3);
+    expect(await getReview(db, user)).toBeNull();
   });
 });
 
