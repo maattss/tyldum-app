@@ -1,0 +1,237 @@
+import type { CSSProperties } from "react";
+import { cn } from "@/lib/utils";
+
+/** The length the drawing fills its circle at: a baby at term. */
+const FULL_LENGTH_CM = 51.2;
+
+/** Specks in the water, in the circle's own coordinates, each with its own start. */
+const MOTES = [
+  { x: 28, y: 70, r: 1.4, delay: 0 },
+  { x: 92, y: 40, r: 1, delay: 2.4 },
+  { x: 40, y: 32, r: 1.2, delay: 4.1 },
+  { x: 98, y: 82, r: 1.5, delay: 6.3 },
+  { x: 22, y: 50, r: 0.9, delay: 7.8 },
+  { x: 74, y: 100, r: 1.1, delay: 3.2 },
+];
+
+/**
+ * A drawing of the baby in a circle, grown to its length this week: an embryo until week
+ * 8, then curled up, its head a smaller share of it as it grows, its eyes open from week
+ * 28. The square root keeps the first weeks visible (a poppy seed would otherwise be a
+ * speck) while the growth still shows week by week.
+ *
+ * Animated, it floats slowly in the water, its heart beats at this week's rate, it kicks
+ * now and then and, with its eyes open, blinks. That is the one place the app loops on
+ * purpose; anyone who asks for less motion gets the still drawing.
+ */
+export function BabyFigure({
+  pregnancyWeek,
+  lengthCm,
+  heartRate = null,
+  animated = false,
+  className,
+}: {
+  pregnancyWeek: number;
+  lengthCm: number;
+  /** Beats per minute, for the heart's pulse; none draws no heart. */
+  heartRate?: number | null;
+  animated?: boolean;
+  className?: string;
+}) {
+  const scale = 0.22 + 0.7 * Math.sqrt(Math.min(lengthCm / FULL_LENGTH_CM, 1));
+  const fill = "url(#baby-skin)";
+  const embryo = pregnancyWeek < 9;
+  // The head is about half the baby at 9 weeks and a quarter at term.
+  const headR = Math.max(16.5, 21.5 - 0.17 * (pregnancyWeek - 9));
+  const eyesOpen = pregnancyWeek >= 28;
+  const beat = heartRate ? ({ "--beat": `${60 / heartRate}s` } as CSSProperties) : undefined;
+  const limb = (d: string, width: number) => (
+    <>
+      <path d={d} fill="none" strokeWidth={width + 2.8} />
+      <path d={d} fill="none" stroke={fill} strokeWidth={width} />
+    </>
+  );
+
+  return (
+    <svg viewBox="0 0 120 120" aria-hidden className={cn("shrink-0", className)}>
+      <defs>
+        <radialGradient id="baby-water" cx="50%" cy="40%" r="62%">
+          <stop
+            offset="0%"
+            style={{ stopColor: "color-mix(in oklch, var(--highlight) 14%, var(--muted))" }}
+          />
+          <stop offset="70%" style={{ stopColor: "var(--muted)" }} />
+          <stop
+            offset="100%"
+            style={{ stopColor: "color-mix(in oklch, var(--muted) 80%, var(--background))" }}
+          />
+        </radialGradient>
+        <radialGradient id="baby-glow">
+          <stop offset="0%" style={{ stopColor: "var(--highlight)", stopOpacity: 0.28 }} />
+          <stop offset="100%" style={{ stopColor: "var(--highlight)", stopOpacity: 0 }} />
+        </radialGradient>
+        {/* The skin, lit from the top left, in the drawing's own coordinates. */}
+        <linearGradient
+          id="baby-skin"
+          gradientUnits="userSpaceOnUse"
+          x1="40"
+          y1="20"
+          x2="92"
+          y2="108"
+        >
+          <stop
+            offset="0%"
+            style={{ stopColor: "color-mix(in oklch, var(--highlight) 64%, var(--card))" }}
+          />
+          <stop
+            offset="100%"
+            style={{ stopColor: "color-mix(in oklch, var(--highlight) 26%, var(--card))" }}
+          />
+        </linearGradient>
+        <radialGradient id="baby-heart">
+          <stop
+            offset="0%"
+            style={{ stopColor: "color-mix(in oklch, var(--highlight) 55%, white)" }}
+          />
+          <stop offset="45%" style={{ stopColor: "var(--highlight)" }} />
+          <stop offset="100%" style={{ stopColor: "var(--highlight)", stopOpacity: 0 }} />
+        </radialGradient>
+        <clipPath id="baby-womb">
+          <circle cx="60" cy="60" r="58" />
+        </clipPath>
+      </defs>
+      <circle cx="60" cy="60" r="58" fill="url(#baby-water)" />
+      {/* The sac's wall, and the light catching it at the top left. */}
+      <circle
+        cx="60"
+        cy="60"
+        r="57.4"
+        fill="none"
+        stroke="var(--highlight)"
+        strokeOpacity="0.22"
+        strokeWidth="1.2"
+      />
+      <path
+        d="M18 42 A46 46 0 0 1 46 15"
+        fill="none"
+        stroke="var(--highlight)"
+        strokeOpacity="0.35"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+
+      {animated &&
+        MOTES.map((mote) => (
+          <circle
+            key={`${mote.x}-${mote.y}`}
+            className="baby-mote"
+            cx={mote.x}
+            cy={mote.y}
+            r={mote.r}
+            fill="var(--highlight)"
+            style={{ animationDelay: `${mote.delay}s` }}
+          />
+        ))}
+
+      <g clipPath="url(#baby-womb)">
+        <g className={cn(animated && "baby-float")}>
+          <circle
+            className={cn(animated && "baby-breathe")}
+            cx="60"
+            cy="60"
+            r={20 + 36 * scale}
+            fill="url(#baby-glow)"
+          />
+          <g
+            transform={`translate(60 60) scale(${scale}) translate(-62 -70)`}
+            fill={fill}
+            stroke="var(--highlight)"
+            strokeWidth={1.6 / scale}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          >
+            {embryo ? (
+              <>
+                <path d="M50 46 C34 58 36 88 58 94 C72 98 82 88 74 82 C66 77 60 84 56 78 C50 70 52 58 62 54 Z" />
+                {pregnancyWeek >= 7 && (
+                  <>
+                    <ellipse cx="62" cy="68" rx="5" ry="3" transform="rotate(30 62 68)" />
+                    <ellipse cx="50" cy="84" rx="5" ry="3" transform="rotate(-20 50 84)" />
+                  </>
+                )}
+                <circle cx="62" cy="44" r="17" />
+                <circle cx="68" cy="42" r="2" fill="var(--highlight)" stroke="none" />
+                {heartRate && (
+                  <circle
+                    className={cn(animated && "baby-heart")}
+                    style={beat}
+                    cx="56"
+                    cy="64"
+                    r={Math.max(5, 2.6 / scale)}
+                    fill="url(#baby-heart)"
+                    stroke="none"
+                  />
+                )}
+              </>
+            ) : (
+              // Tipped a little forward, as it lies curled up.
+              <g transform="rotate(10 62 70)">
+                {/* The cord, from the belly out past the wall, where the circle cuts it. */}
+                <path
+                  d="M80 88 C92 98 98 84 108 94 C120 106 140 100 160 116 C190 140 220 150 300 170"
+                  fill="none"
+                  strokeWidth={3.4}
+                />
+                {/* Back, belly and bottom. */}
+                <path d="M52 50 C34 60 30 88 44 100 C54 108 72 106 82 98 C88 90 90 74 82 64 C74 58 62 58 52 50 Z" />
+                {/* The leg folded up in front, knee to the chin: it is what kicks. */}
+                <path
+                  className={cn(animated && "baby-kick")}
+                  d="M46 98 C56 86 72 72 86 66 C94 63 98 72 94 80 C92 88 90 94 88 98 C92 100 92 106 86 106 L72 106 C68 106 68 101 72 100 C76 99 80 96 82 90 C76 92 62 98 52 104 C46 107 42 102 46 98 Z"
+                />
+                {heartRate && (
+                  <circle
+                    className={cn(animated && "baby-heart")}
+                    style={beat}
+                    cx="58"
+                    cy="80"
+                    r={Math.max(5, 2.6 / scale)}
+                    fill="url(#baby-heart)"
+                    stroke="none"
+                  />
+                )}
+                <circle cx={72} cy={58 - headR} r={headR} />
+                {/* The arm up to the chin. */}
+                {limb("M58 62 C60 76 72 78 80 62", 6)}
+                <circle cx="81" cy="60" r="3.6" />
+                {/* Ear, then the eye: a closed lid, or open and blinking. */}
+                <path
+                  d={`M${72 - headR * 0.3} ${58 - headR - 3} q-3.5 3.5 0 7`}
+                  fill="none"
+                  strokeWidth={1.2 / scale}
+                />
+                {eyesOpen ? (
+                  <ellipse
+                    className={cn(animated && "baby-blink")}
+                    cx={72 + headR * 0.55}
+                    cy={58 - headR}
+                    rx="1.8"
+                    ry="2"
+                    fill="var(--highlight)"
+                    stroke="none"
+                  />
+                ) : (
+                  <path
+                    d={`M${69 + headR * 0.55} ${58 - headR} q3 2.2 6 0`}
+                    fill="none"
+                    strokeWidth={1.2 / scale}
+                  />
+                )}
+              </g>
+            )}
+          </g>
+        </g>
+      </g>
+    </svg>
+  );
+}

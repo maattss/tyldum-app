@@ -237,7 +237,7 @@
 }
 
 /* Motion: short and quiet. Pages rise 4 px into place, presses give a little, and sections
-   fold open; nothing bounces or loops, but for the baby's orb (BabyOrb). Anyone who asks for less motion gets none. */
+   fold open; nothing bounces or loops, but for the baby (below). Anyone who asks for less motion gets none. */
 /*
  * A skeleton: it holds its place at once, so nothing jumps when the content comes, but
  * shows only after 150 ms and then pulses, so a page that loads quickly goes straight
@@ -296,6 +296,120 @@
 
   &:active {
     background-color: color-mix(in oklch, var(--muted) 80%, transparent);
+  }
+}
+
+/* The baby on its page (BabyFigure): the one thing that loops, slowly. It floats in the
+   water, its heart beats at the week's rate (--beat), it kicks now and then and blinks
+   once its eyes are open; specks drift up past it. Less motion stops it all. */
+.baby-float {
+  transform-box: view-box;
+  transform-origin: 60px 62px;
+  animation: baby-float 7s ease-in-out infinite;
+}
+
+@keyframes baby-float {
+  50% {
+    transform: translateY(-2.5px) rotate(-3deg);
+  }
+}
+
+.baby-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: baby-breathe 7s ease-in-out infinite;
+}
+
+@keyframes baby-breathe {
+  50% {
+    transform: scale(1.08);
+    opacity: 0.75;
+  }
+}
+
+.baby-heart {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: baby-heart var(--beat, 0.4s) ease-out infinite;
+}
+
+@keyframes baby-heart {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  12% {
+    transform: scale(1.4);
+    opacity: 1;
+  }
+  28% {
+    transform: scale(1.05);
+    opacity: 0.7;
+  }
+  36% {
+    transform: scale(1.22);
+    opacity: 0.9;
+  }
+  45%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+}
+
+.baby-kick {
+  transform-box: fill-box;
+  transform-origin: 6% 85%;
+  animation: baby-kick 9s ease-in-out 2s infinite;
+}
+
+@keyframes baby-kick {
+  0%,
+  84%,
+  100% {
+    transform: rotate(0deg);
+  }
+  88% {
+    transform: rotate(-10deg);
+  }
+  93% {
+    transform: rotate(3deg);
+  }
+}
+
+.baby-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: baby-blink 6s ease-in-out infinite;
+}
+
+@keyframes baby-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+.baby-mote {
+  opacity: 0;
+  animation: baby-mote 10s linear infinite;
+}
+
+@keyframes baby-mote {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  30% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px);
   }
 }
 

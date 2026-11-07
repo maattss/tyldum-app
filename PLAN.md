@@ -39,14 +39,14 @@ Mats alone: programs, profile and content are his, not a product for others.
   open ones show on home and can be ticked off there.
 - **Baby:** the countdown to the due date (set in the app), with the pregnancy week, how big
   the baby is in cm and grams ("under 1 g" before week 8; with a drawing that grows with
-  its length) and how far along (`/baby`). The baby is shown as a brass orb on a canvas
-  (`components/baby-orb.tsx`, 2026-11-07), not a drawing: it grows with the week's
-  length, light moves through it, specks drift past, and its heart beats at the week's
-  typical rate (shown as "about N a minute", from Radiopaedia's figures,
-  `domain/heart-rate.ts`), each beat sending a ring through the water. The one loop in
-  the app; it runs only while on screen, and less motion gets a still frame, as home
-  does. A drawn baby was tried and not good enough; free Lottie animations had none
-  (searched 2026-11-07), so a figure would need one made to order.
+  its length) and how far along (`/baby`). On the page the drawing is animated
+  (2026-11-07): it floats with a soft glow, its heart beats at the week's typical rate
+  (shown as "about N a minute", from Radiopaedia's figures, `domain/heart-rate.ts`), it
+  kicks now and then and blinks once its eyes are open (week 28). The one loop in the
+  app; less motion stops it, and home keeps the still drawing. Under it, how the mother
+  may feel at this stage (`content/mother.ts`, from NHI, Helsedirektoratet and NHS). A
+  glowing orb instead of the baby was tried and dropped (Mats preferred the baby); free
+  Lottie animations had no usable baby in the womb.
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Instant start** (2026-11-06): a service worker (vite-plugin-pwa, Workbox, set up in

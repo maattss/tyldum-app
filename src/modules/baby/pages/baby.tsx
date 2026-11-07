@@ -19,7 +19,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { intlLocale, type Locale, useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { fromIsoDate, today } from "../../training/domain/dates";
-import { BabyOrb } from "../components/baby-orb";
+import { BabyFigure } from "../components/baby-figure";
+import { motherForWeek } from "../content/mother";
 import { sizeForWeek } from "../content/sizes";
 import { heartRateAt } from "../domain/heart-rate";
 import { type PregnancyStatus, pregnancyOn } from "../domain/pregnancy";
@@ -42,7 +43,7 @@ const en = {
     weight === null ? `about ${length}` : `about ${length} and ${weight}`,
   under: "under",
   heart: (bpm: number) => `The heart beats about ${bpm} times a minute`,
-  sizeHint: "Every baby is its own size; these are averages.",
+  mother: "Mother now",
   progress: "How far along",
   weekOf: (week: number) => `Week ${Math.min(week, 40)} of 40`,
   notYet: "The count begins 40 weeks before the due date.",
@@ -74,7 +75,7 @@ const no: typeof en = {
     weight === null ? `ca. ${length}` : `ca. ${length} og ${weight}`,
   under: "under",
   heart: (bpm: number) => `Hjertet slår ca. ${bpm} ganger i minuttet`,
-  sizeHint: "Alle babyer er ulike; dette er gjennomsnitt.",
+  mother: "Mor nå",
   progress: "Hvor langt på vei",
   weekOf: (week: number) => `Uke ${Math.min(week, 40)} av 40`,
   notYet: "Nedtellingen starter 40 uker før termin.",
@@ -164,6 +165,7 @@ function Countdown({ dueDate }: { dueDate: string }) {
       </section>
 
       <Size status={status} locale={locale} />
+      <Mother status={status} locale={locale} />
       <Progress status={status} />
     </div>
   );
@@ -191,11 +193,12 @@ function Size({ status, locale }: { status: PregnancyStatus; locale: Locale }) {
 
   return (
     <section className="bg-card rounded-card p-5 text-center">
-      <BabyOrb
+      <BabyFigure
+        pregnancyWeek={status.pregnancyWeek}
         lengthCm={size.lengthCm}
         heartRate={heartRate}
         animated
-        className="mx-auto -my-2 size-56 sm:size-64"
+        className="mx-auto size-44 sm:size-56"
       />
       <p className="text-muted-foreground mt-4 text-[13px]">{t.sizeOf}</p>
       <p className="font-heading mt-0.5 text-[2rem] leading-tight font-bold">{size.like[locale]}</p>
@@ -208,7 +211,26 @@ function Size({ status, locale }: { status: PregnancyStatus; locale: Locale }) {
           {t.heart(heartRate)}
         </p>
       )}
-      <p className="text-muted-foreground mt-4 text-xs">{t.sizeHint}</p>
+    </section>
+  );
+}
+
+/** How the mother may feel at this stage. */
+function Mother({ status, locale }: { status: PregnancyStatus; locale: Locale }) {
+  const t = useMessages(messages);
+  const text = motherForWeek(status.pregnancyWeek);
+
+  if (text === null) {
+    return null;
+  }
+
+  return (
+    <section>
+      <h2 className="eyebrow">{t.mother}</h2>
+      <p className="mt-2 text-[15px] leading-relaxed">
+        {/* Keep a range of weeks ("9–10") on one line. */}
+        {text[locale].replace(/(\d)–(\d)/g, "$1\u2060–\u2060$2")}
+      </p>
     </section>
   );
 }
