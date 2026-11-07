@@ -1,3 +1,5 @@
+import { onStack, type WeightStack } from "./weight-stacks.js";
+
 /**
  * The progression rule: keep the weight until every set reaches the top of the rep target,
  * then add the exercise's increment (2.5 kg unless it says otherwise).
@@ -5,6 +7,9 @@
  * A new phase starts from its own target weight; without one, from the last working weight
  * in an earlier phase, so a heavy block picks up where the one before it ended. A deload
  * phase takes about 85 % of that and never adds weight.
+ *
+ * On a cable or machine stack (`stack`), a weight is always one the stack has: an
+ * increase is its next weight up, and the others its nearest.
  */
 
 /** The reps every set must reach: "6" is 6, "6-8" is 8. Null for "AMRAP" or no target. */
@@ -53,8 +58,30 @@ function workingWeight(sets: SetLog[]): number {
 export function suggestWeight(
   target: Target,
   last: SetLog[],
-  { earlier = [], deload = false }: { earlier?: SetLog[]; deload?: boolean } = {},
+  {
+    earlier = [],
+    deload = false,
+    stack = null,
+  }: { earlier?: SetLog[]; deload?: boolean; stack?: WeightStack | null } = {},
 ): Suggestion {
+  const suggestion = byRule(target, last, earlier, deload);
+
+  if (stack === null || suggestion.weightKg === null) {
+    return suggestion;
+  }
+
+  return {
+    ...suggestion,
+    weightKg:
+      suggestion.reason === "increase"
+        ? onStack(suggestion.weightKg - target.incrementKg, stack, "above")
+        : suggestion.reason === "deload"
+          ? onStack(suggestion.weightKg, stack, "atMost")
+          : onStack(suggestion.weightKg, stack),
+  };
+}
+
+function byRule(target: Target, last: SetLog[], earlier: SetLog[], deload: boolean): Suggestion {
   const weighted = weighed(last);
 
   if (weighted.length === 0) {

@@ -25,7 +25,8 @@ in RECENT TRAINING) and set up their next session, SESSION AHEAD, before they ge
 
 The program is a rotation of sessions (A, B, and optional ones like C), not fixed
 weekdays. Weights follow a rule: keep the weight until every set makes every rep, then
-add the exercise's increment (2.5 kg unless the session lists another). A deload phase
+add the exercise's increment (2.5 kg unless the session lists another; on a cable or
+machine, the stack's next weight up, see MACHINE WEIGHTS). A deload phase
 eases the weights off and never adds. SESSION AHEAD gives the weight the rule will
 suggest for each exercise. The rule sees only reps and kilograms; you also see the RPE,
 the notes on sets, how the workout went (1 to 6) and its notes, MEMORY and PROGRESS PER
@@ -57,7 +58,8 @@ When you change it:
 - Every exerciseName must be one from EXERCISE LIBRARY, written exactly as there.
 - At most ${MAX_EXERCISES_PER_SESSION} exercises.
 - A weight you give is the weight to lift next time, in kilograms (for pull-ups and
-  chin-ups, what is added to the body). Leave weightKg out where the rule's is right.
+  chin-ups, what is added to the body); for an exercise in MACHINE WEIGHTS, only a weight
+  its stack has. Leave weightKg out where the rule's is right.
 
 "note" is to the user, two or three sentences: what you saw in the workout, with numbers
 from the logs, and what you changed in the next session and why; or that it goes as

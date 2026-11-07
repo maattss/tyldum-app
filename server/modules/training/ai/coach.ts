@@ -6,6 +6,7 @@ import {
   plannedExerciseSchema,
 } from "../../../../src/modules/training/domain/plan.js";
 import type { ChatRole } from "../../../../src/modules/training/domain/kinds.js";
+import { describeStacks } from "../../../../src/modules/training/domain/weight-stacks.js";
 import { buildSystemPrompt, stripMarkdown, unstringify } from "./prompts.js";
 
 /**
@@ -30,8 +31,8 @@ const COACH_PROMPT = `You are the user's training coach, discussing the program 
 The program is a rotation of sessions (A, B, and optional ones like C), not fixed
 weekdays: the next session is whichever comes next, whatever the day. Weights follow a
 rule: keep the weight until every set makes every rep, then add the exercise's
-increment (2.5 kg unless the session lists another). A deload phase eases the weights
-off and never adds.
+increment (2.5 kg unless the session lists another; on a cable or machine, the stack's
+next weight up, see MACHINE WEIGHTS). A deload phase eases the weights off and never adds.
 
 Answer their message in plain text.
 
@@ -48,6 +49,7 @@ When you do propose:
   nothing there fits, say so in your answer and do not propose.
 - At most ${MAX_EXERCISES_PER_SESSION} exercises.
 - Weights are kilograms; for pull-ups and chin-ups the weight is what is added to the body.
+  For an exercise in MACHINE WEIGHTS, only a weight its stack has.
 - Reduce volume before intensity: cut sets and exercises before cutting weight.
 - Explain what you changed and why in your answer, before calling the tool.
 
@@ -120,6 +122,9 @@ export function buildCoachPrompt(message: string, context: CoachContext): string
     "",
     "EXERCISE LIBRARY:",
     context.library.join(", "),
+    "",
+    "MACHINE WEIGHTS (what the cable and machine stacks can be set to):",
+    describeStacks(),
     "",
     "GOLF:",
     context.golf,

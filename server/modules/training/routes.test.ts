@@ -320,8 +320,9 @@ describe("weight suggestions", () => {
     expect(byName(a, "Back Squat").suggestion).toEqual({ weightKg: 80, reason: "increase" });
     expect(byName(a, "Romanian Deadlift").suggestion).toEqual({ weightKg: 85, reason: "increase" });
     expect(byName(a, "Pull-ups").suggestion).toEqual({ weightKg: 7.5, reason: "increase" });
-    // Face pull's last sets have no reps logged, so the program's 28 kg stands.
-    expect(byName(a, "Face Pulls").suggestion).toEqual({ weightKg: 28, reason: "start" });
+    // Face pull's last sets have no reps logged, so the program's 28 kg stands, set to
+    // the nearest the cable tower has.
+    expect(byName(a, "Face Pulls").suggestion).toEqual({ weightKg: 28.75, reason: "start" });
     // One set of 10 at 61 kg is not three: stay.
     expect(byName(a, "Seated Cable Row").suggestion).toEqual({ weightKg: 61, reason: "repeat" });
   });
