@@ -4,10 +4,11 @@ import type { Localized } from "@/lib/i18n/context";
  * How the mother may feel, from a pregnancy week (completed weeks + 1) until the next
  * entry. What is common, not what every pregnancy is like, so the text says "many".
  *
- * From NHI's week-by-week overview for the mother (nhi.no/graviditetsorakelet), its page
- * on morning sickness, Helsedirektoratet's sick-leave guidance on nausea and tiredness in
- * pregnancy (nausea in about 90 % of pregnancies, mostly the first trimester), and NHS
- * trusts' first-trimester pages.
+ * In our own words, checked against NHI's week-by-week overview for the mother
+ * (nhi.no/graviditetsorakelet/ukeoversikt-mor, 2026-11-07) and its page on morning
+ * sickness, Helsedirektoratet's sick-leave guidance on nausea and tiredness in pregnancy
+ * (nausea in about 90 % of pregnancies, mostly the first trimester), and NHS trusts'
+ * first-trimester pages. NHI's text is not to be copied, so none of it is quoted here.
  */
 export const MOTHER: { from: number; text: Localized }[] = [
   {
@@ -27,15 +28,15 @@ export const MOTHER: { from: number; text: Localized }[] = [
   {
     from: 9,
     text: {
-      en: "For many the nausea is at its worst around now, weeks 9–10. Then it eases, and for most it is gone between weeks 12 and 15.",
-      no: "For mange er kvalmen på sitt verste nå, rundt uke 9–10. Så avtar den, og hos de fleste er den borte mellom uke 12 og 15.",
+      en: "For many the nausea is at its worst around now, weeks 9–10, then eases; for most it is gone between weeks 12 and 15. The growing womb presses on the bladder, so more trips to the toilet.",
+      no: "For mange er kvalmen på sitt verste nå, rundt uke 9–10, før den avtar; hos de fleste er den borte mellom uke 12 og 15. Livmoren som vokser trykker på blæren, så det blir flere turer på do.",
     },
   },
   {
     from: 12,
     text: {
-      en: "The nausea is easing for most, and the tiredness with it. How she feels can still change from day to day.",
-      no: "Kvalmen gir seg for de fleste nå, og trettheten med den. Formen kan fortsatt variere fra dag til dag.",
+      en: "The nausea is easing for most, and the tiredness with it. The womb rises out of the pelvis, so the pressure on the bladder eases too.",
+      no: "Kvalmen gir seg for de fleste nå, og trettheten med den. Livmoren stiger opp av bekkenet, så trykket på blæren letter også.",
     },
   },
   {
@@ -55,29 +56,29 @@ export const MOTHER: { from: number; text: Localized }[] = [
   {
     from: 21,
     text: {
-      en: "Common now: heartburn, leg cramps, back pain, constipation and some dizziness. The kicks are getting stronger.",
-      no: "Vanlig nå: halsbrann, leggkramper, ryggsmerter, forstoppelse og litt svimmelhet. Sparkene blir kraftigere.",
+      en: "Common now: heartburn, leg cramps, back pain, constipation and some dizziness. A faster metabolism can make her feel warm, and stitches along the sides of the womb are normal.",
+      no: "Vanlig nå: halsbrann, leggkramper, ryggsmerter, forstoppelse og litt svimmelhet. Raskere stoffskifte kan gjøre henne varm, og stikk langs sidene av livmoren er normalt.",
     },
   },
   {
     from: 28,
     text: {
-      en: "The third trimester: heavier and more tired again. The belly may tighten now and then, irregular and painless (Braxton Hicks); painful or regular ones are a reason to call the midwife.",
-      no: "Tredje trimester: tyngre og mer sliten igjen. Magen kan stramme seg innimellom, uregelmessig og uten smerte (kynnere); blir de vonde eller regelmessige, ring jordmor.",
+      en: "The third trimester: heavier, with aches in the back and legs, and less room for the lungs. The belly may tighten now and then, irregularly (Braxton Hicks), practice for labour; regular or painful ones are a reason to call the midwife.",
+      no: "Tredje trimester: tyngre, med vondt i rygg og bein, og mindre plass til lungene. Magen kan stramme seg innimellom, uregelmessig (kynnere), som en opptrening til rier; blir de regelmessige eller vonde, ring jordmor.",
     },
   },
   {
     from: 34,
     text: {
-      en: "The womb presses up under the ribs, so she may get out of breath sooner and sleep worse, and needs the toilet often.",
-      no: "Livmoren presser opp under ribbeina, så hun kan bli fortere andpusten og sove dårligere, og må ofte på do.",
+      en: "The womb is at its highest, up under the ribs: she gets out of breath sooner and may sleep worse. It eases when the baby settles down into the pelvis.",
+      no: "Livmoren er på sitt høyeste, opp under ribbeina: hun blir fortere andpusten og kan sove dårligere. Det letter når babyen siger ned i bekkenet.",
     },
   },
   {
     from: 38,
     text: {
-      en: "Towards the end the baby's head often settles into the pelvis: breathing gets easier, the pressure downwards heavier, and the Braxton Hicks more frequent.",
-      no: "Mot slutten går hodet ofte ned i bekkenet: pusten blir lettere, trykket nedover tyngre og kynnerne hyppigere.",
+      en: "With the baby lower in the pelvis, breathing is easier and the pressure downwards heavier. Giving birth anywhere between weeks 38 and 42 is normal.",
+      no: "Med babyen lenger ned i bekkenet blir pusten lettere og trykket nedover tyngre. Det er normalt å føde når som helst mellom uke 38 og 42.",
     },
   },
 ];
