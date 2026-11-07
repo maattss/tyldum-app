@@ -88,6 +88,16 @@ export function BabyFigure({
             style={{ stopColor: "color-mix(in oklch, var(--highlight) 26%, var(--card))" }}
           />
         </linearGradient>
+        <radialGradient id="baby-heart-fill" cx="40%" cy="35%" r="70%">
+          <stop
+            offset="0%"
+            style={{ stopColor: "color-mix(in oklch, var(--highlight) 25%, white)" }}
+          />
+          <stop
+            offset="100%"
+            style={{ stopColor: "color-mix(in oklch, var(--highlight) 65%, white)" }}
+          />
+        </radialGradient>
         <radialGradient id="baby-heart">
           <stop
             offset="0%"
@@ -168,15 +178,7 @@ export function BabyFigure({
                   <circle cx="69" cy="41" r="2.2" fill="var(--highlight)" stroke="none" />
                 )}
                 {heartRate && (
-                  <circle
-                    className={cn(animated && "baby-heart")}
-                    style={beat}
-                    cx="65"
-                    cy="66"
-                    r={Math.max(5, 2.6 / scale)}
-                    fill="url(#baby-heart)"
-                    stroke="none"
-                  />
+                  <Heart x={65} y={66} scale={scale} animated={animated} style={beat} />
                 )}
               </>
             ) : (
@@ -196,15 +198,7 @@ export function BabyFigure({
                   d="M46 98 C56 86 72 72 86 66 C94 63 98 72 94 80 C92 88 90 94 88 98 C92 100 92 106 86 106 L72 106 C68 106 68 101 72 100 C76 99 80 96 82 90 C76 92 62 98 52 104 C46 107 42 102 46 98 Z"
                 />
                 {heartRate && (
-                  <circle
-                    className={cn(animated && "baby-heart")}
-                    style={beat}
-                    cx="58"
-                    cy="80"
-                    r={Math.max(5, 2.6 / scale)}
-                    fill="url(#baby-heart)"
-                    stroke="none"
-                  />
+                  <Heart x={58} y={80} scale={scale} animated={animated} style={beat} />
                 )}
                 <circle cx={72} cy={58 - headR} r={headR} />
                 {/* The arm up to the chin. */}
@@ -239,5 +233,53 @@ export function BabyFigure({
         </g>
       </g>
     </svg>
+  );
+}
+
+/** A heart shape, 10 wide, its middle at 0 0. */
+const HEART =
+  "M0 3.6 C-1.2 2.6 -5 0 -5 -2.4 C-5 -4.4 -3.5 -5.4 -2.3 -5.4 C-1.2 -5.4 -0.4 -4.8 0 -4 C0.4 -4.8 1.2 -5.4 2.3 -5.4 C3.5 -5.4 5 -4.4 5 -2.4 C5 0 1.2 2.6 0 3.6 Z";
+
+/**
+ * The beating heart, in the drawing's coordinates: a soft glow and a heart shape on it,
+ * kept big enough to see in the first weeks. Each sits in its own group, since the beat
+ * animates the transform and would otherwise replace its position.
+ */
+function Heart({
+  x,
+  y,
+  scale,
+  animated,
+  style,
+}: {
+  x: number;
+  y: number;
+  scale: number;
+  animated: boolean;
+  style?: CSSProperties;
+}) {
+  const size = Math.max(1.15, 0.62 / scale);
+
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <circle
+        className={cn(animated && "baby-heart")}
+        style={style}
+        r={6.5 * size}
+        fill="url(#baby-heart)"
+        stroke="none"
+        opacity={0.6}
+      />
+      <g transform={`scale(${size})`}>
+        <path
+          className={cn(animated && "baby-heart")}
+          style={style}
+          d={HEART}
+          fill="url(#baby-heart-fill)"
+          stroke="var(--highlight)"
+          strokeWidth={0.7}
+        />
+      </g>
+    </g>
   );
 }
