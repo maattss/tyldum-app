@@ -40,8 +40,8 @@ Mats alone: programs, profile and content are his, not a product for others.
   (`domain/weight-stacks.ts`, from photos, 2026-11-07): the cable tower per handle (2.5
   to 17.5 in 2.5s, then 3.75s to 47.5) for face pulls, Pallof, pushdowns, crunches,
   woodchops and flyes, and the station (5 + 7n to 138, with a 2.5 add-on) for pulldowns,
-  rows and leg curls, and the leg press (15 to 195 in 10s). An increase is the stack's next weight, other weights its nearest, and the
-  coach is told them. Leg extension is not mapped yet.
+  rows and leg curls, and the leg press and leg extension (15 to 195 in 10s). An increase is the stack's next weight, other weights its nearest, and the
+  coach is told them.
   The coach and the review also see what was planned but not done over the last four
   weeks (`describeCoverage`): each session's count and last day, what was left out the
   last time each was done, and exercises not done at all, so a skipped exercise is
