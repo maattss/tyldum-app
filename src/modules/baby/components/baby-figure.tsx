@@ -44,6 +44,11 @@ export function BabyFigure({
   // The head is about half the baby at 9 weeks and a quarter at term.
   const headR = Math.max(16.5, 21.5 - 0.17 * (pregnancyWeek - 9));
   const eyesOpen = pregnancyWeek >= 28;
+  // Where the lips are, and the hand just under them by the chin.
+  const mouthX = 72 + headR * 1.08;
+  const mouthY = 58 - headR + headR * 0.53;
+  const handX = 72 + headR * 1.0;
+  const handY = 58 - headR + headR * 0.86;
   const beat = heartRate ? ({ "--beat": `${60 / heartRate}s` } as CSSProperties) : undefined;
   const limb = (d: string, width: number) => (
     <>
@@ -200,10 +205,22 @@ export function BabyFigure({
                 {heartRate && (
                   <Heart x={58} y={80} scale={scale} animated={animated} style={beat} />
                 )}
-                <circle cx={72} cy={58 - headR} r={headR} />
-                {/* The arm up to the chin. */}
-                {limb("M58 62 C60 76 72 78 80 62", 6)}
-                <circle cx="81" cy="60" r="3.6" />
+                {/* The head in profile: crown, brow, nose, lips and the chin to the chest. */}
+                <path d={profile(72, 58 - headR, headR)} />
+                {/* The arm up to the face, the hand at the mouth with its thumb in. */}
+                {limb(`M58 62 C60 76 ${handX - 10} 80 ${handX - 2} ${handY + 5}`, 6)}
+                <ellipse
+                  cx={handX}
+                  cy={handY}
+                  rx="4.2"
+                  ry="3.6"
+                  transform={`rotate(-30 ${handX} ${handY})`}
+                />
+                <path
+                  d={`M${handX + 1.5} ${handY - 2.5} L${mouthX - 0.5} ${mouthY + 0.5}`}
+                  fill="none"
+                  strokeWidth={2.6}
+                />
                 {/* Ear, then the eye: a closed lid, or open and blinking. */}
                 <path
                   d={`M${72 - headR * 0.3} ${58 - headR - 3} q-3.5 3.5 0 7`}
@@ -213,8 +230,8 @@ export function BabyFigure({
                 {eyesOpen ? (
                   <ellipse
                     className={cn(animated && "baby-blink")}
-                    cx={72 + headR * 0.55}
-                    cy={58 - headR}
+                    cx={72 + headR * 0.6}
+                    cy={58 - headR - headR * 0.04}
                     rx="1.8"
                     ry="2"
                     fill="var(--highlight)"
@@ -222,7 +239,7 @@ export function BabyFigure({
                   />
                 ) : (
                   <path
-                    d={`M${69 + headR * 0.55} ${58 - headR} q3 2.2 6 0`}
+                    d={`M${69 + headR * 0.6} ${58 - headR - headR * 0.04} q3 2.2 6 0`}
                     fill="none"
                     strokeWidth={1.2 / scale}
                   />
@@ -234,6 +251,29 @@ export function BabyFigure({
       </g>
     </svg>
   );
+}
+
+/**
+ * A head of radius r around cx cy, facing right in profile: round at the back and top,
+ * then the brow, a small nose, the lips, and a chin tucked in towards the chest.
+ */
+function profile(cx: number, cy: number, r: number) {
+  const point = (x: number, y: number) => `${cx + x * r} ${cy + y * r}`;
+
+  return [
+    `M${point(-0.6, 0.8)}`,
+    `A${r} ${r} 0 1 1 ${point(0.9, -0.42)}`,
+    // The brow, then down the bridge to the tip of the nose.
+    `C${point(1.0, -0.22)} ${point(0.98, -0.02)} ${point(1.06, 0.12)}`,
+    `C${point(1.2, 0.2)} ${point(1.24, 0.32)} ${point(1.06, 0.36)}`,
+    // Upper and lower lip.
+    `C${point(1.12, 0.42)} ${point(1.12, 0.5)} ${point(1.04, 0.53)}`,
+    `C${point(1.1, 0.58)} ${point(1.08, 0.66)} ${point(0.98, 0.66)}`,
+    // The chin, tucked towards the chest, and the jaw back to the neck.
+    `C${point(1.02, 0.78)} ${point(0.86, 0.9)} ${point(0.66, 0.86)}`,
+    `C${point(0.38, 0.82)} ${point(-0.2, 0.95)} ${point(-0.6, 0.8)}`,
+    "Z",
+  ].join(" ");
 }
 
 /** A heart shape, 10 wide, its middle at 0 0. */
