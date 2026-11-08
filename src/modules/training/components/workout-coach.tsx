@@ -112,7 +112,9 @@ function CoachSheet({
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="mx-auto max-w-2xl gap-0 rounded-t-2xl p-0 data-[side=bottom]:h-[85dvh]"
+        // The page's own colour, so the sheet runs on into what shows below it with the
+        // keyboard up, without an edge.
+        className="bg-background mx-auto max-w-2xl gap-0 rounded-t-2xl p-0 data-[side=bottom]:h-[85dvh]"
         style={overKeyboard(keyboard, 8)}
       >
         <SheetHeader className="flex-row items-start justify-between gap-3">
