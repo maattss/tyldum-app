@@ -189,16 +189,10 @@
   }
 }
 
-/* Typing in a sheet (the coach's): the page under it hidden, and the sheet's colour in
-   its place. iPhone's keyboard is see-through, and the page showed through it below the
-   sheet (2026-11-08). */
-html[data-typing]:has([data-slot="sheet-content"]) {
-  #root {
-    visibility: hidden;
-  }
-  body {
-    background-color: var(--popover);
-  }
+/* Typing in a sheet (the coach's): the page under it hidden. iPhone's keyboard is
+   see-through, and the page showed through it below the sheet (2026-11-08). */
+html[data-typing]:has([data-slot="sheet-content"]) #root {
+  visibility: hidden;
 }
 
 /* Page titles: condensed, one size across the app. */
