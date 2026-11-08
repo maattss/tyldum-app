@@ -87,17 +87,48 @@ export function useVisibleArea(): { top: number; height: number } {
 /** Less than any keyboard, more than Safari's toolbars coming and going. */
 const KEYBOARD_MIN = 100;
 
+/**
+ * Changes to what is visible. Safari tells the end of the keyboard's slide, not the
+ * frames between, and a panel placed by it lagged a slide behind (seen 2026-11-08: the
+ * coach's sheet dropped to the middle and back). So for a moment after a field gains or
+ * loses focus, and after each change, it is also read on every frame.
+ */
 function subscribe(onChange: () => void) {
   const viewport = window.visualViewport;
+  let frame = 0;
+  let until = 0;
+  const follow = () => {
+    onChange();
+    frame = performance.now() < until ? requestAnimationFrame(follow) : 0;
+  };
+  const watch = () => {
+    until = performance.now() + FOLLOW_MS;
 
-  viewport?.addEventListener("resize", onChange);
-  viewport?.addEventListener("scroll", onChange);
+    if (!frame) {
+      frame = requestAnimationFrame(follow);
+    }
+  };
+  const changed = () => {
+    onChange();
+    watch();
+  };
+
+  viewport?.addEventListener("resize", changed);
+  viewport?.addEventListener("scroll", changed);
+  document.addEventListener("focusin", watch);
+  document.addEventListener("focusout", watch);
 
   return () => {
-    viewport?.removeEventListener("resize", onChange);
-    viewport?.removeEventListener("scroll", onChange);
+    cancelAnimationFrame(frame);
+    viewport?.removeEventListener("resize", changed);
+    viewport?.removeEventListener("scroll", changed);
+    document.removeEventListener("focusin", watch);
+    document.removeEventListener("focusout", watch);
   };
 }
+
+/** Longer than the keyboard's slide. */
+const FOLLOW_MS = 800;
 
 function keyboardHeight(): number {
   const viewport = window.visualViewport;
