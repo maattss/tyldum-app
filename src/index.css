@@ -189,11 +189,9 @@
   }
 }
 
-/* A sheet with the keyboard up (the coach's, data-keyboard): the page under it hidden,
-   leaving the plain background. iPhone's keyboard and the bar above it are see-through,
-   and Safari paints nothing fixed (the sheet, its overlay) below what is visible, so the
-   page itself showed there (seen 2026-11-08). The sheet is portalled outside #root. */
-body:has([data-slot="sheet-content"][data-keyboard]) #root {
+/* Typing in a sheet (the coach's): the page under it hidden. iPhone's keyboard is
+   see-through, and the page showed through it below the sheet (2026-11-08). */
+html[data-typing]:has([data-slot="sheet-content"]) #root {
   visibility: hidden;
 }
 

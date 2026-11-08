@@ -114,8 +114,6 @@ function CoachSheet({
         showCloseButton={false}
         className="mx-auto max-w-2xl gap-0 rounded-t-2xl p-0 data-[side=bottom]:h-[85dvh]"
         style={overKeyboard(keyboard, 8)}
-        // The page under it hidden meanwhile (index.css).
-        data-keyboard={keyboard ? "" : undefined}
       >
         <SheetHeader className="flex-row items-start justify-between gap-3">
           <div className="min-w-0">
