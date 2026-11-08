@@ -16,7 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/lib/i18n/context";
-import { overKeyboard, useKeyboard } from "@/lib/typing";
+import { BEHIND_KEYBOARD, overKeyboard, useKeyboard } from "@/lib/typing";
+import { cn } from "@/lib/utils";
 import { CoachChat } from "../components/coach-chat";
 import { CoachMemory } from "../components/coach-memory";
 import { trainingMessages } from "../messages";
@@ -136,8 +137,12 @@ function Screen({ children }: { children: ReactNode }) {
     <div
       // The same room at the top as every other page (app-layout's main), so the way back
       // and the title sit where they do elsewhere.
-      className="bg-background fixed inset-x-0 bottom-0 z-40 flex h-dvh max-w-3xl flex-col pt-[max(env(safe-area-inset-top),2.5rem)] md:static md:h-[calc(100dvh-6.5rem)] md:pt-0"
+      className={cn(
+        "bg-background fixed inset-x-0 bottom-0 z-40 flex h-dvh max-w-3xl flex-col pt-[max(env(safe-area-inset-top),2.5rem)] md:static md:h-[calc(100dvh-6.5rem)] md:pt-0",
+        BEHIND_KEYBOARD,
+      )}
       style={overKeyboard(keyboard)}
+      data-keyboard={keyboard ? "" : undefined}
     >
       {children}
     </div>

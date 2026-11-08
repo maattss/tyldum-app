@@ -54,18 +54,26 @@ function isTextField(field: Element | null): field is HTMLElement {
 const TEXT_TYPES = new Set(["text", "search", "email", "url", "tel", "password", "number"]);
 
 /**
- * Where the on-screen keyboard leaves room, in pixels: how much of the bottom of the
- * layout viewport it covers (a fixed panel at `bottom: 0`, a sheet, sits behind an
- * iPhone's keyboard unless lifted by this much) and how tall the visible part is (the
- * page may also be scrolled up, so a panel taller than this loses its top, and its close
- * button, off screen). Null without a keyboard.
+ * What the on-screen keyboard leaves visible, in the layout viewport's pixels (where a
+ * fixed panel is placed): its top and its height. Null without a keyboard.
+ *
+ * Measured from the visual viewport only, wherever Safari has panned it: seen 2026-11-08
+ * (iOS 26), the keyboard pans the visual viewport down until the layout viewport's
+ * bottom meets the keyboard, so a fixed panel's `bottom: 0` is just above the keyboard
+ * and nothing of the layout viewport is behind it. The earlier measure, how much of the
+ * layout viewport the keyboard covers, then read as no keyboard at all, and the coach's
+ * sheet kept its full height, its header above the screen.
  */
-export function useKeyboard(): { inset: number; height: number } | null {
-  const inset = useSyncExternalStore(subscribe, keyboardInset, () => 0);
+export function useKeyboard(): { top: number; height: number } | null {
+  const covered = useSyncExternalStore(subscribe, keyboardHeight, () => 0);
+  const top = useSyncExternalStore(subscribe, visibleTop, () => 0);
   const height = useSyncExternalStore(subscribe, visibleHeight, () => 0);
 
-  return inset > 0 ? { inset, height } : null;
+  return covered > KEYBOARD_MIN ? { top, height } : null;
 }
+
+/** Less than any keyboard, more than Safari's toolbars coming and going. */
+const KEYBOARD_MIN = 100;
 
 function subscribe(onChange: () => void) {
   const viewport = window.visualViewport;
@@ -79,12 +87,14 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function keyboardInset(): number {
+function keyboardHeight(): number {
   const viewport = window.visualViewport;
 
-  return viewport
-    ? Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop))
-    : 0;
+  return viewport ? Math.round(window.innerHeight - viewport.height) : 0;
+}
+
+function visibleTop(): number {
+  return Math.round(window.visualViewport?.offsetTop ?? 0);
 }
 
 function visibleHeight(): number {
@@ -93,16 +103,21 @@ function visibleHeight(): number {
 
 /**
  * A panel at the bottom of the screen (the coach's page and sheet) while the keyboard is
- * up: it reaches down behind the keyboard, padded up clear of it, and no higher than what
- * is visible, less `gap`. Lifting the panel above the keyboard instead left the page
- * showing between them, since an iPhone's keyboard and its bar above are see-through
- * around the keys. Undefined without a keyboard, for the panel's own layout.
+ * up: exactly what is visible, less `gap` at the top, so its header stays on screen and
+ * its message box sits on the keyboard. Undefined without a keyboard, for the panel's own
+ * layout. With `BEHIND_KEYBOARD` on the panel, its background carries on down behind the
+ * keyboard: an iPhone's keyboard and the bar above it are see-through, and the page
+ * showed through them.
  */
 export function overKeyboard(
-  keyboard: { inset: number; height: number } | null,
+  keyboard: { top: number; height: number } | null,
   gap = 0,
 ): CSSProperties | undefined {
   return keyboard
-    ? { bottom: 0, height: keyboard.height + keyboard.inset - gap, paddingBottom: keyboard.inset }
+    ? { top: keyboard.top + gap, bottom: "auto", height: keyboard.height - gap }
     : undefined;
 }
+
+/** The panel's background behind the keyboard, while `data-keyboard` is on it. */
+export const BEHIND_KEYBOARD =
+  "data-keyboard:after:absolute data-keyboard:after:inset-x-0 data-keyboard:after:top-full data-keyboard:after:h-[100lvh] data-keyboard:after:bg-inherit";
