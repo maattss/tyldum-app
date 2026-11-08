@@ -1,3 +1,5 @@
+import { noteLeaving } from "./crash-log";
+
 /**
  * A page's code that no longer exists: a deploy replaced the hashed files while the app
  * was open, so the next page it opens fails to load (seen 2026-10-24 on the iPhone,
@@ -37,5 +39,6 @@ export function reloadForNewCode(): void {
     return;
   }
 
+  noteLeaving();
   location.reload();
 }

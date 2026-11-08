@@ -11,7 +11,7 @@ import { OfflineSaveNotice } from "@/components/data-status";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LocaleProvider } from "@/lib/i18n/provider";
-import { noteEvent, noteReactError, watchCrashes } from "@/lib/crash-log";
+import { noteEvent, noteLeaving, noteReactError, watchCrashes } from "@/lib/crash-log";
 import { createQueryClient } from "@/lib/query-client";
 import { persistOptions } from "@/lib/query-persist";
 import { hasNewVersion, registerServiceWorker, takeWaitingVersion } from "@/lib/service-worker";
@@ -54,6 +54,7 @@ router.subscribe((state) => {
   if (next && hasNewVersion()) {
     if (!leaving) {
       leaving = true;
+      noteLeaving();
       location.assign(next.pathname + next.search + next.hash);
     }
     return;
