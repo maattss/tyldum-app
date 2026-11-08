@@ -72,6 +72,18 @@ export function useKeyboard(): { top: number; height: number } | null {
   return covered > KEYBOARD_MIN ? { top, height } : null;
 }
 
+/**
+ * What is visible of the page, keyboard or not, in the layout viewport's pixels: its top
+ * and its height. A panel placed by this (`overKeyboard`) keeps its top where it is while
+ * the keyboard comes and goes, and only its bottom moves.
+ */
+export function useVisibleArea(): { top: number; height: number } {
+  const top = useSyncExternalStore(subscribe, visibleTop, () => 0);
+  const height = useSyncExternalStore(subscribe, visibleHeight, () => 0);
+
+  return { top, height };
+}
+
 /** Less than any keyboard, more than Safari's toolbars coming and going. */
 const KEYBOARD_MIN = 100;
 
