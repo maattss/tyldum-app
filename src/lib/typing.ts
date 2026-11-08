@@ -105,9 +105,7 @@ function visibleHeight(): number {
  * A panel at the bottom of the screen (the coach's page and sheet) while the keyboard is
  * up: exactly what is visible, less `gap` at the top, so its header stays on screen and
  * its message box sits on the keyboard. Undefined without a keyboard, for the panel's own
- * layout. With `BEHIND_KEYBOARD` on the panel, its background carries on down behind the
- * keyboard: an iPhone's keyboard and the bar above it are see-through, and the page
- * showed through them.
+ * layout.
  */
 export function overKeyboard(
   keyboard: { top: number; height: number } | null,
@@ -117,7 +115,3 @@ export function overKeyboard(
     ? { top: keyboard.top + gap, bottom: "auto", height: keyboard.height - gap }
     : undefined;
 }
-
-/** The panel's background behind the keyboard, while `data-keyboard` is on it. */
-export const BEHIND_KEYBOARD =
-  "data-keyboard:after:absolute data-keyboard:after:inset-x-0 data-keyboard:after:top-full data-keyboard:after:h-[100lvh] data-keyboard:after:bg-inherit";

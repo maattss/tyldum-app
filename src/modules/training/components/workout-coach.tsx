@@ -12,8 +12,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/lib/i18n/context";
-import { BEHIND_KEYBOARD, overKeyboard, useKeyboard } from "@/lib/typing";
-import { cn } from "@/lib/utils";
+import { overKeyboard, useKeyboard } from "@/lib/typing";
 import { trainingMessages } from "../messages";
 import { useCoachMessages } from "../queries";
 import { CoachChat } from "./coach-chat";
@@ -113,11 +112,9 @@ function CoachSheet({
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className={cn(
-          "mx-auto max-w-2xl gap-0 rounded-t-2xl p-0 data-[side=bottom]:h-[85dvh]",
-          BEHIND_KEYBOARD,
-        )}
+        className="mx-auto max-w-2xl gap-0 rounded-t-2xl p-0 data-[side=bottom]:h-[85dvh]"
         style={overKeyboard(keyboard, 8)}
+        // The page under it hidden meanwhile (index.css).
         data-keyboard={keyboard ? "" : undefined}
       >
         <SheetHeader className="flex-row items-start justify-between gap-3">
