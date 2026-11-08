@@ -3,7 +3,7 @@ import { suggestWeight } from "./progression";
 import { describeStacks, onStack, stackFor } from "./weight-stacks";
 
 const cable = stackFor("Pallof Press")!;
-const station = stackFor("Lat Pulldown")!;
+const station = stackFor("Seated Cable Row")!;
 
 describe("weight stacks", () => {
   test("cable and machine exercises have a stack; free weights do not", () => {
@@ -11,6 +11,9 @@ describe("weight stacks", () => {
     expect(station.weights.slice(0, 4)).toEqual([5, 7.5, 12, 14.5]);
     expect(station.weights[station.weights.length - 1]).toBe(140.5);
     expect(stackFor("Leg Curls")).toBe(station);
+    expect(stackFor("Lat Pulldown")!.weights).toEqual([
+      5, 12.5, 20, 27.5, 35, 42.5, 50, 60, 70, 80, 90, 100, 110, 120, 130,
+    ]);
     expect(stackFor("Leg Press")!.weights).toEqual([
       15, 25, 35, 45, 55, 65, 75, 85, 95, 105, 115, 125, 135, 145, 155, 165, 175, 185, 195,
     ]);
