@@ -96,6 +96,70 @@ Mats alone: programs, profile and content are his, not a product for others.
 
 ## Next steps, in order
 
+### Code review (2026-11-09)
+
+A read of the whole repo (Mats asked "should anything be improved?"). Check and all 541
+tests passed, and every route scopes its data to the signed-in user. The findings are
+from reading the code, none reproduced yet; reproduce each (a test first, where one fits)
+before changing it.
+
+**Worth fixing, in order:**
+
+- [ ] **A typed next set can be wiped when the previous one saves.** `SetRow` is keyed on
+      the previous set's `id` (`src/modules/training/pages/workout.tsx`, about line 655),
+      and that id changes from the outbox's temporary one to the real one when the server
+      answers. Nudging the weight or typing an RPE for set 2 before set 1 has saved
+      rebuilds the row and reverts the edit. Key on the previous set's number or values.
+- [ ] **A set that failed on a weak signal is not retried until the app is backgrounded.**
+      `set-outbox-sync.tsx` flushes only at the start, on `online` and when the app
+      becomes visible; with one bar in the gym the phone still says it is online. The
+      finish does not flush either, so the coach's memory and review can run without that
+      set. Flush after any set that saved, before finishing, and on a timer while the
+      outbox holds something.
+- [ ] **zod has a high-severity advisory** (GHSA-mrhx-c7xc-m3w5, memory exhausted by
+      oversized collections; fixed in 4.6.6). The API validates every body with it:
+      `npm audit fix`.
+- [ ] **Budget figures stay on the phone after the session has expired.**
+      `clear-cache-on-user-change.tsx` never treats the first session answer as a change,
+      so when that answer is "signed out" the saved answers stay in IndexedDB for up to
+      the week. Clear when the first answer is no user. (Signing out clears them.)
+- [ ] **The market cron answers 200 even when every fetch failed** (`server/app.ts`,
+      `refreshMarket`), and a 404 for a symbol is not counted as failed: Vercel shows
+      green while the prices go old, as in October. Answer 500 when nothing was stored.
+- [ ] **`GET /api/golf/swings` returns every swing with its keyframes** (up to about
+      320 kB each) with no limit; around 14 full-size swings pass Vercel's 4.5 MB answer.
+      List without keyframes and fetch them per swing. Not urgent while golf is hidden.
+
+**Smaller:**
+
+- [ ] e2e covers start, one set and discard only: add finishing a workout (rating, notes,
+      where it lands), deleting and undoing a set, and a set logged offline and after a
+      reload (`context.setOffline`). The first two findings live there.
+- [ ] "Done" waits for a refetch before leaving the page (`useWorkoutMutation.onSuccess`
+      awaits `invalidateQueries`), so it spins on a bad link though the workout is
+      finished.
+- [ ] A finish sent twice runs the memory and the review twice and says the review in the
+      chat twice: `finish` has no guard for a workout already completed.
+- [ ] A set logged with an unknown `exerciseId` answers 500, not 422, and the exercise is
+      not checked against the user (harmless with one account).
+- [ ] A set without `setNumber` gets `max + 1` read before the insert, so two at once
+      overwrite each other. The app always sends the number; the API should require it.
+- [ ] The coach's work after a finish can take about 240 s and no `maxDuration` is set,
+      so it rests on the default 300 s; set it. And check in production's logs that the
+      memory is rewritten after a chat message: `waitUntil` called from inside the
+      stream's callbacks may do nothing there.
+- [ ] `refreshMarket`'s query joins trades with prices before `min`/`max` (trades ×
+      closes rows per instrument, 18 times a day); aggregate each side first.
+- [ ] A service worker taking over later than the 3 s wait can reload an app already
+      drawn (`src/lib/service-worker.ts`): remove the `controllerchange` listener when
+      the wait ends.
+- [ ] `README.md` is behind (no to-do or baby, swing videos as "planned", a weekly
+      check-in that is gone), and four screenshots are tracked by mistake
+      (`tab-home.png`, `tab-training.png`, `tab-training2.png`, `shots/chat.png`).
+
+Not read: the budget pages in depth, the golf pose and video code, Better Auth's
+internals, and Vercel's live settings.
+
 ### 0. An exceptional app (asked 2026-11-06)
 
 Mats was tired of the UI. He chose a refreshed brass look over a colour per module or a
