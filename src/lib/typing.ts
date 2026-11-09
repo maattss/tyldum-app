@@ -1,4 +1,12 @@
-import { type CSSProperties, useSyncExternalStore } from "react";
+import {
+  type CSSProperties,
+  type FocusEvent,
+  type TouchEvent,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { flushSync } from "react-dom";
 
 /**
  * Marks the page with `data-typing` on <html> while a text field has focus on a touch
@@ -41,7 +49,7 @@ export function leaveTyping(update: () => void): void {
   update();
 }
 
-function isTextField(field: Element | null): field is HTMLElement {
+function isTextField(field: EventTarget | null): field is HTMLElement {
   return (
     field instanceof HTMLElement &&
     (field.isContentEditable ||
@@ -73,15 +81,99 @@ export function useKeyboard(): { top: number; height: number } | null {
 }
 
 /**
- * What is visible of the page, keyboard or not, in the layout viewport's pixels: its top
- * and its height. A panel placed by this (`overKeyboard`) keeps its top where it is while
- * the keyboard comes and goes, and only its bottom moves.
+ * A sheet with a message box at its bottom (the coach's), kept still as the keyboard
+ * comes and goes: its top stays where it is, and its bottom is on the keyboard.
+ *
+ * Safari pans the page to bring a focused field clear of the keyboard, sliding it there,
+ * and tells where it panned to before or after the slide, never during. A sheet placed by
+ * that was a slide out of step: it dropped to the middle of the screen and back each time
+ * the keyboard came or went (seen 2026-11-08; following it frame by frame did not help).
+ * So Safari is given no reason to pan: the sheet is made as short as the keyboard will
+ * leave it before the field takes the focus, by the keyboard's height from last time (half
+ * the screen the first time, corrected once it is up), and the field is focused from here
+ * once that is drawn. Leaving the field, the sheet is full height again at once, under the
+ * keyboard as it goes.
+ *
+ * Spread `handlers` on the sheet; `reset` when it closes, as nothing blurs then.
  */
-export function useVisibleArea(): { top: number; height: number } {
+export function useSheetOverKeyboard(gap: number) {
+  const [typing, setTyping] = useState(false);
+  const measured = useSyncExternalStore(subscribe, keyboardHeight, () => 0);
   const top = useSyncExternalStore(subscribe, visibleTop, () => 0);
-  const height = useSyncExternalStore(subscribe, visibleHeight, () => 0);
+  const up = measured > KEYBOARD_MIN;
 
-  return { top, height };
+  useEffect(() => {
+    if (typing && up) {
+      rememberKeyboard(measured);
+    }
+  }, [typing, up, measured]);
+
+  const style: CSSProperties = typing
+    ? {
+        // Should Safari pan after all, the sheet goes with it.
+        top: top + gap,
+        bottom: "auto",
+        height: window.innerHeight - (up ? measured : rememberedKeyboard()) - gap,
+      }
+    : { top: gap };
+
+  return {
+    typing,
+    style,
+    reset: () => setTyping(false),
+    handlers: {
+      onTouchEnd(event: TouchEvent) {
+        const field = event.target;
+
+        // A tap on the field, not the end of a scroll (which cannot be cancelled), and not
+        // while it has the focus already: then taps place the cursor as usual.
+        if (isTextField(field) && document.activeElement !== field && event.cancelable) {
+          event.preventDefault();
+          flushSync(() => setTyping(true));
+          field.focus({ preventScroll: true });
+        }
+      },
+      onFocus(event: FocusEvent) {
+        if (isTextField(event.target) && window.matchMedia("(pointer: coarse)").matches) {
+          setTyping(true);
+        }
+      },
+      onBlur(event: FocusEvent) {
+        if (!isTextField(event.relatedTarget)) {
+          setTyping(false);
+        }
+      },
+    },
+  };
+}
+
+const KEYBOARD_KEY = "tyldum-keyboard-height";
+let keyboardLastTime: number | null = null;
+
+function rememberedKeyboard(): number {
+  if (keyboardLastTime === null) {
+    try {
+      keyboardLastTime = Number(localStorage.getItem(KEYBOARD_KEY)) || 0;
+    } catch {
+      keyboardLastTime = 0;
+    }
+  }
+
+  return keyboardLastTime || Math.round(window.innerHeight / 2);
+}
+
+function rememberKeyboard(height: number): void {
+  if (height === keyboardLastTime) {
+    return;
+  }
+
+  keyboardLastTime = height;
+
+  try {
+    localStorage.setItem(KEYBOARD_KEY, String(height));
+  } catch {
+    // Private mode or a full store: the estimate serves.
+  }
 }
 
 /** Less than any keyboard, more than Safari's toolbars coming and going. */

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMessages } from "@/lib/i18n/context";
-import { overKeyboard, useKeyboard, useVisibleArea } from "@/lib/typing";
+import { useSheetOverKeyboard } from "@/lib/typing";
 import { trainingMessages } from "../messages";
 import { useCoachMessages } from "../queries";
 import { CoachChat } from "./coach-chat";
@@ -102,11 +102,8 @@ function CoachSheet({
   chat: { workoutId?: number; sessionId?: number; opening?: string };
 }) {
   const t = useMessages(messages);
-  // All that is visible, less a gap at the top, keyboard or not: its header stays put as
-  // the keyboard comes and goes, and only its bottom moves. At 85% of the screen its top
-  // jumped up when the keyboard came, and back down when it went.
-  const visible = useVisibleArea();
-  const keyboard = useKeyboard();
+  // Nearly the whole screen, and still as the keyboard comes and goes.
+  const sheet = useSheetOverKeyboard(12);
   // Where the page was: the keyboard can leave it scrolled elsewhere when the sheet closes.
   const scrolled = useRef(0);
 
@@ -116,6 +113,7 @@ function CoachSheet({
         if (open) {
           scrolled.current = window.scrollY;
         } else {
+          sheet.reset();
           requestAnimationFrame(() => window.scrollTo(0, scrolled.current));
         }
       }}
@@ -127,13 +125,14 @@ function CoachSheet({
         // The page's own colour, so the sheet runs on into what shows below it with the
         // keyboard up, without an edge.
         className="bg-background mx-auto max-w-2xl gap-0 rounded-t-2xl p-0"
-        style={overKeyboard(visible, 12)}
+        style={sheet.style}
+        {...sheet.handlers}
       >
         <SheetHeader className="flex-row items-start justify-between gap-3">
           <div className="min-w-0">
             <SheetTitle>{title}</SheetTitle>
             {/* The description gives way to the conversation while typing. */}
-            {!keyboard && <SheetDescription>{description}</SheetDescription>}
+            {!sheet.typing && <SheetDescription>{description}</SheetDescription>}
           </div>
           <SheetClose asChild>
             <Button variant="secondary" size="sm" className="shrink-0">
