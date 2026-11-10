@@ -281,19 +281,35 @@ export async function refreshMarket(
   rates: RateProvider,
   only?: number,
 ): Promise<{ instruments: number; closes: number; rates: number; failed: string[] }> {
+  // Each side aggregated on its own before the join, not trades × closes rows.
+  const firstTrades = db
+    .select({
+      instrumentId: assetTrades.instrumentId,
+      firstTrade: min(assetTrades.date).as("first_trade"),
+    })
+    .from(assetTrades)
+    .groupBy(assetTrades.instrumentId)
+    .as("first_trades");
+  const lastCloses = db
+    .select({
+      instrumentId: instrumentPrices.instrumentId,
+      lastClose: max(instrumentPrices.date).as("last_close"),
+    })
+    .from(instrumentPrices)
+    .groupBy(instrumentPrices.instrumentId)
+    .as("last_closes");
   const held = await db
     .select({
       id: instruments.id,
       symbol: instruments.symbol,
       currency: instruments.currency,
-      firstTrade: min(assetTrades.date),
-      lastClose: max(instrumentPrices.date),
+      firstTrade: firstTrades.firstTrade,
+      lastClose: lastCloses.lastClose,
     })
     .from(instruments)
-    .innerJoin(assetTrades, eq(assetTrades.instrumentId, instruments.id))
-    .leftJoin(instrumentPrices, eq(instrumentPrices.instrumentId, instruments.id))
-    .where(only === undefined ? undefined : eq(instruments.id, only))
-    .groupBy(instruments.id);
+    .innerJoin(firstTrades, eq(firstTrades.instrumentId, instruments.id))
+    .leftJoin(lastCloses, eq(lastCloses.instrumentId, instruments.id))
+    .where(only === undefined ? undefined : eq(instruments.id, only));
 
   const failed: string[] = [];
   let closes = 0;
