@@ -1,15 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useSession } from "@/lib/auth-client";
-import { rememberSession } from "@/lib/session-hint";
+import { rememberSession, shouldClearCache } from "@/lib/session-hint";
 
 /**
  * Drop every cached response when the signed-in user changes (including signing out), so
  * nothing fetched for one session is ever shown to the next.
  *
- * The first answer to the session check is not a change: pages start fetching before it
- * arrives (see useSignedInUser), and what they fetch was answered for the session cookie
- * this check is about, so clearing it would only throw away the start-up's requests.
+ * The first answer to the session check is not a change when it names a user: pages
+ * start fetching before it arrives (see useSignedInUser), and what they fetch was
+ * answered for the session cookie this check is about, so clearing it would only throw
+ * away the start-up's requests. When it says signed out (the session expired while the
+ * app was closed), what was kept on the phone from the last session is dropped at once,
+ * not left there for up to the week.
  */
 export function ClearCacheOnUserChange() {
   const { data, isPending: checking, error } = useSession();
@@ -27,7 +30,7 @@ export function ClearCacheOnUserChange() {
       return;
     }
 
-    if (previous.current !== undefined && previous.current !== userId) {
+    if (shouldClearCache(previous.current, userId)) {
       client.clear();
     }
 

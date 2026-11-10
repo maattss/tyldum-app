@@ -93,3 +93,11 @@ export function signedInUser(
 
   return { user: check.isPending || check.failed ? hint : null, isPending: check.isPending };
 }
+
+/**
+ * Whether the cached answers belong to no one now: another user or signed out since the
+ * last answer, or signed out at the first (`previous` undefined).
+ */
+export function shouldClearCache(previous: string | null | undefined, userId: string | null) {
+  return previous === undefined ? userId === null : previous !== userId;
+}
