@@ -39,3 +39,20 @@ export function withLoggedSet(
     }),
   };
 }
+
+/**
+ * What a set row in the logger is keyed on beside its number: the numbers of the set
+ * before it, so the row starts again from them once that set is logged (the usual next
+ * set is the same again). Not that set's id: it changes from the temporary one to the
+ * real one when the server answers, and the row would be rebuilt, losing what was typed
+ * in it meanwhile.
+ */
+export function previousSetKey(
+  previous: Pick<LoggedSet, "reps" | "weightKg" | "durationSeconds" | "distanceMeters"> | undefined,
+): string {
+  return previous === undefined
+    ? ""
+    : [previous.reps, previous.weightKg, previous.durationSeconds, previous.distanceMeters].join(
+        "|",
+      );
+}

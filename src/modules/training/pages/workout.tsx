@@ -61,6 +61,7 @@ import {
 } from "../queries";
 import { currentExercise, setsLeft } from "../domain/current";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
+import { previousSetKey } from "../domain/logged-set";
 import { BackLink } from "@/components/back-link";
 
 /** Rest after a set when the program does not say. */
@@ -650,9 +651,8 @@ function ExerciseCard({
       <div className="divide-y">
         {Array.from({ length: rows }, (_, index) => index + 1).map((setNumber) => (
           <SetRow
-            // Keyed on the set before it too, so a row starts again from that set's
-            // numbers as soon as it is logged: the usual next set is the same again.
-            key={`${setNumber}:${entry.sets.find((set) => set.setNumber === setNumber - 1)?.id ?? ""}`}
+            // Keyed on the set before it too (its numbers, not its id: see previousSetKey).
+            key={`${setNumber}:${previousSetKey(entry.sets.find((set) => set.setNumber === setNumber - 1))}`}
             workoutId={workoutId}
             entry={entry}
             setNumber={setNumber}
