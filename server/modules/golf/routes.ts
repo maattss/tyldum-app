@@ -22,19 +22,21 @@ type Dependencies = {
 
 const columns = { handicap: golfProfiles.handicap, mainFault: golfProfiles.mainFault };
 
-const swingColumns = {
+/** A swing in the list: everything but its keyframes, which are up to ~320 kB each. */
+const swingListColumns = {
   id: golfSwings.id,
   recordedOn: golfSwings.recordedOn,
   club: golfSwings.club,
   cameraAngle: golfSwings.cameraAngle,
   phases: golfSwings.phases,
   measurements: golfSwings.measurements,
-  keyframes: golfSwings.keyframes,
   notes: golfSwings.notes,
   videoKey: golfSwings.videoKey,
   coaching: golfSwings.coaching,
   coachedAt: golfSwings.coachedAt,
 };
+
+const swingColumns = { ...swingListColumns, keyframes: golfSwings.keyframes };
 
 /**
  * The golf module's routes, mounted at /api/golf behind the session check. Only the
@@ -86,15 +88,29 @@ export function golfRoutes({ database, model }: Dependencies) {
         return c.json({ clubs: row!.bag! });
       })
 
-      // Newest first; a few dozen at most, keyframes included.
+      // Newest first, without keyframes: with them, around 14 swings would pass Vercel's
+      // 4.5 MB answer. Each swing's keyframes come with it alone, below.
       .get("/swings", async (c) => {
         const swings = await database()
-          .select(swingColumns)
+          .select(swingListColumns)
           .from(golfSwings)
           .where(eq(golfSwings.userId, c.get("userId")))
           .orderBy(desc(golfSwings.recordedOn), desc(golfSwings.id));
 
         return c.json({ swings });
+      })
+
+      .get("/swings/:id", async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const [swing] =
+          id === null
+            ? []
+            : await database()
+                .select(swingColumns)
+                .from(golfSwings)
+                .where(ownedRow(golfSwings, c.get("userId"), id));
+
+        return swing === undefined ? c.json({ error: "not_found" }, 404) : c.json({ swing });
       })
 
       .post("/swings", json(swingInput), async (c) => {

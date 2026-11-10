@@ -31,3 +31,7 @@ dist-ssr
 # Playwright
 test-results
 playwright-report
+
+# Screenshots taken while working, not part of the app
+/shots
+/tab-*.png

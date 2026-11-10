@@ -52,7 +52,7 @@ function save(next: PendingSet[]) {
 
 /** The key a set is filed under: one per set of a workout, so a later log replaces it. */
 export function pendingKey(workoutId: number, input: LogSetInput): string {
-  return `${workoutId}:${input.exerciseId}:${input.setNumber ?? "next"}`;
+  return `${workoutId}:${input.exerciseId}:${input.setNumber}`;
 }
 
 export function addPendingSet(workoutId: number, input: LogSetInput) {

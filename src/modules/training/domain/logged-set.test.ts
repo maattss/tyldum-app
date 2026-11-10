@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import type { WorkoutDetail } from "../queries";
-import { withLoggedSet } from "./logged-set";
+import { previousSetKey, withLoggedSet } from "./logged-set";
 
 const set = (id: number, setNumber: number, reps: number) => ({
   id,
@@ -38,13 +38,33 @@ describe("withLoggedSet", () => {
     expect(next.exercises[1]).toBe(workout.exercises[1]);
   });
 
-  test("replaces a set with the same number, and numbers one without after the last", () => {
+  test("replaces a set with the same number, and adds one with a new number after it", () => {
     const replaced = withLoggedSet(workout, { exerciseId: 1, setNumber: 1, reps: 5 });
-    const appended = withLoggedSet(workout, { exerciseId: 1, reps: 5 });
+    const appended = withLoggedSet(workout, { exerciseId: 1, setNumber: 2, reps: 5 });
 
     expect(replaced.exercises[0]?.sets.map((logged) => [logged.setNumber, logged.reps])).toEqual([
       [1, 5],
     ]);
     expect(appended.exercises[0]?.sets.map((logged) => logged.setNumber)).toEqual([1, 2]);
+  });
+});
+
+describe("previousSetKey", () => {
+  test("stays the same when the set's temporary id becomes the real one", () => {
+    const temporary = withLoggedSet(workout, {
+      exerciseId: 1,
+      setNumber: 2,
+      reps: 6,
+      weightKg: 62.5,
+    }).exercises[0]!.sets[1]!;
+    const saved = { ...set(11, 2, 6), weightKg: 62.5 };
+
+    expect(temporary.id).toBeLessThan(0);
+    expect(previousSetKey(temporary)).toBe(previousSetKey(saved));
+  });
+
+  test("changes when the set before is logged or its numbers change", () => {
+    expect(previousSetKey(undefined)).not.toBe(previousSetKey(set(10, 1, 8)));
+    expect(previousSetKey(set(10, 1, 8))).not.toBe(previousSetKey(set(10, 1, 6)));
   });
 });

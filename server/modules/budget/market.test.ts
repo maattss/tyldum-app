@@ -178,6 +178,30 @@ describe("trades and market prices", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ instruments: 2, failed: [] });
   });
+
+  test("the cron answers 500 when every fetch failed, so Vercel shows it", async () => {
+    const down: PriceProvider = {
+      ...prices,
+      closes: async () => {
+        throw new Error("Yahoo answered 503");
+      },
+    };
+    const failing = testApp(db, {
+      prices: down,
+      rates: async () => {
+        throw new Error("Norges Bank answered 503");
+      },
+      cronSecret: "secret",
+    });
+    const response = await failing.request("/api/cron/market-prices", {
+      headers: { authorization: "Bearer secret" },
+    });
+
+    expect(response.status).toBe(500);
+    const body = (await response.json()) as { closes: number; rates: number; failed: string[] };
+    expect(body).toMatchObject({ closes: 0, rates: 0 });
+    expect(body.failed.toSorted()).toEqual(["SBNOR.OL", "TSLA", "USD"]);
+  });
 });
 
 describe("monthEnds", () => {

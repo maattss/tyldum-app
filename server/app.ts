@@ -134,7 +134,11 @@ export function createApp({
           return c.json({ error: "unauthenticated" }, 401);
         }
 
-        return c.json(await refreshMarket(database(), prices, rates));
+        const result = await refreshMarket(database(), prices, rates);
+        // A failure Vercel shows: something was held, and nothing at all could be stored.
+        const nothingStored = result.failed.length > 0 && result.closes === 0 && result.rates === 0;
+
+        return c.json(result, nothingStored ? 500 : 200);
       })
 
       // Every other route needs a signed-in user.

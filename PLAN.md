@@ -98,64 +98,40 @@ Mats alone: programs, profile and content are his, not a product for others.
 
 ### Code review (2026-11-09)
 
-A read of the whole repo (Mats asked "should anything be improved?"). Check and all 541
-tests passed, and every route scopes its data to the signed-in user. The findings are
-from reading the code, none reproduced yet; reproduce each (a test first, where one fits)
-before changing it.
+A read of the whole repo (Mats asked "should anything be improved?"); every route scopes
+its data to the signed-in user. Fixed 2026-11-10, each with a test that failed first
+where one fits:
 
-**Worth fixing, in order:**
+- A typed next set is no longer wiped when the set before it saves: the row is keyed on
+  that set's numbers (`previousSetKey`), not its id, which changes from the temporary one
+  to the real one. Seen in e2e (`e2e/workout.spec.ts`): the old key cleared an RPE typed
+  while set 1 was saving.
+- The set outbox is sent after any set that saves, every 15 s while something waits
+  (one bar in the gym still counts as online), and before a finish; a finish waits until
+  the workout's sets are saved (`SetsNotSavedError`), so the coach's memory and review see
+  them. "Done" leaves as soon as the server answers, not after a refetch.
+- zod 4.6.7 (GHSA-mrhx-c7xc-m3w5) and undici by `npm audit fix`. Left: esbuild (moderate)
+  under drizzle-kit, a migration tool, fixed only by a breaking downgrade.
+- Answers kept on the phone are dropped when the first session check says signed out.
+- The market cron answers 500 when something was held and nothing could be stored, and a
+  symbol Yahoo does not know counts as failed; its query aggregates trades and closes
+  each on its own before the join.
+- `GET /api/golf/swings` lists without keyframes; each swing's come from
+  `GET /api/golf/swings/:id` (the list's thumbnails too, and the swing page).
+- A finish sent twice is answered with the workout as it is, without running the memory
+  and the review again. A set needs its `setNumber`, and a known exercise (shared or the
+  user's own), else 422.
+- `maxDuration` 300 s for the function in `vercel.json` (Hobby's most); a late service
+  worker takeover no longer reloads an app already drawn.
+- README up to date; the screenshots taken while working are untracked and ignored.
 
-- [ ] **A typed next set can be wiped when the previous one saves.** `SetRow` is keyed on
-      the previous set's `id` (`src/modules/training/pages/workout.tsx`, about line 655),
-      and that id changes from the outbox's temporary one to the real one when the server
-      answers. Nudging the weight or typing an RPE for set 2 before set 1 has saved
-      rebuilds the row and reverts the edit. Key on the previous set's number or values.
-- [ ] **A set that failed on a weak signal is not retried until the app is backgrounded.**
-      `set-outbox-sync.tsx` flushes only at the start, on `online` and when the app
-      becomes visible; with one bar in the gym the phone still says it is online. The
-      finish does not flush either, so the coach's memory and review can run without that
-      set. Flush after any set that saved, before finishing, and on a timer while the
-      outbox holds something.
-- [ ] **zod has a high-severity advisory** (GHSA-mrhx-c7xc-m3w5, memory exhausted by
-      oversized collections; fixed in 4.6.6). The API validates every body with it:
-      `npm audit fix`.
-- [ ] **Budget figures stay on the phone after the session has expired.**
-      `clear-cache-on-user-change.tsx` never treats the first session answer as a change,
-      so when that answer is "signed out" the saved answers stay in IndexedDB for up to
-      the week. Clear when the first answer is no user. (Signing out clears them.)
-- [ ] **The market cron answers 200 even when every fetch failed** (`server/app.ts`,
-      `refreshMarket`), and a 404 for a symbol is not counted as failed: Vercel shows
-      green while the prices go old, as in October. Answer 500 when nothing was stored.
-- [ ] **`GET /api/golf/swings` returns every swing with its keyframes** (up to about
-      320 kB each) with no limit; around 14 full-size swings pass Vercel's 4.5 MB answer.
-      List without keyframes and fetch them per swing. Not urgent while golf is hidden.
+Left:
 
-**Smaller:**
-
-- [ ] e2e covers start, one set and discard only: add finishing a workout (rating, notes,
-      where it lands), deleting and undoing a set, and a set logged offline and after a
-      reload (`context.setOffline`). The first two findings live there.
-- [ ] "Done" waits for a refetch before leaving the page (`useWorkoutMutation.onSuccess`
-      awaits `invalidateQueries`), so it spins on a bad link though the workout is
-      finished.
-- [ ] A finish sent twice runs the memory and the review twice and says the review in the
-      chat twice: `finish` has no guard for a workout already completed.
-- [ ] A set logged with an unknown `exerciseId` answers 500, not 422, and the exercise is
-      not checked against the user (harmless with one account).
-- [ ] A set without `setNumber` gets `max + 1` read before the insert, so two at once
-      overwrite each other. The app always sends the number; the API should require it.
-- [ ] The coach's work after a finish can take about 240 s and no `maxDuration` is set,
-      so it rests on the default 300 s; set it. And check in production's logs that the
-      memory is rewritten after a chat message: `waitUntil` called from inside the
-      stream's callbacks may do nothing there.
-- [ ] `refreshMarket`'s query joins trades with prices before `min`/`max` (trades ×
-      closes rows per instrument, 18 times a day); aggregate each side first.
-- [ ] A service worker taking over later than the 3 s wait can reload an app already
-      drawn (`src/lib/service-worker.ts`): remove the `controllerchange` listener when
-      the wait ends.
-- [ ] `README.md` is behind (no to-do or baby, swing videos as "planned", a weekly
-      check-in that is gone), and four screenshots are tracked by mistake
-      (`tab-home.png`, `tab-training.png`, `tab-training2.png`, `shots/chat.png`).
+- [ ] Check in production's logs that the coach's memory is rewritten after a chat message:
+      `waitUntil` called from inside the stream's callbacks may do nothing there.
+- [ ] Run the new e2e (`e2e/workout.spec.ts`) against `vercel dev` with the e2e account;
+      it passed against a local server (the API over PGlite, the built SPA), not yet
+      against Neon.
 
 Not read: the budget pages in depth, the golf pose and video code, Better Auth's
 internals, and Vercel's live settings.
@@ -517,6 +493,10 @@ and re-sort rows and free text has Save buttons, so they did not fit.
 - **A rejected Neon API key looked like success** until 2026-11-05: the cleanup job read
   Neon's 401 as "no branch", preview branches piled up to the free plan's ten, and
   every preview failed to get a database. The job now fails on any refused call.
+- **The answers kept on the phone are written a second behind** (the persister's
+  throttle), and a restored answer younger than 30 s is not fetched again, so a reload
+  within a second of a change can show the page from before it. An e2e test that reloads
+  waits for that (`e2e/workout.spec.ts`).
 - **The local database falls behind:** migrations run on deploys, not on `vercel dev`, so
   run `npm run db:migrate` after pulling new ones (0019–0020 were missing on
   2026-10-16, and the assets list answered 500).

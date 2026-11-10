@@ -130,7 +130,12 @@ export function yahooPrices(fetchImpl: typeof fetch = fetch): PriceProvider {
       const period2 = Math.floor(Date.now() / 1000);
       const result = await chart(symbol, `period1=${period1}&period2=${period2}&interval=1d`);
 
-      return result === null ? [] : parseCloses(result);
+      // A symbol held but no longer known (delisted, renamed): a failure, not "no closes".
+      if (result === null) {
+        throw new Error(`Yahoo does not know ${symbol}`);
+      }
+
+      return parseCloses(result);
     },
   };
 }

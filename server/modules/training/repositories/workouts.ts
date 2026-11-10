@@ -1,5 +1,19 @@
 import { onStack, stackFor } from "../../../../src/modules/training/domain/weight-stacks.js";
-import { and, asc, desc, eq, gte, inArray, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import type {
   FinishWorkoutInput,
   LogSetInput,
@@ -486,19 +500,26 @@ function coachWeight(weightKg: number, exerciseName: string): number {
 
 export type WorkoutDetail = NonNullable<Awaited<ReturnType<typeof workoutDetail>>>;
 
-/** Log a set. Without a set number it is the next set; with one it overwrites that set. */
-export async function logSet(db: Database, workoutId: number, input: LogSetInput) {
+/**
+ * Log a set, or overwrite the set with that number. Null when the exercise is neither in
+ * the shared library nor the user's own.
+ */
+export async function logSet(db: Database, userId: string, workoutId: number, input: LogSetInput) {
   const { exerciseId, setNumber, ...values } = input;
-  const number: number =
-    setNumber ??
-    (await db
-      .select({ max: sql<number | null>`max(${loggedSets.setNumber})` })
-      .from(loggedSets)
-      .where(and(eq(loggedSets.workoutId, workoutId), eq(loggedSets.exerciseId, exerciseId)))
-      .then(([row]) => (row?.max ?? 0) + 1));
+  const [exercise] = await db
+    .select({ id: exercises.id })
+    .from(exercises)
+    .where(
+      and(eq(exercises.id, exerciseId), or(isNull(exercises.userId), eq(exercises.userId, userId))),
+    );
+
+  if (exercise === undefined) {
+    return null;
+  }
+
   const [saved] = await db
     .insert(loggedSets)
-    .values({ workoutId, exerciseId, setNumber: number, ...values })
+    .values({ workoutId, exerciseId, setNumber, ...values })
     .onConflictDoUpdate({
       target: [loggedSets.workoutId, loggedSets.exerciseId, loggedSets.setNumber],
       set: { ...values, loggedAt: new Date() },
