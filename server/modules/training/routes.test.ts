@@ -365,6 +365,7 @@ describe("weight suggestions", () => {
       for (let set = 0; set < (squat.target.targetSets ?? 1); set++) {
         await call(user, "POST", `/workouts/${workout.id}/sets`, {
           exerciseId: squat.exercise.id,
+          setNumber: set + 1,
           reps,
           weightKg,
         });
@@ -443,8 +444,13 @@ describe("logging", () => {
     const a = await startNext(user, "2026-10-12");
     const squat = byName(a, "Back Squat").exercise.id;
 
-    for (const reps of [6, 6, 5]) {
-      await call(user, "POST", `/workouts/${a.id}/sets`, { exerciseId: squat, reps, weightKg: 80 });
+    for (const [index, reps] of [6, 6, 5].entries()) {
+      await call(user, "POST", `/workouts/${a.id}/sets`, {
+        exerciseId: squat,
+        setNumber: index + 1,
+        reps,
+        weightKg: 80,
+      });
     }
 
     const second = await read(
@@ -483,6 +489,7 @@ describe("logging", () => {
 
     await call(user, "POST", `/workouts/${a.id}/sets`, {
       exerciseId: plank.id,
+      setNumber: 1,
       durationSeconds: 45,
     });
 
@@ -499,14 +506,35 @@ describe("logging", () => {
     const a = await startNext(user, "2026-10-12");
     const squat = byName(a, "Back Squat").exercise.id;
     const { set } = await read(
-      call(user, "POST", `/workouts/${a.id}/sets`, { exerciseId: squat, reps: 6, weightKg: 80 }),
+      call(user, "POST", `/workouts/${a.id}/sets`, {
+        exerciseId: squat,
+        setNumber: 1,
+        reps: 6,
+        weightKg: 80,
+      }),
     );
     const stranger = await newUser();
     const { phase } = await today(user, "2026-10-12");
 
     expect((await call(stranger, "GET", `/workouts/${a.id}`)).status).toBe(404);
+    // A set needs its number, and an exercise there is: the stranger's own is not.
     expect(
-      (await call(stranger, "POST", `/workouts/${a.id}/sets`, { exerciseId: squat })).status,
+      (await call(user, "POST", `/workouts/${a.id}/sets`, { exerciseId: squat, reps: 6 })).status,
+    ).toBe(422);
+    expect(
+      (await call(user, "POST", `/workouts/${a.id}/sets`, { exerciseId: 999_999, setNumber: 1 }))
+        .status,
+    ).toBe(422);
+    const { exercise: own } = await read(
+      call(stranger, "POST", "/exercises", { name: "Stranger's lift" }),
+    );
+    expect(
+      (await call(user, "POST", `/workouts/${a.id}/sets`, { exerciseId: own.id, setNumber: 1 }))
+        .status,
+    ).toBe(422);
+    expect(
+      (await call(stranger, "POST", `/workouts/${a.id}/sets`, { exerciseId: squat, setNumber: 1 }))
+        .status,
     ).toBe(404);
     expect((await call(stranger, "POST", `/workouts/${a.id}/finish`, {})).status).toBe(404);
     expect((await call(stranger, "PATCH", `/sets/${set.id}`, { reps: 1 })).status).toBe(404);
@@ -692,6 +720,7 @@ describe("coach", () => {
 
     await call(user, "POST", `/workouts/${a.id}/sets`, {
       exerciseId: squat,
+      setNumber: 1,
       reps: 6,
       weightKg: 80,
     });
@@ -893,6 +922,7 @@ describe("the coach's memory", () => {
 
     await call(user, "POST", `/workouts/${a.id}/sets`, {
       exerciseId: squat,
+      setNumber: 1,
       reps: 5,
       weightKg: 85,
       rpe: 9,
@@ -982,6 +1012,7 @@ describe("the coach's look at a finished workout", () => {
 
     await call(user, "POST", `/workouts/${a.id}/sets`, {
       exerciseId: byName(a, "Back Squat").exercise.id,
+      setNumber: 1,
       reps: 6,
       weightKg: 80,
       rpe: 10,
@@ -992,6 +1023,31 @@ describe("the coach's look at a finished workout", () => {
 
     return a;
   }
+
+  test("a finish sent twice runs the memory and the review once", async () => {
+    const user = await withSeason();
+    const a = await finishA(user, { note: "B som planlagt." });
+
+    await settle();
+    expect(prompts).toHaveLength(2);
+
+    const again = await ask(user, "POST", `/workouts/${a.id}/finish`, {
+      rating: 2,
+      locale: "no",
+    });
+
+    expect(again.status).toBe(200);
+    expect(((await again.json()) as { workout: unknown }).workout).toMatchObject({
+      id: a.id,
+      state: "completed",
+    });
+    await settle();
+    expect(prompts).toHaveLength(2);
+    const { messages } = await read(call(user, "GET", "/coach"));
+    expect(
+      messages.filter((message: any) => message.content.includes("B som planlagt")),
+    ).toHaveLength(1);
+  });
 
   test("adjusts the next session from what the rule cannot see, and it can start with it", async () => {
     const user = await withSeason();

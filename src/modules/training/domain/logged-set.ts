@@ -14,8 +14,7 @@ export function withLoggedSet(
         return entry;
       }
 
-      const setNumber =
-        input.setNumber ?? entry.sets.reduce((max, set) => Math.max(max, set.setNumber), 0) + 1;
+      const { setNumber } = input;
       const set: LoggedSet = {
         id,
         workoutId: workout.id,

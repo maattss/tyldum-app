@@ -37,7 +37,8 @@ export const updateSetInput = z.object(setValues).partial();
  */
 export const logSetInput = updateSetInput.extend({
   exerciseId: z.number().int().positive(),
-  setNumber: z.number().int().min(1).max(50).optional(),
+  /** Required: a set without one would take max + 1, and two at once overwrite each other. */
+  setNumber: z.number().int().min(1).max(50),
 });
 
 /** Start a session of the current program: today unless another date is given. */

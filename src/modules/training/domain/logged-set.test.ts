@@ -38,9 +38,9 @@ describe("withLoggedSet", () => {
     expect(next.exercises[1]).toBe(workout.exercises[1]);
   });
 
-  test("replaces a set with the same number, and numbers one without after the last", () => {
+  test("replaces a set with the same number, and adds one with a new number after it", () => {
     const replaced = withLoggedSet(workout, { exerciseId: 1, setNumber: 1, reps: 5 });
-    const appended = withLoggedSet(workout, { exerciseId: 1, reps: 5 });
+    const appended = withLoggedSet(workout, { exerciseId: 1, setNumber: 2, reps: 5 });
 
     expect(replaced.exercises[0]?.sets.map((logged) => [logged.setNumber, logged.reps])).toEqual([
       [1, 5],

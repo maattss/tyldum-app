@@ -473,18 +473,33 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
           return c.json({ error: "not_found" }, 404);
         }
 
-        return c.json({ set: await logSet(db, id, c.req.valid("json")) }, 201);
+        const set = await logSet(db, c.get("userId"), id, c.req.valid("json"));
+
+        if (set === null) {
+          return c.json({ error: "unknown_exercise" }, 422);
+        }
+
+        return c.json({ set }, 201);
       })
 
       .post("/workouts/:id/finish", json(finishWorkoutInput), async (c) => {
         const db = database();
         const id = idFrom(c.req.param("id"));
 
-        if (id === null || (await ownWorkout(db, c.get("userId"), id)) === null) {
+        const before = id === null ? null : await ownWorkout(db, c.get("userId"), id);
+
+        if (id === null || before === null) {
           return c.json({ error: "not_found" }, 404);
         }
 
         const input = c.req.valid("json");
+
+        // Sent twice (a retry on a bad connection): done already, so the memory and the
+        // review are not run, and said in the chat, a second time.
+        if (before.state === input.state && input.state !== "in_progress") {
+          return c.json({ workout: before });
+        }
+
         const workout = await finishWorkout(db, c.get("userId"), id, input);
 
         // Another workout is already in progress; finish or delete that one first.
