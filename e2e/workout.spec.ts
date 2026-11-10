@@ -95,9 +95,8 @@ test.describe("workout", () => {
   test("a set logged offline is kept through a reload and saved once online", async () => {
     const url = await startWorkout(page);
     // The app opens offline from the service worker, as on the phone.
-    await page.evaluate(async () => {
-      await navigator.serviceWorker.ready;
-    });
+    // A string: the e2e files are checked without the DOM's types.
+    await page.evaluate("navigator.serviceWorker.ready.then(() => true)");
     await page.reload();
     await expect(firstCard(page).getByRole("button", { name: "Log set" }).first()).toBeVisible();
     // The workout kept on the phone (written a second behind), to open it offline.
