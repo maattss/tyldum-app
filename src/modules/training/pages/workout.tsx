@@ -51,6 +51,7 @@ import {
   type LoggedSet,
   useDeleteSet,
   useDeleteWorkout,
+  SetsNotSavedError,
   useFinishWorkout,
   useLogSet,
   useUpdateSet,
@@ -119,6 +120,8 @@ const en = {
   notesPlaceholder: "Anything worth remembering: pain, energy, a new best…",
   done: "Done",
   completed: "Workout done. Well trained!",
+  setsNotSaved: (count: number) =>
+    `${count === 1 ? "1 set is" : `${count} sets are`} not saved yet. Try again when you have a connection.`,
   skipped: "Workout skipped.",
   overview: "The session",
   doNow: "Do now",
@@ -177,6 +180,8 @@ const no: typeof en = {
   notesPlaceholder: "Noe verdt å huske: smerte, energi, ny rekord…",
   done: "Ferdig",
   completed: "Økten er fullført. Godt jobbet!",
+  setsNotSaved: (count: number) =>
+    `${count === 1 ? "1 sett" : `${count} sett`} er ikke lagret ennå. Prøv igjen når du har dekning.`,
   skipped: "Økten er hoppet over.",
   overview: "Økta",
   doNow: "Gjør nå",
@@ -1151,7 +1156,10 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
           toast.success(t.completed);
           void navigate("/training");
         },
-        onError: () => toast.error(common.saveFailed),
+        onError: (error) =>
+          toast.error(
+            error instanceof SetsNotSavedError ? t.setsNotSaved(error.count) : common.saveFailed,
+          ),
       },
     );
   }
