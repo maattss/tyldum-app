@@ -2,14 +2,25 @@
 
 A personal all-in-one app, organised as modules:
 
-- **Budget**: monthly income and spending, what you own and owe, and net worth over time.
+- **Budget**: assets and liabilities with monthly values, estimates that keep themselves up
+  to date (SSB's house price index, Vegvesen for the car, stock and fund accounts priced
+  from their trades), fixed items, loans, the month with budget against actual, the rental
+  flat, and net worth over time.
 - **Training**: Mats's own programs as a rotation of sessions (A, B, optional C), the next
-  session with today's weight from his progression rule, a set-by-set logger with a rest
-  timer, a weekly check-in and an AI coach. Started as a port of
+  session with today's weight from his progression rule and the gym's weight stacks, a
+  set-by-set logger with a rest timer that keeps sets on the phone until they are saved,
+  and an AI coach that remembers, can change a session or the program, and looks at every
+  finished workout. Started as a port of
   [maattss/train-smart](https://github.com/maattss/train-smart).
 - **Golf**: a fault finder (slice, hook, fat, thin, shank, three-putts) with causes and
-  drills, a drill library and a golf profile. Swing video, pose analysis and an AI swing
-  coach are planned.
+  drills, the bag with carries and gaps, a golf profile, and swing videos read for their
+  phases and a few measurements, with an AI swing coach.
+- **Huskeliste**: a to-do list; the first open ones show on home.
+- **Baby**: the countdown to the due date, the week, how big the baby is and how the
+  mother may feel.
+
+Home shows a card per module; a module can be hidden from the menu on the account page.
+The app opens at once from what is kept on the phone, also offline.
 
 For one person (Mats): no sign-up, in English and Norwegian, built to be used on a phone.
 
@@ -61,7 +72,7 @@ npm run user:create -- --email you@example.com --name "Your Name"
 | `npm test`                   | Unit and integration tests (Vitest; API and auth against PGlite)                               |
 | `npm run check`              | Format, lint and type check (Vite+)                                                            |
 | `npm run build`              | Type check and build the SPA                                                                   |
-| `npm run e2e`                | Playwright smoke test; the signed-in part needs `.env.e2e`                                     |
+| `npm run e2e`                | Playwright tests; the signed-in part needs `.env.e2e`                                          |
 | `npm run db:generate`        | Generate a migration after changing a schema file                                              |
 | `npm run db:migrate`         | Apply migrations to the database in `.env.local`                                               |
 | `npm run user:create -- …`   | Create an account                                                                              |
@@ -77,13 +88,13 @@ server/db/                 Neon client, schema index, generated SQL migrations
 src/modules/<module>/      a module's definition (module.ts), pages, components, domain
                            logic, zod contract and TanStack Query hooks
 src/modules/training/programs/  Mats's training programs, as data
-src/modules/golf/content/  drills, faults, focus points, practice sessions and the bag, as data
+src/modules/golf/content/  drills, faults, focus points and the bag, as data
 src/modules/index.ts       the list of modules the shell is built from
 src/components/            the shell: layout, sidebar, phone tab bar, shadcn/ui
 src/lib/i18n/              locale, language switch, the shell's copy
 src/pages/                 home, account, sign-in
 scripts/                   migrations on deploy, account creation, program loading
-e2e/                       Playwright smoke test
+e2e/                       Playwright tests: sign-in, passkeys and a flow per module
 ```
 
 ## Adding a module
