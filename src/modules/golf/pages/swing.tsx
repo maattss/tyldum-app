@@ -25,7 +25,7 @@ import {
   useDeleteSwing,
   useLocalVideo,
   useRemoveLocalVideo,
-  useSwings,
+  useSwing,
 } from "../queries";
 import { phaseLabels } from "../swing-messages";
 
@@ -78,17 +78,17 @@ const messages = { en, no };
 export function SwingPage() {
   const id = Number(useParams().id);
   const t = useMessages(messages);
-  const swings = useSwings();
-  const swing = swings.data?.find((candidate) => candidate.id === id);
+  const loaded = useSwing(id);
+  const swing = loaded.data;
 
   return (
     <div className="max-w-3xl">
       <BackLink to="/golf/swings" label={t.back} history />
-      {swings.isPending ? (
+      {loaded.isPending ? (
         <Skeleton className="h-96" />
-      ) : swings.isError ? (
+      ) : loaded.isError ? (
         <p className="text-destructive text-sm">{t.loadFailed}</p>
-      ) : swing === undefined ? (
+      ) : swing === null || swing === undefined ? (
         <p className="text-muted-foreground text-sm">{t.notFound}</p>
       ) : (
         <Swing swing={swing} />

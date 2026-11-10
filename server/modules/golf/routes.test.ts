@@ -216,6 +216,15 @@ describe("swings", () => {
     expect(listed.swings[0]?.measurements).toEqual(swing.measurements);
     expect(await (await swings(other, "GET")).json()).toEqual({ swings: [] });
 
+    // The list leaves the keyframes out; each swing has them on its own.
+    expect(listed.swings[0]).not.toHaveProperty("keyframes");
+    const one = (await (await swings(user, "GET", undefined, `/${saved.id}`)).json()) as {
+      swing: { keyframes: unknown };
+    };
+    expect(one.swing.keyframes).toEqual(swing.keyframes);
+    expect((await swings(other, "GET", undefined, `/${saved.id}`)).status).toBe(404);
+    expect((await swings(user, "GET", undefined, "/nope")).status).toBe(404);
+
     expect((await swings(other, "DELETE", undefined, `/${saved.id}`)).status).toBe(404);
     expect((await swings(user, "DELETE", undefined, `/${saved.id}`)).status).toBe(204);
     expect((await swings(user, "DELETE", undefined, `/${saved.id}`)).status).toBe(404);
