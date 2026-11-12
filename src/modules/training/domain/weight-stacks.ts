@@ -19,6 +19,12 @@ const STATION = Array.from({ length: 20 }, (_, index) => 5 + 7 * index).flatMap(
   weight + 2.5,
 ]);
 
+/**
+ * Kettlebells, per hand: 4 kg steps from 8 (Mats, 2026-11-12). A kettlebell in each hand,
+ * logged as the weight of one.
+ */
+const KETTLEBELLS = [8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48];
+
 /** The leg press, and the leg extension, which has the same stack: 15 kg, then 10 kg plates to 195. */
 const LEG_PRESS = Array.from({ length: 19 }, (_, index) => 15 + 10 * index);
 
@@ -26,6 +32,7 @@ export type WeightStack = { name: string; weights: number[] };
 
 const STACKS = {
   cable: { name: "cable tower, per handle", weights: CABLE_TOWER },
+  kettlebells: { name: "kettlebells, one in each hand, per hand", weights: KETTLEBELLS },
   legPress: { name: "leg press and leg extension", weights: LEG_PRESS },
   pulldown: { name: "lat pulldown", weights: PULLDOWN },
   station: {
@@ -46,10 +53,11 @@ const EXERCISE_STACKS: Record<string, keyof typeof STACKS> = {
   "Leg Curls": "station",
   "Leg Extensions": "legPress",
   "Leg Press": "legPress",
+  Lunges: "kettlebells",
   "Seated Cable Row": "station",
 };
 
-/** The stack an exercise is done on, or null for free weights and bodyweight. */
+/** The stack (or set of kettlebells) an exercise is done on, or null for other free weights and bodyweight. */
 export function stackFor(exerciseName: string): WeightStack | null {
   const stack = EXERCISE_STACKS[exerciseName];
 

@@ -25,8 +25,8 @@ in RECENT TRAINING) and set up their next session, SESSION AHEAD, before they ge
 
 The program is a rotation of sessions (A, B, and optional ones like C), not fixed
 weekdays. Weights follow a rule: keep the weight until every set makes every rep, then
-add the exercise's increment (2.5 kg unless the session lists another; on a cable or
-machine, the stack's next weight up, see MACHINE WEIGHTS). A deload phase
+add the exercise's increment (2.5 kg unless the session lists another; on a cable,
+a machine or kettlebells, the next weight up, see MACHINE WEIGHTS). A deload phase
 eases the weights off and never adds. SESSION AHEAD gives the weight the rule will
 suggest for each exercise. The rule sees only reps and kilograms; you also see how the
 workout went (1 to 6) and its notes (a sentence or two on how it felt, which lifts were

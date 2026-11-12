@@ -43,6 +43,25 @@ describe("weight stacks", () => {
   });
 });
 
+describe("kettlebells for lunges", () => {
+  const bells = stackFor("Lunges")!;
+  const lunges = { targetSets: 3, targetReps: "10", targetWeightKg: null, incrementKg: 2.5 };
+
+  test("go up a kettlebell at a time, per hand, not 2.5 kg", () => {
+    expect(bells.weights.slice(0, 5)).toEqual([8, 12, 16, 20, 24]);
+    expect(
+      suggestWeight(
+        lunges,
+        [10, 10, 10].map((reps) => ({ reps, weightKg: 12 })),
+        {
+          stack: bells,
+        },
+      ),
+    ).toEqual({ weightKg: 16, reason: "increase" });
+    expect(describeStacks()).toContain("kettlebells");
+  });
+});
+
 describe("the progression rule on a stack", () => {
   const target = { targetSets: 2, targetReps: "10", targetWeightKg: 12.5, incrementKg: 2.5 };
   const made = (weightKg: number) => [
