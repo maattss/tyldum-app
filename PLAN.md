@@ -22,7 +22,8 @@ Mats alone: programs, profile and content are his, not a product for others.
   (2026-10-17); prices arrive by the weekday cron.
 - **Training:** Mats's rotation (program → phases → sessions A, B, optional C/K), next
   session with suggested weights across phases and deloads, the workout logger with a
-  rest timer and undo, an overview of the session and "Do now", how each exercise is
+  rest timer and undo (reps and kilos only since 2026-11-12: how the session felt goes in
+  the finish's notes, not an RPE per set), an overview of the session and "Do now", how each exercise is
   done (an ExerciseDB animation or cues, a tap away), sets kept on the phone until saved, log, program, exercise library, and a coach on
   `anthropic/claude-haiku-5.5` through AI Gateway that can propose a session's
   exercises. The coach's reply streams as it is written; it remembers (a memory

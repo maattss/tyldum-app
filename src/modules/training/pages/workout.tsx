@@ -117,7 +117,7 @@ const en = {
   badly: "Badly",
   great: "Great",
   notes: "Notes",
-  notesPlaceholder: "Anything worth remembering: pain, energy, a new best…",
+  notesPlaceholder: "How did it feel? Anything heavy, easy or sore, energy, a new best…",
   done: "Done",
   completed: "Workout done. Well trained!",
   setsNotSaved: (count: number) =>
@@ -177,7 +177,7 @@ const no: typeof en = {
   badly: "Dårlig",
   great: "Knallbra",
   notes: "Notater",
-  notesPlaceholder: "Noe verdt å huske: smerte, energi, ny rekord…",
+  notesPlaceholder: "Hvordan føltes økta? Noe tungt, lett eller vondt, energi, ny rekord…",
   done: "Ferdig",
   completed: "Økten er fullført. Godt jobbet!",
   setsNotSaved: (count: number) =>
@@ -1041,7 +1041,6 @@ function SetRow({
           </>
         )}
         {kind === "timed" && field("seconds", t.seconds, "numeric")}
-        {field("rpe", "RPE", "decimal", kind === "strength" ? "max-w-20" : undefined)}
         <Button
           size="lg"
           variant={main || editing ? "default" : "secondary"}
