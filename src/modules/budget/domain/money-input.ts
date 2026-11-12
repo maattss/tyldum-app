@@ -38,22 +38,26 @@ export function formatWhileTyping(raw: string): string {
 /**
  * Where the caret belongs after reformatting, so typing mid-number does not jump to the end.
  *
- * Counted in digits rather than characters: separators move as the number grows, so a
- * character offset means nothing after a reformat. Take the digits left of the caret in
- * the old text, then walk the new text until that many digits have been passed.
+ * Counted in digits and the decimal comma rather than characters: group separators move as
+ * the number grows, so a character offset means nothing after a reformat. Take the digits
+ * (and the comma, if passed) left of the caret in the old text, then walk the new text until
+ * as many have been passed. The comma counts, or a comma just typed would leave the caret
+ * in front of it and the øre would land among the kroner.
  */
 export function caretAfterFormat(raw: string, caret: number, formatted: string): number {
-  const digitsBefore = (raw.slice(0, caret).match(/\d/g) ?? []).length;
+  const decimal = raw.search(/[.,]/);
+  const before = raw.slice(0, caret);
+  const marks = (before.match(/\d/g) ?? []).length + (decimal !== -1 && decimal < caret ? 1 : 0);
 
-  if (digitsBefore === 0) {
-    // Nothing but a sign or separator before the caret: keep it just after those.
-    return Math.min(caret, formatted.search(/\d|$/));
+  if (marks === 0) {
+    // Nothing but a sign before the caret: keep it just after that.
+    return Math.min(caret, formatted.search(/[\d,]|$/));
   }
 
   let seen = 0;
 
   for (let position = 0; position < formatted.length; position++) {
-    if (/\d/.test(formatted.charAt(position)) && ++seen === digitsBefore) {
+    if (/[\d,]/.test(formatted.charAt(position)) && ++seen === marks) {
       return position + 1;
     }
   }
