@@ -63,6 +63,7 @@ import {
 import { currentExercise, setsLeft } from "../domain/current";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { previousSetKey } from "../domain/logged-set";
+import { onStack, stackFor } from "../domain/weight-stacks";
 import { BackLink } from "@/components/back-link";
 
 /** Rest after a set when the program does not say. */
@@ -981,7 +982,13 @@ function SetRow({
         return;
       }
 
-      const next = Math.max(0, Math.round((current + direction * step) * 100) / 100);
+      // On a stack or kettlebells, the next weight there is, not a fixed step.
+      const stack = name === "weight" ? stackFor(entry.exercise.name) : null;
+      const next = stack
+        ? direction > 0
+          ? onStack(current, stack, "above")
+          : onStack(current - 0.01, stack, "atMost")
+        : Math.max(0, Math.round((current + direction * step) * 100) / 100);
 
       setDraft({ ...draft, [name]: formatNumber(next, locale) });
     };

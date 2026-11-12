@@ -31,8 +31,8 @@ const COACH_PROMPT = `You are the user's training coach, discussing the program 
 The program is a rotation of sessions (A, B, and optional ones like C), not fixed
 weekdays: the next session is whichever comes next, whatever the day. Weights follow a
 rule: keep the weight until every set makes every rep, then add the exercise's
-increment (2.5 kg unless the session lists another; on a cable or machine, the stack's
-next weight up, see MACHINE WEIGHTS). A deload phase eases the weights off and never adds.
+increment (2.5 kg unless the session lists another; on a cable, a machine or
+kettlebells, the next weight up, see MACHINE WEIGHTS). A deload phase eases the weights off and never adds.
 
 Answer their message in plain text.
 
@@ -130,7 +130,7 @@ export function buildCoachPrompt(message: string, context: CoachContext): string
     "EXERCISE LIBRARY:",
     context.library.join(", "),
     "",
-    "MACHINE WEIGHTS (what the cable and machine stacks can be set to):",
+    "MACHINE WEIGHTS (what the cable and machine stacks can be set to, and the kettlebells there are):",
     describeStacks(),
     "",
     "GOLF:",
