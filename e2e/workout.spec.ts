@@ -138,12 +138,12 @@ test.describe("workout", () => {
 
     await card.getByRole("button", { name: "Log set" }).first().click();
     await expect(card.getByText("Set 2 of", { exact: false })).toBeVisible();
-    await card.getByLabel("RPE").fill("8");
+    await card.getByLabel("Reps", { exact: true }).fill("3");
 
     release();
     // Saved and fetched again: the set has its real id.
     await expect(card.getByRole("button", { name: "Delete set" })).toBeEnabled();
-    await expect(card.getByLabel("RPE")).toHaveValue("8");
+    await expect(card.getByLabel("Reps", { exact: true })).toHaveValue("3");
 
     await page.unroute(/\/api\/training\/workouts\/\d+\/sets$/);
     await discard(page);
