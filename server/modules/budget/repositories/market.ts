@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, max, min, sql } from "drizzle-orm";
-import type { TradeInput } from "../../../../src/modules/budget/contract.js";
+import type { TradeInput, TradeUpdateInput } from "../../../../src/modules/budget/contract.js";
 import {
   type Instrument,
   neverOversold,
@@ -237,6 +237,52 @@ export async function addTrade(
  * Delete one trade from one of the user's accounts. Refused (as "oversold") when it is a
  * purchase a later sale depends on.
  */
+/**
+ * Correct a trade's date, side, units or amount. Refused when the account would then sell
+ * more than it holds on some day, as adding or deleting one is.
+ */
+export async function updateTrade(
+  db: Database,
+  userId: string,
+  assetId: number,
+  tradeId: number,
+  input: TradeUpdateInput,
+): Promise<{ result: "saved"; trade: Trade } | { result: "not_found" | "oversold" }> {
+  const owned = await db
+    .select(tradeColumns)
+    .from(assetTrades)
+    .innerJoin(assets, eq(assets.id, assetTrades.assetId))
+    .where(and(eq(assetTrades.assetId, assetId), eq(assets.userId, userId)));
+
+  const trade = owned.find((candidate) => candidate.id === tradeId);
+
+  if (trade === undefined) {
+    return { result: "not_found" };
+  }
+
+  const after = owned
+    .filter((candidate) => candidate.instrumentId === trade.instrumentId)
+    .map((candidate) => (candidate.id === tradeId ? { ...candidate, ...input } : candidate));
+
+  if (!neverOversold(after)) {
+    return { result: "oversold" };
+  }
+
+  const [updated] = await db
+    .update(assetTrades)
+    .set(input)
+    .where(eq(assetTrades.id, tradeId))
+    .returning(tradeColumns);
+
+  if (updated === undefined) {
+    return { result: "not_found" };
+  }
+
+  const { assetId: _, ...saved } = updated;
+
+  return { result: "saved", trade: saved };
+}
+
 export async function deleteTrade(
   db: Database,
   userId: string,
@@ -293,6 +339,7 @@ export async function refreshMarket(
   const lastCloses = db
     .select({
       instrumentId: instrumentPrices.instrumentId,
+      firstClose: min(instrumentPrices.date).as("first_close"),
       lastClose: max(instrumentPrices.date).as("last_close"),
     })
     .from(instrumentPrices)
@@ -304,6 +351,7 @@ export async function refreshMarket(
       symbol: instruments.symbol,
       currency: instruments.currency,
       firstTrade: firstTrades.firstTrade,
+      firstClose: lastCloses.firstClose,
       lastClose: lastCloses.lastClose,
     })
     .from(instruments)
@@ -316,7 +364,10 @@ export async function refreshMarket(
   let rateCount = 0;
 
   for (const instrument of held) {
-    const from = startFrom(instrument.lastClose, instrument.firstTrade);
+    const from = startFrom(
+      backdated(instrument.firstTrade, instrument.firstClose) ? null : instrument.lastClose,
+      instrument.firstTrade,
+    );
 
     try {
       const points = await prices.closes(instrument.symbol, from);
@@ -352,13 +403,14 @@ export async function refreshMarket(
   }
 
   for (const [currency, firstTrade] of currencies) {
-    const [latest] = await db
-      .select({ date: max(currencyRates.date) })
+    const [stored] = await db
+      .select({ first: min(currencyRates.date), latest: max(currencyRates.date) })
       .from(currencyRates)
       .where(eq(currencyRates.currency, currency));
+    const latest = backdated(firstTrade, stored?.first ?? null) ? null : (stored?.latest ?? null);
 
     try {
-      const points = await rates(currency, startFrom(latest?.date ?? null, firstTrade));
+      const points = await rates(currency, startFrom(latest, firstTrade));
 
       if (points.length > 0) {
         await db
@@ -378,6 +430,14 @@ export async function refreshMarket(
   }
 
   return { instruments: held.length, closes, rates: rateCount, failed };
+}
+
+/**
+ * Whether a trade has been entered or moved to before the first stored point, so the
+ * history must be fetched again from that trade rather than carried on from the latest.
+ */
+function backdated(firstTrade: string | null, firstStored: string | null): boolean {
+  return firstTrade !== null && firstStored !== null && firstTrade < firstStored;
 }
 
 /**

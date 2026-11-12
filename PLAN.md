@@ -118,6 +118,10 @@ where one fits:
 - The market cron answers 500 when something was held and nothing could be stored, and a
   symbol Yahoo does not know counts as failed; its query aggregates trades and closes
   each on its own before the join.
+- A trade can be changed (date, side, units, amount; not what was traded) and is refused
+  if a sale would then exceed what is held. When the first trade lies before the first
+  stored close or rate, prices are fetched again from that trade, not carried on from the
+  latest, so moving a trade back in time fills the months before (2026-11-12).
 - `GET /api/golf/swings` lists without keyframes; each swing's come from
   `GET /api/golf/swings/:id` (the list's thumbnails too, and the swing page).
 - A finish sent twice is answered with the workout as it is, without running the memory
