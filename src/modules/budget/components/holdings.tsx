@@ -1,4 +1,4 @@
-import { ChevronDown, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { Chips } from "@/components/chips";
@@ -23,11 +23,13 @@ import {
   adjustment,
   type Instrument,
   type InstrumentKind,
+  type Trade,
   type TradeSide,
   type ValuedPosition,
   valuePositions,
 } from "@/modules/budget/domain/market";
 import { parseKroner } from "@/modules/budget/domain/money";
+import { toInputValue } from "@/modules/budget/domain/money-input";
 import type { Portfolio, PortfolioAsset } from "@/modules/budget/domain/portfolio";
 import { budgetMessages, localizeError } from "@/modules/budget/messages";
 import {
@@ -35,6 +37,7 @@ import {
   useAddTrade,
   useDeleteTrade,
   useInstrumentSearch,
+  useUpdateTrade,
 } from "@/modules/budget/queries";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -68,6 +71,10 @@ const en = {
   paid: "Paid, including fees",
   received: "Received, after fees",
   amountHint: "In kroner, as the bank shows it.",
+  editTrade: (name: string, date: string) => `Change the trade in ${name} ${date}`,
+  editTitle: "Change trade",
+  saveChanges: "Save",
+  changed: "The trade is changed",
   save: "Add",
   added: "Trade added",
   deleteTrade: (name: string, date: string) => `Delete the trade in ${name} on ${date}`,
@@ -120,6 +127,10 @@ const no: typeof en = {
   paid: "Betalt, med kurtasje",
   received: "Mottatt, etter kurtasje",
   amountHint: "I kroner, slik banken viser det.",
+  editTrade: (name: string, date: string) => `Endre handelen i ${name} ${date}`,
+  editTitle: "Endre handel",
+  saveChanges: "Lagre",
+  changed: "Handelen er endret",
   save: "Legg til",
   added: "Handelen er lagt inn",
   deleteTrade: (name: string, date: string) => `Slett handelen i ${name} ${date}`,
@@ -316,7 +327,8 @@ function TradeList({
   return (
     <div className="divide-y">
       {newestFirst.map((trade) => {
-        const name = instruments.get(trade.instrumentId)?.name ?? "?";
+        const instrument = instruments.get(trade.instrumentId);
+        const name = instrument?.name ?? "?";
         const date = formatDate(trade.date, locale);
 
         return (
@@ -330,6 +342,12 @@ function TradeList({
                   {trade.side === "sell" ? "+" : "−"}
                   {kr(trade.amountOre)}
                 </span>
+                {instrument && (
+                  <TradeDialog
+                    asset={asset}
+                    editing={{ trade, instrument, label: t.editTrade(name, date) }}
+                  />
+                )}
                 <Button
                   variant="ghost"
                   size="icon"
@@ -365,7 +383,22 @@ function today(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
 }
 
-function TradeDialog({ asset }: { asset: PortfolioAsset }) {
+/** The units as a field's starting text: 2.5 → "2,5". */
+function unitsText(units: number): string {
+  return String(units).replace(".", ",");
+}
+
+/**
+ * Add a trade, or with `editing` correct one: then what was traded stays, and the date,
+ * side, units and amount start as saved.
+ */
+function TradeDialog({
+  asset,
+  editing,
+}: {
+  asset: PortfolioAsset;
+  editing?: { trade: Trade; instrument: Instrument; label: string };
+}) {
   const t = useMessages(messages);
   const common = useMessages(budgetMessages);
   const { locale } = useLocale();
@@ -379,14 +412,15 @@ function TradeDialog({ asset }: { asset: PortfolioAsset }) {
   const [errors, setErrors] = useState<Errors>({});
   const search = useInstrumentSearch(chosen === null ? query : "");
   const add = useAddTrade(asset.id);
+  const update = useUpdateTrade(asset.id);
 
   function reset() {
     setQuery("");
-    setChosen(null);
-    setSide("buy");
-    setDate(today());
-    setUnits("");
-    setAmount("");
+    setChosen(editing?.instrument ?? null);
+    setSide(editing?.trade.side ?? "buy");
+    setDate(editing?.trade.date ?? today());
+    setUnits(editing ? unitsText(editing.trade.units) : "");
+    setAmount(editing ? toInputValue(editing.trade.amountOre) : "");
     setErrors({});
   }
 
@@ -426,15 +460,23 @@ function TradeDialog({ asset }: { asset: PortfolioAsset }) {
     }
 
     setErrors({});
-    add.mutate(parsed.data, {
+
+    const handlers = {
       onSuccess: () => {
-        toast.success(t.added);
+        toast.success(editing ? t.changed : t.added);
         setOpen(false);
         reset();
       },
-      onError: (error) =>
+      onError: (error: Error) =>
         setErrors({ form: error instanceof TradeError ? t.errors[error.code] : t.errors.other }),
-    });
+    };
+
+    if (editing) {
+      const { symbol: _, ...input } = parsed.data;
+      update.mutate({ tradeId: editing.trade.id, input }, handlers);
+    } else {
+      add.mutate(parsed.data, handlers);
+    }
   }
 
   return (
@@ -448,15 +490,21 @@ function TradeDialog({ asset }: { asset: PortfolioAsset }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
-          <Plus />
-          {t.addTrade}
-        </Button>
+        {editing ? (
+          <Button variant="ghost" size="icon" aria-label={editing.label}>
+            <Pencil />
+          </Button>
+        ) : (
+          <Button variant="outline" size="sm">
+            <Plus />
+            {t.addTrade}
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <form onSubmit={submit} noValidate className="space-y-5">
           <DialogHeader>
-            <DialogTitle>{t.addTrade}</DialogTitle>
+            <DialogTitle>{editing ? t.editTitle : t.addTrade}</DialogTitle>
             <DialogDescription>{asset.name}</DialogDescription>
           </DialogHeader>
 
@@ -506,9 +554,11 @@ function TradeDialog({ asset }: { asset: PortfolioAsset }) {
                     {chosen.symbol} · {chosen.currency}
                   </span>
                 </span>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setChosen(null)}>
-                  {t.change}
-                </Button>
+                {!editing && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setChosen(null)}>
+                    {t.change}
+                  </Button>
+                )}
               </div>
             )}
             {errors.instrument && <p className="text-destructive text-sm">{errors.instrument}</p>}
@@ -569,8 +619,8 @@ function TradeDialog({ asset }: { asset: PortfolioAsset }) {
             <DialogClose asChild>
               <Button variant="outline">{common.cancel}</Button>
             </DialogClose>
-            <Button type="submit" pending={add.isPending}>
-              {t.save}
+            <Button type="submit" pending={add.isPending || update.isPending}>
+              {editing ? t.saveChanges : t.save}
             </Button>
           </DialogFooter>
         </form>

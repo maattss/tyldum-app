@@ -14,6 +14,7 @@ import type {
   RentalUnitInput,
   MonthValuesInput,
   TradeInput,
+  TradeUpdateInput,
 } from "./contract";
 
 /**
@@ -250,6 +251,22 @@ export function useAddTrade(assetId: number) {
     mutationFn: async (input: TradeInput) =>
       tradeOk(
         api.api.budget.assets[":id"].trades.$post({ param: { id: String(assetId) }, json: input }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
+  });
+}
+
+/** Correct a trade's date, side, units or amount. */
+export function useUpdateTrade(assetId: number) {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ tradeId, input }: { tradeId: number; input: TradeUpdateInput }) =>
+      tradeOk(
+        api.api.budget.assets[":id"].trades[":tradeId"].$patch({
+          param: { id: String(assetId), tradeId: String(tradeId) },
+          json: input,
+        }),
       ),
     onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.assets }),
   });

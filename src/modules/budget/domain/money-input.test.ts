@@ -64,6 +64,35 @@ describe("caretAfterFormat", () => {
   test("handles a caret at the very start", () => {
     expect(caretAfterFormat("5000", 0, "5 000")).toBe(0);
   });
+
+  test("stays after a decimal comma just typed, so the øre go after it", () => {
+    // "7 968|" + "," → caret after the comma (6), not before it (5).
+    expect(caretAfterFormat("7 968,", 6, "7 968,")).toBe(6);
+  });
+
+  test("takes a typed point as the comma and stays after it", () => {
+    expect(caretAfterFormat("7 968.", 6, "7 968,")).toBe(6);
+  });
+
+  test("stays after the comma when the last øre digit is deleted", () => {
+    // "7 968,8|" backspace → raw "7 968," with the caret at 6.
+    expect(caretAfterFormat("7 968,", 6, "7 968,")).toBe(6);
+  });
+
+  test("keeps the caret after the øre typed one by one", () => {
+    let value = "";
+    let caret = 0;
+
+    for (const key of "7968,81") {
+      const raw = value.slice(0, caret) + key + value.slice(caret);
+      const formatted = formatWhileTyping(raw);
+      caret = caretAfterFormat(raw, caret + 1, formatted);
+      value = formatted;
+    }
+
+    expect(value).toBe("7 968,81");
+    expect(caret).toBe(value.length);
+  });
 });
 
 describe("toInputValue", () => {

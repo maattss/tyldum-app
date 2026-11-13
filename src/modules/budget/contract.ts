@@ -133,6 +133,9 @@ export const tradeInput = z.object({
   amountOre: ore,
 });
 
+/** A trade corrected after the fact: everything but what was traded. */
+export const tradeUpdateInput = tradeInput.omit({ symbol: true });
+
 const yearMonth = z.object({
   year: z.number().int().min(1900).max(2200),
   month: z.number().int().min(1).max(12),
@@ -229,6 +232,7 @@ export type AssetInput = z.input<typeof assetInput>;
 export type MonthValuesInput = z.infer<typeof monthValuesInput>;
 export type EstimatorInput = z.infer<typeof estimatorInput>;
 export type TradeInput = z.infer<typeof tradeInput>;
+export type TradeUpdateInput = z.infer<typeof tradeUpdateInput>;
 export type RentalUnitInput = z.input<typeof rentalUnitInput>;
 export type RentalEventInput = z.input<typeof rentalEventInput>;
 /** What a client sends; the fee may be left out. */
