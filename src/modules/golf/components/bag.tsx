@@ -14,10 +14,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
 import { GEAR, defaultClubs } from "../content/bag";
 import {
   type Club,
   MAX_CARRY,
+  MAX_CLUBS,
   NARROW_GAP,
   type Swing,
   WIDE_GAP,
@@ -32,6 +34,8 @@ import { useGolfBag, useSaveGolfBag } from "../queries";
 
 const en = {
   title: "Clubs",
+  count: (count: number) => `${count} of ${MAX_CLUBS}`,
+  tooMany: (count: number) => `${count} of ${MAX_CLUBS}: ${count - MAX_CLUBS} too many for a round`,
   carry: "Carry",
   wide: (metres: number) => `${metres} m gap`,
   narrow: (metres: number) => `Only ${metres} m apart`,
@@ -65,6 +69,9 @@ const en = {
 
 const no: typeof en = {
   title: "Køller",
+  count: (count: number) => `${count} av ${MAX_CLUBS}`,
+  tooMany: (count: number) =>
+    `${count} av ${MAX_CLUBS}: ${count - MAX_CLUBS} for mange til en runde`,
   carry: "Carry",
   wide: (metres: number) => `${metres} m hull`,
   narrow: (metres: number) => `Bare ${metres} m mellom`,
@@ -148,7 +155,17 @@ export function Bag() {
   return (
     <section className="animate-in fade-in duration-500">
       <div className="mb-1 flex items-baseline justify-between">
-        <h2 className="section-title">{t.title}</h2>
+        <h2 className="section-title">
+          {t.title}{" "}
+          <span
+            className={cn(
+              "font-sans text-[13px] font-normal tabular-nums",
+              clubs.length > MAX_CLUBS ? "text-destructive" : "text-muted-foreground",
+            )}
+          >
+            {clubs.length > MAX_CLUBS ? t.tooMany(clubs.length) : t.count(clubs.length)}
+          </span>
+        </h2>
         <span className="text-muted-foreground text-[13px]">{t.carry}</span>
       </div>
       <ul className="divide-y">
@@ -183,9 +200,10 @@ export function Bag() {
                 <Pencil className="text-muted-foreground size-3.5 self-center opacity-40 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:opacity-0" />
                 {/* A fixed width, so every bar is drawn against the same length. */}
                 <span className="w-24 shrink-0 text-right">
-                  <span className="font-heading block text-lg tabular-nums">
-                    {club.carry === null ? "–" : `${club.carry} m`}
-                  </span>
+                  {/* No carry for the putter: nothing to show. */}
+                  {club.carry !== null && (
+                    <span className="font-heading block text-lg tabular-nums">{club.carry} m</span>
+                  )}
                   {hasPartials(club) && (
                     <span className="text-muted-foreground block text-[13px] tabular-nums">
                       {partialsLine(club)}
