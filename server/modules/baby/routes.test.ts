@@ -30,6 +30,7 @@ describe("due date", () => {
   test("needs a signed-in user", async () => {
     expect((await call(null, "GET")).status).toBe(401);
     expect((await call(null, "PUT", { dueDate: "2027-06-07" })).status).toBe(401);
+    expect((await call(null, "DELETE")).status).toBe(401);
   });
 
   test("is none until set, then can be moved", async () => {
@@ -41,6 +42,18 @@ describe("due date", () => {
     });
     await call(user, "PUT", { dueDate: "2027-06-03" });
     expect(await read(call(user, "GET"))).toEqual({ dueDate: "2027-06-03" });
+  });
+
+  test("can be removed, and set again", async () => {
+    const user = newUser();
+
+    await call(user, "PUT", { dueDate: "2027-06-07" });
+    expect(await read(call(user, "DELETE"))).toEqual({ dueDate: null });
+    expect(await read(call(user, "GET"))).toEqual({ dueDate: null });
+    // Removing what is not there is no error.
+    expect((await call(user, "DELETE")).status).toBe(200);
+    await call(user, "PUT", { dueDate: "2027-08-01" });
+    expect(await read(call(user, "GET"))).toEqual({ dueDate: "2027-08-01" });
   });
 
   test("is each user's own", async () => {
