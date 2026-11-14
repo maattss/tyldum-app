@@ -4,13 +4,13 @@ import type { Club } from "../domain/bag.js";
 type DefaultClub = Omit<Club, "name"> & { name: Localized };
 
 /**
- * Mats's clubs as of 2026-10-11, longest first: regular flex throughout, carry in metres;
+ * Mats's clubs as of 2026-11-14 (new Vokey wedges), longest first: regular flex throughout, carry in metres;
  * the wedges also with a half and a three-quarter swing.
  * The bag until the first change is saved; after that it lives in the golf profile.
  */
 const DEFAULT_CLUBS: DefaultClub[] = [
   { id: "driver", name: { en: "Driver", no: "Driver" }, model: "Cobra DS-Adapt Max-K", carry: 225 },
-  { id: "5w", name: { en: "5-wood", no: "5-tre" }, model: "Callaway Rogue ST Max", carry: 195 },
+  { id: "5w", name: { en: "5-wood", no: "5-wood" }, model: "Callaway Rogue ST Max", carry: 195 },
   { id: "4h", name: { en: "4-hybrid", no: "4-hybrid" }, model: "Cobra DS-Adapt", carry: 175 },
   { id: "5i", name: { en: "5-iron", no: "5-jern" }, model: "Cobra Darkspeed", carry: 160 },
   { id: "6i", name: { en: "6-iron", no: "6-jern" }, model: "Cobra Darkspeed", carry: 155 },
@@ -24,9 +24,17 @@ const DEFAULT_CLUBS: DefaultClub[] = [
     carry: 115,
   },
   {
-    id: "50",
-    name: { en: "50° wedge", no: "50° wedge" },
-    model: "Cobra King X",
+    id: "48",
+    name: { en: "48° wedge", no: "48° wedge" },
+    model: "Titleist Vokey SM11 48.12F",
+    carry: 108,
+    half: 54,
+    threeQuarter: 81,
+  },
+  {
+    id: "52",
+    name: { en: "52° wedge", no: "52° wedge" },
+    model: "Titleist Vokey SM11 52.12F",
     carry: 100,
     half: 50,
     threeQuarter: 75,
@@ -34,7 +42,7 @@ const DEFAULT_CLUBS: DefaultClub[] = [
   {
     id: "56",
     name: { en: "56° wedge", no: "56° wedge" },
-    model: "Cobra King X",
+    model: "Titleist Vokey SM11 56.12D",
     carry: 80,
     half: 40,
     threeQuarter: 60,
@@ -56,8 +64,8 @@ export const GEAR: { label: Localized; value: Localized }[] = [
   {
     label: { en: "Wedges", no: "Wedger" },
     value: {
-      en: "Bounce unknown; an unusual variant with fairly large bounce",
-      no: "Bounce ukjent; en uvanlig variant med ganske stor bounce",
+      en: "Vokey SM11: 48° and 52° with 12° bounce (F grind), 56° with 12° bounce (D grind)",
+      no: "Vokey SM11: 48° og 52° med 12° bounce (F-slip), 56° med 12° bounce (D-slip)",
     },
   },
   {

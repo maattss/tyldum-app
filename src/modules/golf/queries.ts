@@ -80,11 +80,13 @@ export function useSaveGolfProfile() {
 }
 
 /** The saved bag, or null until the first change (the page then shows the default bag). */
+export const golfBagQuery = queryOptions({
+  queryKey: queryKeys.bag,
+  queryFn: async () => (await okJson(api.api.golf.bag.$get())).clubs,
+});
+
 export function useGolfBag() {
-  return useQuery({
-    queryKey: queryKeys.bag,
-    queryFn: async () => (await okJson(api.api.golf.bag.$get())).clubs,
-  });
+  return useQuery(golfBagQuery);
 }
 
 export function useSaveGolfBag() {

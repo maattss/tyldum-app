@@ -54,9 +54,13 @@ Mats alone: programs, profile and content are his, not a product for others.
   Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
   1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),
-  the bag with carry, gaps and wedge ½/¾ swings, profile
-  (handicap 15, main fault slice), and swing videos read for their phases and a few
-  measurements (`/golf/swings`).
+  the bag (`/golf/bag`, the "Bag" tab; it was "Profile" at `/golf/profile` until
+  2026-11-14, which now redirects) with carry, a bar per club against the longest (ticks
+  at a wedge's ½ and ¾), gaps and wedge ½/¾ swings, and swing videos read for their
+  phases and a few measurements (`/golf/swings`). Handicap and main fault (14.8, slice)
+  are edited in a dialog from the pencil on the fault finder, where they are used. New
+  wedges 2026-11-14: Vokey SM11 48.12F, 52.12F, 56.12D (their carries guessed until Mats
+  gives his).
 - **Huskeliste:** a to-do list without due dates, with undo (`/todo`); the first five
   open ones show on home and can be ticked off there.
 - **Baby:** the countdown to the due date (set in the app), with the pregnancy week, how big

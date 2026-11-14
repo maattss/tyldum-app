@@ -24,6 +24,9 @@ export const NARROW_GAP = 5;
 /** On the short-distance ladder, a gap this wide or wider leaves a distance uncovered. */
 export const WIDE_SHORT_GAP = 15;
 
+/** The most clubs the Rules of Golf allow in the bag, the putter included (Rule 4.1b). */
+export const MAX_CLUBS = 14;
+
 /** The longest carry a club can have, in metres. */
 export const MAX_CARRY = 400;
 

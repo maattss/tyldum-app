@@ -38,13 +38,13 @@ test.describe("golf", () => {
     await expect(page.getByRole("heading", { name: "Your focus points" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Stick down the spine" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Profile" }).first().click();
+    await page.getByRole("link", { name: "Bag" }).first().click();
     await expect(page.getByRole("heading", { name: "The bag" })).toBeVisible();
     await expect(page.getByText("30 m gap")).toBeVisible();
   });
 
   test("a club's carry and name change, and change back", async ({ page }) => {
-    await signInAt(page, "/golf/profile");
+    await signInAt(page, "/golf/bag");
     const dialog = page.getByRole("dialog");
 
     await page.getByRole("button", { name: "Edit 7-iron" }).click();
@@ -64,7 +64,7 @@ test.describe("golf", () => {
   });
 
   test("a wedge's half and three-quarter carry join the short distances", async ({ page }) => {
-    await signInAt(page, "/golf/profile");
+    await signInAt(page, "/golf/bag");
     const dialog = page.getByRole("dialog");
     const wedge = page.getByRole("button", { name: "Edit 56° wedge" });
     const half = dialog.getByLabel("Carry with a half swing (m)");
