@@ -7,7 +7,7 @@ what the app is now and what is left.
 
 ## Status — 2026-11-06
 
-**Live:** https://tyldum.app (Mats signs in as `ma.tyldum@gmail.com`). The app is for
+**Live:** https://tyldum.app (Mats has the only account). The app is for
 Mats alone: programs, profile and content are his, not a product for others.
 
 - **Budget:** assets and liabilities with monthly values and an ownership share;
@@ -527,7 +527,7 @@ Connect, branch `main`) and paste it when `read` waits; it is neither echoed nor
 
 ```bash
 read -rs DATABASE_URL && export DATABASE_URL
-npx tsx scripts/load-training-program.ts --email ma.tyldum@gmail.com --program winter-2026 --apply --replace
+npx tsx scripts/load-training-program.ts --email <your email> --program winter-2026 --apply --replace
 unset DATABASE_URL
 ```
 
