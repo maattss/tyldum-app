@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ok, okJson } from "../../lib/api/client";
+import { api, ApiError, ok, okJson } from "../../lib/api/client";
 import { deleteVideo, getVideo, listVideos } from "./lib/video-store";
 import type { InferResponseType } from "hono/client";
 import type { BagInput, ProfileInput, SwingInput } from "./contract";
@@ -49,7 +49,16 @@ export function useRemoveLocalVideo() {
   });
 }
 
-export type SavedSwing = InferResponseType<typeof api.api.golf.swings.$get, 200>["swings"][number];
+/** A saved swing in the list, without its keyframes. */
+export type SwingSummary = InferResponseType<
+  typeof api.api.golf.swings.$get,
+  200
+>["swings"][number];
+/** A saved swing with its keyframes. */
+export type SavedSwing = InferResponseType<
+  (typeof api.api.golf.swings)[":id"]["$get"],
+  200
+>["swing"];
 
 /** The golf profile; empty fields until the user saves one. */
 export const golfProfileQuery = queryOptions({
@@ -101,6 +110,26 @@ export function useSwings() {
   return useQuery(swingsQuery);
 }
 
+/** One saved swing with its keyframes; null if there is no such swing. */
+export function useSwing(id: number) {
+  return useQuery({
+    queryKey: [...queryKeys.swings, id],
+    queryFn: async () => {
+      try {
+        return (await okJson(api.api.golf.swings[":id"].$get({ param: { id: String(id) } }))).swing;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+          return null;
+        }
+
+        throw error;
+      }
+    },
+    // Only the coach changes a saved swing, and its answer replaces this.
+    staleTime: Infinity,
+  });
+}
+
 export function useSaveSwing() {
   const client = useQueryClient();
 
@@ -122,11 +151,17 @@ export function useCoachSwing() {
           api.api.golf.swings[":id"].coach.$post({ param: { id: String(id) }, json: { locale } }),
         )
       ).swing,
-    // The answer is the swing as saved: it replaces the one in the list.
-    onSuccess: (swing) =>
-      client.setQueryData<SavedSwing[]>(queryKeys.swings, (old) =>
-        old?.map((candidate) => (candidate.id === swing.id ? swing : candidate)),
-      ),
+    // The answer is the swing as saved: it replaces the one in the list and its own.
+    onSuccess: (swing) => {
+      client.setQueryData<SavedSwing>([...queryKeys.swings, swing.id], swing);
+      client.setQueryData<SwingSummary[]>(queryKeys.swings, (old) =>
+        old?.map((candidate) =>
+          candidate.id === swing.id
+            ? { ...candidate, coaching: swing.coaching, coachedAt: swing.coachedAt }
+            : candidate,
+        ),
+      );
+    },
   });
 }
 
@@ -136,6 +171,9 @@ export function useDeleteSwing() {
   return useMutation({
     mutationFn: async (id: number) =>
       ok(api.api.golf.swings[":id"].$delete({ param: { id: String(id) } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.swings }),
+    onSuccess: (_, id) => {
+      client.removeQueries({ queryKey: [...queryKeys.swings, id] });
+      return client.invalidateQueries({ queryKey: queryKeys.swings, exact: true });
+    },
   });
 }

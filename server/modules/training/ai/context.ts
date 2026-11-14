@@ -1,3 +1,4 @@
+import { addDays, type IsoDate } from "../../../../src/modules/training/domain/dates.js";
 import type { ProgramTree, SessionTree } from "../repositories/programs.js";
 import type { LiftProgress, WorkoutDetail } from "../repositories/workouts.js";
 
@@ -9,6 +10,9 @@ type RecentWorkout = {
   perceivedExertion: number | null;
   rating: number | null;
   notes: string | null;
+  /** Started and finished, for how long it took. */
+  createdAt?: Date;
+  completedAt?: Date | null;
   sets: {
     exercise: string;
     reps: number | null;
@@ -167,7 +171,9 @@ export function describeDone(workout: RecentWorkout): string {
     byExercise.set(set.exercise, [...(byExercise.get(set.exercise) ?? []), text]);
   }
 
+  const minutes = duration(workout);
   const felt = [
+    minutes !== null ? `took ${minutes} min` : null,
     workout.rating ? `went ${workout.rating}/6 (6 is great)` : null,
     workout.perceivedExertion ? `effort ${workout.perceivedExertion}/10` : null,
     workout.notes ? `notes: "${workout.notes}"` : null,
@@ -178,6 +184,20 @@ export function describeDone(workout: RecentWorkout): string {
     (felt.length > 0 ? `, ${felt.join(", ")}` : "") +
     [...byExercise].map(([exercise, sets]) => `\n    - ${exercise}: ${sets.join(", ")}`).join("")
   );
+}
+
+/**
+ * Minutes from start to finish, or null when it says nothing: a workout opened again
+ * later, or finished hours after the last set, would read as a very long session.
+ */
+function duration({ createdAt, completedAt }: Pick<RecentWorkout, "createdAt" | "completedAt">) {
+  if (!createdAt || !completedAt) {
+    return null;
+  }
+
+  const minutes = Math.round((completedAt.getTime() - createdAt.getTime()) / 60_000);
+
+  return minutes >= 5 && minutes <= 240 ? minutes : null;
 }
 
 /** Progress per lift for the coach, one line each: the latest best set, its trend. */
@@ -222,4 +242,71 @@ export function describeAhead(session: SessionTree, weights: Record<number, numb
       return `${lines[index + 1]}${weight != null ? `; today ${weight} kg by the progression rule` : ""}`;
     }),
   ].join("\n");
+}
+
+/** How far back the coach looks for what was planned but not done. */
+export const COVERAGE_DAYS = 28;
+
+type DoneWorkout = {
+  sessionId: number | null;
+  performedOn: string;
+  state: string;
+  sets: { exercise: string }[];
+};
+
+/**
+ * What the program asks for that has not been getting done, for the coach: how often each
+ * session of the phase was done lately (an optional one, like the run, is easily left),
+ * what was left out the last time each was done, and the exercises not done at all. So
+ * a skipped exercise is carried to a later session instead of being forgotten. Pure.
+ */
+export function describeCoverage(
+  sessions: SessionTree[],
+  workouts: DoneWorkout[],
+  on: IsoDate,
+): string {
+  const since = addDays(on, -COVERAGE_DAYS);
+  const done = workouts
+    .filter((workout) => workout.state === "completed" && workout.performedOn <= on)
+    .sort((a, b) => b.performedOn.localeCompare(a.performedOn));
+  const recent = done.filter((workout) => workout.performedOn > since);
+  const doneRecently = new Set(
+    recent.flatMap((workout) => workout.sets.map((set) => set.exercise)),
+  );
+  const lines = [`Sessions of the phase, ${addDays(since, 1)} to ${on}:`];
+  const leftOut: string[] = [];
+
+  for (const session of sessions) {
+    const times = recent.filter((workout) => workout.sessionId === session.id).length;
+    const last = done.find((workout) => workout.sessionId === session.id);
+    const name = `${session.label} ${session.name}${session.optional ? " (optional)" : ""}`;
+
+    lines.push(
+      `- ${name}: ${times === 0 ? "not done" : `${times} ${times === 1 ? "time" : "times"}`}` +
+        (last ? `, last ${last.performedOn}` : ", never done"),
+    );
+
+    if (last) {
+      const logged = new Set(last.sets.map((set) => set.exercise));
+      const missing = session.exercises
+        .map((prescription) => prescription.exercise.name)
+        .filter((exercise) => !logged.has(exercise));
+
+      if (missing.length > 0) {
+        leftOut.push(`- ${session.label} on ${last.performedOn}: ${missing.join(", ")}`);
+      }
+    }
+  }
+
+  const planned = [
+    ...new Set(sessions.flatMap((session) => session.exercises.map((p) => p.exercise.name))),
+  ];
+  const notDone = planned.filter((exercise) => !doneRecently.has(exercise));
+
+  lines.push("", "Planned but left out the last time each session was done:");
+  lines.push(...(leftOut.length > 0 ? leftOut : ["- Nothing."]));
+  lines.push("", `Planned exercises not done at all since ${addDays(since, 1)}:`);
+  lines.push(notDone.length > 0 ? `- ${notDone.join(", ")}` : "- None.");
+
+  return lines.join("\n");
 }

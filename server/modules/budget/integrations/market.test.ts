@@ -102,6 +102,15 @@ describe("yahooPrices", () => {
       "429",
     );
   });
+
+  test("closes for a symbol Yahoo does not know fail, though a quote for it is null", async () => {
+    const unknown = { chart: { result: null, error: { code: "Not Found" } } };
+
+    await expect(yahooPrices(fakeFetch(unknown, 404)).closes("GONE", "2026-10-01")).rejects.toThrow(
+      "GONE",
+    );
+    expect(await yahooPrices(fakeFetch(unknown, 404)).quote("GONE")).toBeNull();
+  });
 });
 
 /** Shaped after Norges Bank's SDMX-JSON, trimmed to what the parser reads. */

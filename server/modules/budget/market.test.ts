@@ -178,6 +178,30 @@ describe("trades and market prices", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ instruments: 2, failed: [] });
   });
+
+  test("the cron answers 500 when every fetch failed, so Vercel shows it", async () => {
+    const down: PriceProvider = {
+      ...prices,
+      closes: async () => {
+        throw new Error("Yahoo answered 503");
+      },
+    };
+    const failing = testApp(db, {
+      prices: down,
+      rates: async () => {
+        throw new Error("Norges Bank answered 503");
+      },
+      cronSecret: "secret",
+    });
+    const response = await failing.request("/api/cron/market-prices", {
+      headers: { authorization: "Bearer secret" },
+    });
+
+    expect(response.status).toBe(500);
+    const body = (await response.json()) as { closes: number; rates: number; failed: string[] };
+    expect(body).toMatchObject({ closes: 0, rates: 0 });
+    expect(body.failed.toSorted()).toEqual(["SBNOR.OL", "TSLA", "USD"]);
+  });
 });
 
 describe("monthEnds", () => {
@@ -222,5 +246,132 @@ describe("monthEnds", () => {
       { date: "2026-09-30", value: 2 },
       { date: "2026-10-01", value: 3 },
     ]);
+  });
+});
+
+describe("changing a trade", () => {
+  let changeDb: Database;
+  let changeApp: ReturnType<typeof testApp>;
+  const fetched: string[] = [];
+
+  /** Like the real provider: a close on the day asked from, and the latest. */
+  const realistic: PriceProvider = {
+    ...prices,
+    closes: async (symbol, from) => {
+      fetched.push(`${symbol} from ${from}`);
+
+      return [
+        { date: from, value: 300 },
+        { date: "2026-10-09", value: 380 },
+      ];
+    },
+  };
+
+  beforeAll(async () => {
+    changeDb = await createTestDatabase();
+    changeApp = testApp(changeDb, { prices: realistic, rates, cronSecret: "secret" });
+  });
+
+  function request(user: string, method: string, path: string, body?: unknown) {
+    return changeApp.request(path, {
+      method,
+      headers: { "content-type": "application/json", "x-test-user": user },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
+  async function account(user: string) {
+    const response = await request(user, "POST", "/api/budget/assets", {
+      name: "Aksjer (ASK)",
+      type: "stock",
+    });
+
+    return ((await response.json()) as { asset: { id: number } }).asset.id;
+  }
+
+  async function trade(user: string, id: number, body: unknown) {
+    const response = await request(user, "POST", `/api/budget/assets/${id}/trades`, body);
+
+    return ((await response.json()) as { trade: { id: number } }).trade.id;
+  }
+
+  const refresh = () =>
+    changeApp.request("/api/cron/market-prices", { headers: { authorization: "Bearer secret" } });
+
+  test("saves the new date, side, units and amount", async () => {
+    const user = newUser();
+    const id = await account(user);
+    const tradeId = await trade(user, id, buy("TSLA", 5, 14_868, "2026-10-09"));
+
+    const response = await request(user, "PATCH", `/api/budget/assets/${id}/trades/${tradeId}`, {
+      date: "2026-03-31",
+      side: "buy",
+      units: 4,
+      amountOre: kr(14_868.5),
+    });
+
+    expect(response.status).toBe(200);
+
+    const body = (await (await request(user, "GET", "/api/budget/assets")).json()) as {
+      assets: { trades: { id: number; date: string; units: number; amountOre: number }[] }[];
+    };
+
+    expect(body.assets[0]?.trades).toEqual([
+      expect.objectContaining({
+        id: tradeId,
+        date: "2026-03-31",
+        units: 4,
+        amountOre: kr(14_868.5),
+      }),
+    ]);
+  });
+
+  test("moving the first trade back in time fetches the prices from then", async () => {
+    const user = newUser();
+    const id = await account(user);
+    const tradeId = await trade(user, id, buy("SBNOR.OL", 10, 2_000, "2026-10-01"));
+
+    expect(fetched).toContain("SBNOR.OL from 2026-09-24");
+
+    // An ordinary refresh carries on from the last stored close.
+    fetched.length = 0;
+    await refresh();
+    expect(fetched).toContain("SBNOR.OL from 2026-10-02");
+
+    fetched.length = 0;
+    await request(user, "PATCH", `/api/budget/assets/${id}/trades/${tradeId}`, {
+      ...buy("SBNOR.OL", 10, 2_000, "2026-04-08"),
+      symbol: undefined,
+    });
+    expect(fetched).toEqual(["SBNOR.OL from 2026-04-01"]);
+
+    // Once the history reaches the trade, refreshes carry on from the latest again.
+    fetched.length = 0;
+    await refresh();
+    expect(fetched).toContain("SBNOR.OL from 2026-10-02");
+  });
+
+  test("a change that would sell more than is held, or someone else's trade, is refused", async () => {
+    const user = newUser();
+    const id = await account(user);
+    const purchase = await trade(user, id, buy("SBNOR.OL", 10, 2_000, "2026-09-01"));
+    await trade(user, id, { ...buy("SBNOR.OL", 10, 2_100, "2026-10-01"), side: "sell" });
+
+    const late = await request(user, "PATCH", `/api/budget/assets/${id}/trades/${purchase}`, {
+      date: "2026-10-05",
+      side: "buy",
+      units: 10,
+      amountOre: kr(2_000),
+    });
+    expect(late.status).toBe(422);
+    expect(await late.json()).toEqual({ error: "oversold" });
+
+    const other = await request(newUser(), "PATCH", `/api/budget/assets/${id}/trades/${purchase}`, {
+      date: "2026-09-01",
+      side: "buy",
+      units: 10,
+      amountOre: kr(2_000),
+    });
+    expect(other.status).toBe(404);
   });
 });

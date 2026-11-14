@@ -22,13 +22,35 @@ Mats alone: programs, profile and content are his, not a product for others.
   (2026-10-17); prices arrive by the weekday cron.
 - **Training:** Mats's rotation (program → phases → sessions A, B, optional C/K), next
   session with suggested weights across phases and deloads, the workout logger with a
-  rest timer and undo, an overview of the session and "Do now", how each exercise is
+  rest timer and undo (reps and kilos only since 2026-11-12: how the session felt goes in
+  the finish's notes, not an RPE per set), an overview of the session and "Do now", how each exercise is
   done (an ExerciseDB animation or cues, a tap away), sets kept on the phone until saved, log, program, exercise library, and a coach on
   `anthropic/claude-haiku-5.5` through AI Gateway that can propose a session's
   exercises. The coach's reply streams as it is written; it remembers (a memory
   rewritten after every workout and exchange), sees the ratings, notes and progress per
   lift, and can be asked before a session or mid-session from a sheet, where a proposal
-  can change today only (`training_workout_exercises`) or the program. **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
+  can change today only (`training_workout_exercises`) or the program. After every
+  finished workout the coach looks at it (2026-11-07, `ai/review.ts`, after the memory
+  is rewritten): what the progression rule cannot see (RPE, notes, rating, what hurts, how
+  long it took) may hold a weight, lighten the day, swap an exercise or shorten the
+  session with supersets; Mats asked for it as tailored and time-efficient as it can be.
+  The review (`training_coach_reviews`, one per user) shows on the next session as a
+  change to start with or put in the program, or a note that it goes as planned, and is
+  said in the conversation; the page says the coach is looking for up to 90 s.
+  Cable and machine exercises use the weights the gym's stacks have
+  (`domain/weight-stacks.ts`, from photos, 2026-11-07): the cable tower per handle (2.5
+  to 17.5 in 2.5s, then 3.75s to 47.5) for face pulls, Pallof, pushdowns, crunches,
+  woodchops and flyes, the lat pulldown (5 to 50 in 7.5s, then 10s to 130; photo,
+  2026-11-08), the station (5 + 7n to 138, with a 2.5 add-on) for rows and leg curls,
+  the leg press and leg extension (15 to 195 in 10s), and kettlebells for lunges (8 to 48 in
+  4s, per hand, 2026-11-12). An increase is the stack's next weight, other weights its nearest, and the
+  coach is told them.
+  The coach and the review also see what was planned but not done over the last four
+  weeks (`describeCoverage`): each session's count and last day, what was left out the
+  last time each was done, and exercises not done at all, so a skipped exercise is
+  carried into a later session and an optional run left for weeks is raised. Neste økt
+  shows when each other session was last done.
+  **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
   Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
   1 March); loaded in production.
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),
@@ -79,6 +101,50 @@ Mats alone: programs, profile and content are his, not a product for others.
   its own (`HOME_ORDER`).
 
 ## Next steps, in order
+
+### Code review (2026-11-09)
+
+A read of the whole repo (Mats asked "should anything be improved?"); every route scopes
+its data to the signed-in user. Fixed 2026-11-10, each with a test that failed first
+where one fits:
+
+- A typed next set is no longer wiped when the set before it saves: the row is keyed on
+  that set's numbers (`previousSetKey`), not its id, which changes from the temporary one
+  to the real one. Seen in e2e (`e2e/workout.spec.ts`): the old key cleared an RPE typed
+  while set 1 was saving.
+- The set outbox is sent after any set that saves, every 15 s while something waits
+  (one bar in the gym still counts as online), and before a finish; a finish waits until
+  the workout's sets are saved (`SetsNotSavedError`), so the coach's memory and review see
+  them. "Done" leaves as soon as the server answers, not after a refetch.
+- zod 4.6.7 (GHSA-mrhx-c7xc-m3w5) and undici by `npm audit fix`. Left: esbuild (moderate)
+  under drizzle-kit, a migration tool, fixed only by a breaking downgrade.
+- Answers kept on the phone are dropped when the first session check says signed out.
+- The market cron answers 500 when something was held and nothing could be stored, and a
+  symbol Yahoo does not know counts as failed; its query aggregates trades and closes
+  each on its own before the join.
+- A trade can be changed (date, side, units, amount; not what was traded) and is refused
+  if a sale would then exceed what is held. When the first trade lies before the first
+  stored close or rate, prices are fetched again from that trade, not carried on from the
+  latest, so moving a trade back in time fills the months before (2026-11-12).
+- `GET /api/golf/swings` lists without keyframes; each swing's come from
+  `GET /api/golf/swings/:id` (the list's thumbnails too, and the swing page).
+- A finish sent twice is answered with the workout as it is, without running the memory
+  and the review again. A set needs its `setNumber`, and a known exercise (shared or the
+  user's own), else 422.
+- `maxDuration` 300 s for the function in `vercel.json` (Hobby's most); a late service
+  worker takeover no longer reloads an app already drawn.
+- README up to date; the screenshots taken while working are untracked and ignored.
+
+Left:
+
+- [ ] Check in production's logs that the coach's memory is rewritten after a chat message:
+      `waitUntil` called from inside the stream's callbacks may do nothing there.
+- [ ] Run the new e2e (`e2e/workout.spec.ts`) against `vercel dev` with the e2e account;
+      it passed against a local server (the API over PGlite, the built SPA), not yet
+      against Neon.
+
+Not read: the budget pages in depth, the golf pose and video code, Better Auth's
+internals, and Vercel's live settings.
 
 ### 0. An exceptional app (asked 2026-11-06)
 
@@ -437,6 +503,10 @@ and re-sort rows and free text has Save buttons, so they did not fit.
 - **A rejected Neon API key looked like success** until 2026-11-05: the cleanup job read
   Neon's 401 as "no branch", preview branches piled up to the free plan's ten, and
   every preview failed to get a database. The job now fails on any refused call.
+- **The answers kept on the phone are written a second behind** (the persister's
+  throttle), and a restored answer younger than 30 s is not fetched again, so a reload
+  within a second of a change can show the page from before it. An e2e test that reloads
+  waits for that (`e2e/workout.spec.ts`).
 - **The local database falls behind:** migrations run on deploys, not on `vercel dev`, so
   run `npm run db:migrate` after pulling new ones (0019–0020 were missing on
   2026-10-16, and the assets list answered 500).

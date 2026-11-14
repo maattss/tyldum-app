@@ -9,6 +9,7 @@ import {
   rentalUnitInput,
   monthValuesInput,
   tradeInput,
+  tradeUpdateInput,
   vehicleInput,
 } from "../../../src/modules/budget/contract.js";
 import { isRealMonth, type YearMonth } from "../../../src/modules/budget/domain/year-month.js";
@@ -47,6 +48,7 @@ import {
 import {
   addTrade,
   deleteTrade,
+  updateTrade,
   marketFor,
   refreshMarket,
   tradesFor,
@@ -264,6 +266,32 @@ export function budgetRoutes({ database, lookupVehicle, prices, rates }: Depende
         );
 
         return c.json({ trade: saved.trade }, 201);
+      })
+
+      .patch("/assets/:id/trades/:tradeId", json(tradeUpdateInput), async (c) => {
+        const id = idFrom(c.req.param("id"));
+        const tradeId = idFrom(c.req.param("tradeId"));
+
+        if (id === null || tradeId === null) {
+          return c.json({ error: "not_found" }, 404);
+        }
+
+        const db = database();
+        const saved = await updateTrade(db, c.get("userId"), id, tradeId, c.req.valid("json"));
+
+        if (saved.result !== "saved") {
+          return saved.result === "not_found"
+            ? c.json({ error: "not_found" }, 404)
+            : c.json({ error: "oversold" }, 422);
+        }
+
+        // A trade moved back in time needs the prices from then; the cron catches up if
+        // this fails.
+        await refreshMarket(db, prices, rates, saved.trade.instrumentId).catch((error: unknown) =>
+          console.error("Price refresh after a trade change failed:", error),
+        );
+
+        return c.json({ trade: saved.trade });
       })
 
       .delete("/assets/:id/trades/:tradeId", async (c) => {

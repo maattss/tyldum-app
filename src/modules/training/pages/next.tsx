@@ -1,5 +1,6 @@
-import { CalendarClock, Dumbbell, Play } from "lucide-react";
+import { CalendarClock, Dumbbell, Play, Sparkles } from "lucide-react";
 import { Link } from "react-router";
+import { toast } from "sonner";
 import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -7,9 +8,11 @@ import { useLocale, useMessages } from "@/lib/i18n/context";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { describeTargets, formatShortDate } from "../format";
 import { trainingMessages } from "../messages";
-import { type ProgramSession, type TodaySummary, useToday } from "../queries";
+import { type ProgramSession, type TodaySummary, useDismissReview, useToday } from "../queries";
 import { useBeginWorkout } from "../use-begin-workout";
 import { PageHeader } from "@/components/page-header";
+import { ProposalCard } from "../components/coach-chat";
+import { useAcceptProposal } from "../use-accept-proposal";
 import { SessionCoach } from "../components/workout-coach";
 import { ListRow } from "@/components/list-row";
 
@@ -27,6 +30,12 @@ const en = {
   aim: "aim for 2–3",
   upcoming: (name: string, date: string) => `${name} starts ${date}.`,
   exercises: (count: number) => (count === 1 ? "1 exercise" : `${count} exercises`),
+  lastDone: (date: string) => `last ${date}`,
+  neverDone: "not done yet",
+  reviewing: "The coach is looking at the workout you finished…",
+  review: "The coach after your last workout",
+  reviewChange: (label: string) => `The coach has adjusted ${label}`,
+  dismissFailed: "Could not put it aside. Try again.",
 };
 
 const no: typeof en = {
@@ -43,6 +52,12 @@ const no: typeof en = {
   // The Norwegian short date already ends with a full stop: "20. okt."
   upcoming: (name: string, date: string) => `${name} starter ${date}`,
   exercises: (count: number) => (count === 1 ? "1 øvelse" : `${count} øvelser`),
+  lastDone: (date: string) => `sist ${date}`,
+  neverDone: "ikke gjort ennå",
+  reviewing: "Coachen ser på økta du fullførte …",
+  review: "Coachen etter forrige økt",
+  reviewChange: (label: string) => `Coachen har justert ${label}`,
+  dismissFailed: "Fikk ikke lagt den bort. Prøv igjen.",
 };
 
 const messages = { en, no };
@@ -122,6 +137,7 @@ function Today({ summary }: { summary: TodaySummary }) {
             {summary.yesterday && (
               <Notice className="mb-4">{t.yesterday(summary.yesterday.label)}</Notice>
             )}
+            <CoachReview summary={summary} />
             <SessionCard
               session={next}
               weights={summary.suggestedWeights}
@@ -140,10 +156,15 @@ function Today({ summary }: { summary: TodaySummary }) {
               <li key={session.id}>
                 <ListRow
                   title={`${session.label}: ${session.name}`}
-                  meta={
-                    t.exercises(session.exercises.length) +
-                    (session.optional ? ` · ${t.optional}` : "")
-                  }
+                  meta={[
+                    t.exercises(session.exercises.length),
+                    session.optional ? t.optional : null,
+                    summary.lastDone[session.id]
+                      ? t.lastDone(formatShortDate(summary.lastDone[session.id]!, locale))
+                      : t.neverDone,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                   trailing={
                     <Button
                       variant="outline"
@@ -220,5 +241,56 @@ function SessionCard({
         <SessionCoach sessionId={session.id} />
       </div>
     </section>
+  );
+}
+
+/**
+ * The coach's look at the last workout, for the session up next: a change to start with
+ * or put in the program, or a note that it goes as planned. While it is still being
+ * written, a line saying so.
+ */
+function CoachReview({ summary }: { summary: TodaySummary }) {
+  const t = useMessages(messages);
+  const { accept, applying } = useAcceptProposal();
+  const dismiss = useDismissReview();
+  const { review } = summary;
+
+  if (summary.reviewing) {
+    return (
+      <p className="text-muted-foreground mb-4 flex items-center gap-2 text-sm">
+        <Sparkles className="text-highlight size-4 shrink-0 animate-pulse" />
+        {t.reviewing}
+      </p>
+    );
+  }
+
+  if (review === null) {
+    return null;
+  }
+
+  if (review.proposal === null) {
+    return (
+      <section className="bg-card mb-4 rounded-card p-4">
+        <p className="eyebrow flex items-center gap-1.5">
+          <Sparkles className="text-highlight size-3.5" />
+          {t.review}
+        </p>
+        <p className="mt-1.5 text-sm whitespace-pre-line">{review.note}</p>
+      </section>
+    );
+  }
+
+  const proposal = review.proposal;
+
+  return (
+    <div className="mb-4">
+      <ProposalCard
+        proposal={proposal}
+        title={t.reviewChange(`${proposal.sessionLabel}: ${proposal.sessionName}`)}
+        applying={applying || dismiss.isPending}
+        onAccept={(scope) => accept(proposal, scope)}
+        onDismiss={() => dismiss.mutate(undefined, { onError: () => toast.error(t.dismissFailed) })}
+      />
+    </div>
   );
 }

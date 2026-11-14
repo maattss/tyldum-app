@@ -14,8 +14,7 @@ export function withLoggedSet(
         return entry;
       }
 
-      const setNumber =
-        input.setNumber ?? entry.sets.reduce((max, set) => Math.max(max, set.setNumber), 0) + 1;
+      const { setNumber } = input;
       const set: LoggedSet = {
         id,
         workoutId: workout.id,
@@ -38,4 +37,21 @@ export function withLoggedSet(
       };
     }),
   };
+}
+
+/**
+ * What a set row in the logger is keyed on beside its number: the numbers of the set
+ * before it, so the row starts again from them once that set is logged (the usual next
+ * set is the same again). Not that set's id: it changes from the temporary one to the
+ * real one when the server answers, and the row would be rebuilt, losing what was typed
+ * in it meanwhile.
+ */
+export function previousSetKey(
+  previous: Pick<LoggedSet, "reps" | "weightKg" | "durationSeconds" | "distanceMeters"> | undefined,
+): string {
+  return previous === undefined
+    ? ""
+    : [previous.reps, previous.weightKg, previous.durationSeconds, previous.distanceMeters].join(
+        "|",
+      );
 }

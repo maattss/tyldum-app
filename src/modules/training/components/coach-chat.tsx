@@ -1,15 +1,14 @@
 import { CalendarDays, Check, ListChecks, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ApiError } from "@/lib/api/client";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { describeTargets } from "../format";
 import { trainingMessages } from "../messages";
-import { type CoachProposal, useApplyProposal, useCoachStream, useStartWorkout } from "../queries";
+import { type CoachProposal, useCoachStream } from "../queries";
+import { useAcceptProposal } from "../use-accept-proposal";
 import { ChatComposer, ChatLog, type ChatTurn } from "./chat";
 
 const en = {
@@ -18,7 +17,6 @@ const en = {
   emptyInWorkout:
     "Ask about this session: a weight that feels wrong, a sore joint, short on time. The coach sees what you have logged.",
   startWith: "Start with this",
-  started: "Started with the coach's changes, for today only.",
   placeholder: "Message the coach",
   send: "Send",
   thinking: "The coach is thinking…",
@@ -26,10 +24,7 @@ const en = {
   accept: "Use this session",
   today: "Today only",
   program: "In the program",
-  unknownExercise: "The session names an exercise that is not in the library.",
   dismiss: "Keep it as it is",
-  applied: "The session is updated.",
-  appliedToday: "Today's session is updated; the program is as it was.",
 };
 
 const no: typeof en = {
@@ -38,7 +33,6 @@ const no: typeof en = {
   emptyInWorkout:
     "Spør om økten: en vekt som føles feil, et vondt ledd, dårlig tid. Coachen ser det du har logget.",
   startWith: "Start økta med dette",
-  started: "Startet med coachens endringer, bare for i dag.",
   placeholder: "Skriv til coachen",
   send: "Send",
   thinking: "Coachen tenker …",
@@ -46,10 +40,7 @@ const no: typeof en = {
   accept: "Bruk denne økten",
   today: "Bare i dag",
   program: "I programmet",
-  unknownExercise: "Økten har en øvelse som ikke finnes i biblioteket.",
   dismiss: "Behold den som den er",
-  applied: "Økten er oppdatert.",
-  appliedToday: "Dagens økt er oppdatert; programmet er som før.",
 };
 
 const messages = { en, no };
@@ -81,9 +72,7 @@ export function CoachChat({
   const common = useMessages(trainingMessages);
   const [proposal, setProposal] = useState<CoachProposal | null>(null);
   const coach = useCoachStream();
-  const apply = useApplyProposal();
-  const start = useStartWorkout();
-  const navigate = useNavigate();
+  const { accept, applying } = useAcceptProposal();
   const opened = useRef(false);
   const turns = coach.pending
     ? [...saved, { role: "user" as const, content: coach.pending }]
@@ -111,52 +100,6 @@ export function CoachChat({
     }
   });
 
-  /** Before the session: start it, with the proposal as today's plan, and go to it. */
-  async function startWith(accepted: CoachProposal) {
-    try {
-      const workout = await start.mutateAsync(accepted.sessionId);
-
-      await apply.mutateAsync({
-        sessionId: accepted.sessionId,
-        exercises: accepted.exercises,
-        scope: "today",
-        workoutId: workout.id,
-      });
-      toast.success(t.started);
-      void navigate(`/training/workouts/${workout.id}`);
-    } catch {
-      toast.error(common.startFailed);
-    }
-  }
-
-  function accept(accepted: CoachProposal, scope: "today" | "program" | "start") {
-    if (scope === "start") {
-      void startWith(accepted);
-      return;
-    }
-
-    apply.mutate(
-      {
-        sessionId: accepted.sessionId,
-        exercises: accepted.exercises,
-        scope,
-        workoutId: accepted.workoutId ?? undefined,
-      },
-      {
-        onSuccess: () => {
-          setProposal(null);
-          toast.success(scope === "today" ? t.appliedToday : t.applied);
-        },
-        onError: (error) =>
-          toast.error(
-            error instanceof ApiError && error.status === 422
-              ? t.unknownExercise
-              : common.saveFailed,
-          ),
-      },
-    );
-  }
-
   const log = (
     <>
       {turns.length === 0 && !opening && (
@@ -174,8 +117,8 @@ export function CoachChat({
         {proposal && (
           <ProposalCard
             proposal={proposal}
-            applying={apply.isPending || start.isPending}
-            onAccept={(scope) => accept(proposal, scope)}
+            applying={applying}
+            onAccept={(scope) => accept(proposal, scope, () => setProposal(null))}
             onDismiss={() => setProposal(null)}
           />
         )}
@@ -215,13 +158,16 @@ export function CoachChat({
   );
 }
 
-function ProposalCard({
+export function ProposalCard({
   proposal,
+  title,
   applying,
   onAccept,
   onDismiss,
 }: {
   proposal: CoachProposal;
+  /** In place of "Proposed change to B: …". */
+  title?: string;
   applying: boolean;
   onAccept: (scope: "today" | "program" | "start") => void;
   onDismiss: () => void;
@@ -236,7 +182,7 @@ function ProposalCard({
     <section className="bg-card space-y-3 rounded-card p-4">
       <div>
         <h2 className="font-semibold">
-          {t.proposalTitle(proposal.sessionLabel, proposal.sessionName)}
+          {title ?? t.proposalTitle(proposal.sessionLabel, proposal.sessionName)}
         </h2>
         <p className="text-muted-foreground text-sm">{proposal.summary}</p>
       </div>
@@ -244,6 +190,11 @@ function ProposalCard({
         {proposal.exercises.map((exercise, index) => (
           <li key={index} className="flex items-baseline justify-between gap-3">
             <span className="text-foreground min-w-0 flex-1">
+              {exercise.superset ? (
+                <span className="text-highlight mr-1.5 text-xs font-semibold">
+                  {exercise.superset}
+                </span>
+              ) : null}
               {exerciseName(exercise.exerciseName, locale)}
             </span>
             <span className="shrink-0 tabular-nums">

@@ -1,4 +1,4 @@
-import { CalendarHeart, Heart, Pencil } from "lucide-react";
+import { CalendarHeart, Heart, Pencil, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
@@ -25,7 +25,7 @@ import { sizeForWeek } from "../content/sizes";
 import { heartRateAt } from "../domain/heart-rate";
 import { type PregnancyStatus, pregnancyOn } from "../domain/pregnancy";
 import { babyMessages } from "../messages";
-import { useDueDate, useSaveDueDate } from "../queries";
+import { useDueDate, useRemoveDueDate, useSaveDueDate } from "../queries";
 
 const en = {
   title: "Baby",
@@ -56,6 +56,9 @@ const en = {
   cancel: "Cancel",
   saved: "Due date saved",
   saveFailed: "Could not save it. Try again.",
+  remove: "Remove the due date",
+  removed: "Due date removed",
+  removeFailed: "Could not remove it. Try again.",
   invalid: "Choose a date.",
   loadFailed: "Could not load the due date. Try reloading.",
 };
@@ -88,6 +91,9 @@ const no: typeof en = {
   cancel: "Avbryt",
   saved: "Termindatoen er lagret",
   saveFailed: "Kunne ikke lagre. Prøv igjen.",
+  remove: "Fjern termindatoen",
+  removed: "Termindatoen er fjernet",
+  removeFailed: "Kunne ikke fjerne den. Prøv igjen.",
   invalid: "Velg en dato.",
   loadFailed: "Kunne ikke hente termindatoen. Prøv å laste inn siden på nytt.",
 };
@@ -287,6 +293,7 @@ function DueDateDialog({ dueDate }: { dueDate: string | null }) {
   const [draft, setDraft] = useState(dueDate ?? "");
   const [error, setError] = useState<string | null>(null);
   const save = useSaveDueDate();
+  const remove = useRemoveDueDate();
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -348,11 +355,34 @@ function DueDateDialog({ dueDate }: { dueDate: string | null }) {
             />
             {error && <p className="text-destructive text-sm">{error}</p>}
           </div>
+          {/* Above the footer, as on the golf bag: a quiet button rather than a third in a
+              stacked pile. No confirm step: the date is easy to set again. */}
+          {dueDate !== null && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() =>
+                remove.mutate(undefined, {
+                  onSuccess: () => {
+                    toast.success(t.removed);
+                    setOpen(false);
+                  },
+                  onError: () => toast.error(t.removeFailed),
+                })
+              }
+              pending={remove.isPending}
+              disabled={save.isPending}
+              className="text-destructive hover:text-destructive -ml-3"
+            >
+              <Trash2 />
+              {t.remove}
+            </Button>
+          )}
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">{t.cancel}</Button>
             </DialogClose>
-            <Button type="submit" pending={save.isPending}>
+            <Button type="submit" pending={save.isPending} disabled={remove.isPending}>
               {t.save}
             </Button>
           </DialogFooter>

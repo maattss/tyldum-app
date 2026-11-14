@@ -6,6 +6,7 @@ import {
   plannedExerciseSchema,
 } from "../../../../src/modules/training/domain/plan.js";
 import type { ChatRole } from "../../../../src/modules/training/domain/kinds.js";
+import { describeStacks } from "../../../../src/modules/training/domain/weight-stacks.js";
 import { buildSystemPrompt, stripMarkdown, unstringify } from "./prompts.js";
 
 /**
@@ -30,8 +31,8 @@ const COACH_PROMPT = `You are the user's training coach, discussing the program 
 The program is a rotation of sessions (A, B, and optional ones like C), not fixed
 weekdays: the next session is whichever comes next, whatever the day. Weights follow a
 rule: keep the weight until every set makes every rep, then add the exercise's
-increment (2.5 kg unless the session lists another). A deload phase eases the weights
-off and never adds.
+increment (2.5 kg unless the session lists another; on a cable, a machine or
+kettlebells, the next weight up, see MACHINE WEIGHTS). A deload phase eases the weights off and never adds.
 
 Answer their message in plain text.
 
@@ -48,6 +49,7 @@ When you do propose:
   nothing there fits, say so in your answer and do not propose.
 - At most ${MAX_EXERCISES_PER_SESSION} exercises.
 - Weights are kilograms; for pull-ups and chin-ups the weight is what is added to the body.
+  For an exercise in MACHINE WEIGHTS, only a weight its stack has.
 - Reduce volume before intensity: cut sets and exercises before cutting weight.
 - Explain what you changed and why in your answer, before calling the tool.
 
@@ -66,7 +68,9 @@ should go today. Look at MEMORY, RECENT TRAINING (how the last sessions went, 1 
 and their notes) and PROGRESS PER LIFT, and adjust today's session for the most
 progress: more weight than the rule's where the last sets were easy and the lift is
 rising; less volume, or a lighter day, after low ratings or poor notes; a swap while
-something hurts; a different approach for a lift stalled for weeks. Propose the whole
+something hurts; a different approach for a lift stalled for weeks; an exercise that
+matters for the goal and was left out lately (PLANNED BUT NOT DONE) brought in, in place
+of one done often, so it is not forgotten. Propose the whole
 session for that label; the user chooses whether it is for today only or the program.
 A weight you give is today's weight to lift (it replaces the rule's suggestion today);
 in the program it only sets where an exercise starts. Leave weightKg out where the
@@ -98,6 +102,8 @@ export type CoachContext = {
   progress?: string;
   /** The session the user is about to start, when they ask before it. */
   ahead?: string;
+  /** What the program asks for that has not been getting done lately. */
+  coverage?: string;
   conversation: { role: ChatRole; content: string }[];
 };
 
@@ -118,8 +124,14 @@ export function buildCoachPrompt(message: string, context: CoachContext): string
     "PROGRESS PER LIFT (last 16 weeks):",
     context.progress ?? "Not given.",
     "",
+    "PLANNED BUT NOT DONE (last 4 weeks):",
+    context.coverage ?? "Not given.",
+    "",
     "EXERCISE LIBRARY:",
     context.library.join(", "),
+    "",
+    "MACHINE WEIGHTS (what the cable and machine stacks can be set to, and the kettlebells there are):",
+    describeStacks(),
     "",
     "GOLF:",
     context.golf,

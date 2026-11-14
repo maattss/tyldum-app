@@ -1,8 +1,15 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import type { z } from "zod";
 import { api, ApiError, ok, okJson } from "../../lib/api/client";
+import { noteEvent } from "../../lib/crash-log";
 import { shouldRetry } from "../../lib/query-client";
 import type {
   applyProposalInput,
@@ -18,6 +25,7 @@ import { today } from "./domain/dates";
 import { withLoggedSet } from "./domain/logged-set";
 import {
   addPendingSet,
+  flushPendingSets,
   pendingKey,
   pendingSets,
   refusedForGood,
@@ -71,7 +79,11 @@ export const todayQuery = queryOptions({
 });
 
 export function useToday() {
-  return useQuery(todayQuery);
+  return useQuery({
+    ...todayQuery,
+    // While the coach looks at the workout just finished, until its review is in.
+    refetchInterval: (query) => (query.state.data?.reviewing ? 3000 : false),
+  });
 }
 
 export const programsQuery = queryOptions({
@@ -165,6 +177,47 @@ export function useWorkout(id: number) {
   return { ...query, data } as typeof query;
 }
 
+let running: Promise<void> | null = null;
+
+/**
+ * Send the sets logged on this phone that the server does not have yet (set-outbox.ts).
+ * One send at a time: a call while one runs waits for it. Resolves when done, whether or
+ * not everything was saved; what is left is in `pendingSets()`.
+ */
+export function flushSetOutbox(client: QueryClient): Promise<void> {
+  if (running) {
+    return running;
+  }
+
+  if (pendingSets().length === 0 || !navigator.onLine) {
+    return Promise.resolve();
+  }
+
+  running = (async () => {
+    try {
+      const saved = await flushPendingSets(
+        ({ workoutId, input }) =>
+          ok(
+            training.workouts[":id"].sets.$post({
+              param: { id: String(workoutId) },
+              json: input,
+            }),
+          ).then(() => undefined),
+        refusedForGood,
+      );
+
+      if (saved > 0) {
+        noteEvent("sets sent after reconnecting", { saved });
+        void client.invalidateQueries({ queryKey: queryKeys.all });
+      }
+    } finally {
+      running = null;
+    }
+  })();
+
+  return running;
+}
+
 /** The logger's mutations: each refreshes the workout, the front page and the history. */
 function useWorkoutMutation<Input>(workoutId: number, request: (input: Input) => Promise<unknown>) {
   const client = useQueryClient();
@@ -210,7 +263,11 @@ export function useLogSet(workoutId: number) {
 
       return { before };
     },
-    onSuccess: (_saved, input) => removePendingSet(pendingKey(workoutId, input)),
+    onSuccess: (_saved, input) => {
+      removePendingSet(pendingKey(workoutId, input));
+      // The connection works now: send what failed before it.
+      void flushSetOutbox(client);
+    },
     onError: (error, input, context) => {
       // No answer (the connection dropped mid-request, after the retries), a 5xx or an
       // ended session: kept on the phone, shown as logged, and sent again later.
@@ -245,10 +302,44 @@ export function useDeleteSet(workoutId: number) {
   );
 }
 
+/** Sets of this workout logged on the phone that the server does not have yet. */
+export class SetsNotSavedError extends Error {
+  readonly count: number;
+
+  constructor(count: number) {
+    super(`${count} sets not saved yet`);
+    this.count = count;
+  }
+}
+
+/**
+ * Finish, skip or reopen a workout. The sets still on the phone go first, and a finish
+ * waits until they are saved: the coach's memory and review run on what the server has.
+ * Done as soon as the server answers; the pages refresh behind it, so "Done" does not
+ * spin on a bad connection for a refetch.
+ */
 export function useFinishWorkout(workoutId: number) {
-  return useWorkoutMutation(workoutId, (input: Partial<FinishWorkoutInput>) =>
-    ok(training.workouts[":id"].finish.$post({ param: { id: String(workoutId) }, json: input })),
-  );
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: Partial<FinishWorkoutInput>) => {
+      await flushSetOutbox(client);
+      const waiting = pendingSets().filter((set) => set.workoutId === workoutId).length;
+
+      if (input.state === "completed" && waiting > 0) {
+        throw new SetsNotSavedError(waiting);
+      }
+
+      return ok(
+        training.workouts[":id"].finish.$post({ param: { id: String(workoutId) }, json: input }),
+      );
+    },
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.workout(workoutId) });
+      void client.invalidateQueries({ queryKey: queryKeys.today });
+      void client.invalidateQueries({ queryKey: queryKeys.workouts });
+    },
+  });
 }
 
 export function useDeleteWorkout() {
@@ -384,6 +475,16 @@ export function useProgress() {
   return useQuery({
     queryKey: queryKeys.progress,
     queryFn: async () => (await okJson(training.progress.$get({ query: on() }))).lifts,
+  });
+}
+
+/** Put the coach's review of the last workout aside: the next session goes as planned. */
+export function useDismissReview() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => ok(training.coach.review.$delete()),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.all }),
   });
 }
 

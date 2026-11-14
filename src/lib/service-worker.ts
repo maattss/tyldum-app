@@ -61,11 +61,12 @@ export async function takeWaitingVersion(): Promise<void> {
   }
 
   noteEvent("new version, taking it");
-  navigator.serviceWorker.addEventListener("controllerchange", () => reloadForNewCode(), {
-    once: true,
-  });
+  const reload = () => reloadForNewCode();
+  navigator.serviceWorker.addEventListener("controllerchange", reload, { once: true });
   // Workbox's worker skips waiting on this message (vite-plugin-pwa, "prompt").
   waiting.postMessage({ type: "SKIP_WAITING" });
-  // Should it not take over, the old version draws after all.
+  // Should it not take over, the old version draws after all, and a takeover later must
+  // not reload the app then drawn (it waits for the next page change instead).
   await new Promise((resolve) => setTimeout(resolve, 3000));
+  navigator.serviceWorker.removeEventListener("controllerchange", reload);
 }

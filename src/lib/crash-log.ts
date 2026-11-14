@@ -83,6 +83,16 @@ function setRunState(state: "running" | "left"): void {
   }
 }
 
+/**
+ * The app loading itself again (a new deploy, stale code): left, not crashed. Noted by
+ * the caller, as Safari may tell nothing: seen 2026-11-08, a reload while the start
+ * waited on the new deploy fired no "hidden" and left the run "running", so the next
+ * start read it as a crash.
+ */
+export function noteLeaving(): void {
+  setRunState("left");
+}
+
 /** The last crash, if the previous run ended in one; read once, at start-up. */
 export type PreviousCrash = { kind: "error" | "ended" } | null;
 

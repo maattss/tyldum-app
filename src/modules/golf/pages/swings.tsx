@@ -11,7 +11,7 @@ import { swingSigns } from "../domain/swing";
 import { DiagnosticsButton } from "../components/diagnostics-button";
 import { note } from "../lib/diagnostics";
 import { addVideo, deleteVideo } from "../lib/video-store";
-import { type SavedSwing, useLocalVideos, useSwings, videosKey } from "../queries";
+import { type SwingSummary, useLocalVideos, useSwing, useSwings, videosKey } from "../queries";
 import { signNames } from "../swing-messages";
 
 const en = {
@@ -193,11 +193,14 @@ export function SwingsPage() {
   );
 }
 
-function SavedRow({ swing }: { swing: SavedSwing }) {
+function SavedRow({ swing }: { swing: SwingSummary }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
   const signs = useMessages(signNames);
-  const impact = swing.keyframes.find((frame) => frame.phase === "impact") ?? swing.keyframes[0];
+  // The keyframes come with each swing on its own (the list leaves them out), and are
+  // then there when the swing is opened.
+  const keyframes = useSwing(swing.id).data?.keyframes ?? [];
+  const impact = keyframes.find((frame) => frame.phase === "impact") ?? keyframes[0];
   const found = swingSigns(swing.measurements);
   const date = new Intl.DateTimeFormat(locale === "no" ? "nb-NO" : "en-GB", {
     day: "numeric",

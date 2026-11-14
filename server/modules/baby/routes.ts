@@ -31,5 +31,14 @@ export function babyRoutes({ database }: Dependencies) {
 
         return c.json({ dueDate } satisfies Pregnancy);
       })
+
+      // Remove the due date, and with it the countdown.
+      .delete("/", async (c) => {
+        await database()
+          .delete(pregnancies)
+          .where(eq(pregnancies.userId, c.get("userId")));
+
+        return c.json({ dueDate: null } satisfies Pregnancy);
+      })
   );
 }

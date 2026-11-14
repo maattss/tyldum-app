@@ -51,6 +51,7 @@ import {
   type LoggedSet,
   useDeleteSet,
   useDeleteWorkout,
+  SetsNotSavedError,
   useFinishWorkout,
   useLogSet,
   useUpdateSet,
@@ -61,6 +62,8 @@ import {
 } from "../queries";
 import { currentExercise, setsLeft } from "../domain/current";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
+import { previousSetKey } from "../domain/logged-set";
+import { onStack, stackFor } from "../domain/weight-stacks";
 import { BackLink } from "@/components/back-link";
 
 /** Rest after a set when the program does not say. */
@@ -115,9 +118,11 @@ const en = {
   badly: "Badly",
   great: "Great",
   notes: "Notes",
-  notesPlaceholder: "Anything worth remembering: pain, energy, a new best…",
+  notesPlaceholder: "How did it feel? Anything heavy, easy or sore, energy, a new best…",
   done: "Done",
   completed: "Workout done. Well trained!",
+  setsNotSaved: (count: number) =>
+    `${count === 1 ? "1 set is" : `${count} sets are`} not saved yet. Try again when you have a connection.`,
   skipped: "Workout skipped.",
   overview: "The session",
   doNow: "Do now",
@@ -173,9 +178,11 @@ const no: typeof en = {
   badly: "Dårlig",
   great: "Knallbra",
   notes: "Notater",
-  notesPlaceholder: "Noe verdt å huske: smerte, energi, ny rekord…",
+  notesPlaceholder: "Hvordan føltes økta? Noe tungt, lett eller vondt, energi, ny rekord…",
   done: "Ferdig",
   completed: "Økten er fullført. Godt jobbet!",
+  setsNotSaved: (count: number) =>
+    `${count === 1 ? "1 sett" : `${count} sett`} er ikke lagret ennå. Prøv igjen når du har dekning.`,
   skipped: "Økten er hoppet over.",
   overview: "Økta",
   doNow: "Gjør nå",
@@ -650,9 +657,8 @@ function ExerciseCard({
       <div className="divide-y">
         {Array.from({ length: rows }, (_, index) => index + 1).map((setNumber) => (
           <SetRow
-            // Keyed on the set before it too, so a row starts again from that set's
-            // numbers as soon as it is logged: the usual next set is the same again.
-            key={`${setNumber}:${entry.sets.find((set) => set.setNumber === setNumber - 1)?.id ?? ""}`}
+            // Keyed on the set before it too (its numbers, not its id: see previousSetKey).
+            key={`${setNumber}:${previousSetKey(entry.sets.find((set) => set.setNumber === setNumber - 1))}`}
             workoutId={workoutId}
             entry={entry}
             setNumber={setNumber}
@@ -976,7 +982,13 @@ function SetRow({
         return;
       }
 
-      const next = Math.max(0, Math.round((current + direction * step) * 100) / 100);
+      // On a stack or kettlebells, the next weight there is, not a fixed step.
+      const stack = name === "weight" ? stackFor(entry.exercise.name) : null;
+      const next = stack
+        ? direction > 0
+          ? onStack(current, stack, "above")
+          : onStack(current - 0.01, stack, "atMost")
+        : Math.max(0, Math.round((current + direction * step) * 100) / 100);
 
       setDraft({ ...draft, [name]: formatNumber(next, locale) });
     };
@@ -1036,7 +1048,6 @@ function SetRow({
           </>
         )}
         {kind === "timed" && field("seconds", t.seconds, "numeric")}
-        {field("rpe", "RPE", "decimal", kind === "strength" ? "max-w-20" : undefined)}
         <Button
           size="lg"
           variant={main || editing ? "default" : "secondary"}
@@ -1151,7 +1162,10 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
           toast.success(t.completed);
           void navigate("/training");
         },
-        onError: () => toast.error(common.saveFailed),
+        onError: (error) =>
+          toast.error(
+            error instanceof SetsNotSavedError ? t.setsNotSaved(error.count) : common.saveFailed,
+          ),
       },
     );
   }
