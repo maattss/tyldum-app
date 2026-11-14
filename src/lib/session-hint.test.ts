@@ -27,7 +27,7 @@ describe("parseSessionHint", () => {
 });
 
 describe("signedInUser", () => {
-  const mats = { id: "1", name: "Mats", email: "ma.tyldum@gmail.com" };
+  const mats = { id: "1", name: "Mats", email: "mats@example.com" };
   const other = { id: "2", name: "Other", email: "other@example.com" };
 
   it("draws for the hint while the check is pending", () => {
