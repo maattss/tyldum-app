@@ -63,16 +63,14 @@ Mats alone: programs, profile and content are his, not a product for others.
   gives his).
 - **Huskeliste:** a to-do list without due dates, with undo (`/todo`); the first five
   open ones show on home and can be ticked off there.
-- **Baby:** the countdown to the due date (set in the app), with the pregnancy week, how big
-  the baby is in cm and grams ("under 1 g" before week 8; with a drawing that grows with
-  its length) and how far along (`/baby`). On the page the drawing is animated
-  (2026-11-07): it floats with a soft glow, its heart beats at the week's typical rate
-  (shown as "about N a minute", from Radiopaedia's figures, `domain/heart-rate.ts`), it
+- **Baby** (hidden until needed): a countdown to a due date set in the app, with the
+  pregnancy week, how big the baby is in cm and grams ("under 1 g" before week 8) and how
+  far along (`/baby`). A drawing grows with its length; on the page it floats, its heart
+  beats at the week's typical rate (Radiopaedia's figures, `domain/heart-rate.ts`), it
   kicks now and then and blinks once its eyes are open (week 28). The one loop in the
   app; less motion stops it, and home keeps the still drawing. Under it, how the mother
-  may feel at this stage (`content/mother.ts`, from NHI, Helsedirektoratet and NHS). A
-  glowing orb instead of the baby was tried and dropped (Mats preferred the baby); free
-  Lottie animations had no usable baby in the womb.
+  may feel at that stage (`content/mother.ts`, from NHI, Helsedirektoratet and NHS). It
+  starts hidden like golf; turn it on on the account page.
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Instant start** (2026-11-06): a service worker (vite-plugin-pwa, Workbox, set up in
@@ -95,7 +93,8 @@ Mats alone: programs, profile and content are his, not a product for others.
   session to start), the baby countdown, the budget (net worth and its change, free to
   spend this month, and "Close October" until last month is recorded) and the to-dos.
 - **Modules out of focus:** the account page shows or hides each module in the menu, the
-  tab bar and on home, on the device (`src/lib/hidden-modules.ts`); golf starts hidden.
+  tab bar and on home, on the device (`src/lib/hidden-modules.ts`); golf and baby start
+  hidden.
   A hidden module keeps its pages and data.
 - **Order:** to-do, training, baby, budget, golf, in the sidebar and the tab bar; home has
   its own (`HOME_ORDER`).
@@ -150,7 +149,7 @@ internals, and Vercel's live settings.
 
 Mats was tired of the UI. He chose a refreshed brass look over a colour per module or a
 light default; golf hidden (data kept); home with the training week, the budget this
-month, baby and to-dos; the month closed by confirming what the budget filled in. The
+month and to-dos; the month closed by confirming what the budget filled in. The
 weather in Bergen was built and then dropped (Mats: not needed). Done: cards with a
 hairline, a soft shadow and a sheen in the dark (`.bg-card.rounded-card`), larger page
 titles, `eyebrow`, `figure` and `section-title` (section headings in the condensed face),
@@ -493,8 +492,8 @@ and re-sort rows and free text has Save buttons, so they did not fit.
 - **The sign-in page shows the email form at once from md up** (the "Use email and
   password" link is phone-only); `e2e/sign-in.ts` handles both.
 - **Safari gives a native date or month field a width of its own** that no CSS took
-  away (`min-width`, `appearance`, the dialog's grid: all tried 2026-10-24, and the due
-  date still ran past its dialog). `DateInput` (`src/components/ui/date-input.tsx`)
+  away (`min-width`, `appearance`, the dialog's grid: all tried 2026-10-24, and the field
+  still ran past its dialog). `DateInput` (`src/components/ui/date-input.tsx`)
   draws the box and the value itself, with the native field invisible over it and clipped
   by it, so a tap still opens the phone's picker. `scripts/date-fields.test.ts` fails on a
   bare `type="date"` or `type="month"` anywhere else.
