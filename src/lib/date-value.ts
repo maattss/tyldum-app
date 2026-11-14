@@ -1,6 +1,6 @@
 import { intlLocale, type Locale } from "./i18n/locale";
 
-/** "12. juni 2027" or "oktober 2026", in the app's language; null without a value. */
+/** "19. april 2031" or "oktober 2026", in the app's language; null without a value. */
 export function formatDateValue(
   type: "date" | "month",
   value: string,

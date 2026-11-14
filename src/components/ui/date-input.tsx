@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * A date or month field that keeps to its box on an iPhone.
  *
  * Safari gives a native date field a width of its own that no CSS took away: it ran past
- * the due date's dialog (2026-10-24), after `min-width`, `appearance` and the grid all
+ * a dialog (2026-10-24), after `min-width`, `appearance` and the grid all
  * had been tried. So the box and the value shown are drawn here, and the native field lies
  * over them, invisible and clipped by the box, only to be tapped: it still opens the
  * phone's own picker, and carries the value, the label's `for`, `required` and the rest.

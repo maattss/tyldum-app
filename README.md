@@ -16,8 +16,8 @@ A personal all-in-one app, organised as modules:
   drills, the bag with carries and gaps, a golf profile, and swing videos read for their
   phases and a few measurements, with an AI swing coach.
 - **Huskeliste**: a to-do list; the first open ones show on home.
-- **Baby**: the countdown to the due date, the week, how big the baby is and how the
-  mother may feel.
+- **Baby** (hidden until needed): a countdown to a due date, the week, how big the baby
+  is and how the mother may feel.
 
 Home shows a card per module; a module can be hidden from the menu on the account page.
 The app opens at once from what is kept on the phone, also offline.

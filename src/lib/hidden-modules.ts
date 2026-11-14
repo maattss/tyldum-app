@@ -4,11 +4,11 @@ import { useSyncExternalStore } from "react";
  * Modules taken out of the menu, the tab bar and home, chosen on the account page.
  *
  * Out of focus, not gone: their pages, data and links still work, so one is back with a
- * tap. Kept on the device like the language and theme; golf starts hidden (2026-11-06,
- * Mats: golf is not the focus now).
+ * tap. Kept on the device like the language and theme. Golf starts hidden (2026-11-06,
+ * Mats: golf is not the focus now), and so does baby: it is there for when it is needed.
  */
 const STORAGE_KEY = "tyldum-hidden-modules";
-const DEFAULT_HIDDEN: readonly string[] = ["golf"];
+const DEFAULT_HIDDEN: readonly string[] = ["golf", "baby"];
 const listeners = new Set<() => void>();
 let hidden = readStored();
 

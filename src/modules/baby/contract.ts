@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** The due date, as a calendar day ("2027-06-07"). */
+/** The due date, as a calendar day ("2031-04-14"). */
 export const dueDateInput = z.object({ dueDate: z.iso.date() });
 
 export type DueDateInput = z.infer<typeof dueDateInput>;

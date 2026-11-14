@@ -5,7 +5,7 @@ import type { Localized } from "@/lib/i18n/context";
  * entry. What is common, not what every pregnancy is like, so the text says "many".
  *
  * In our own words, checked against NHI's week-by-week overview for the mother
- * (nhi.no/graviditetsorakelet/ukeoversikt-mor, 2026-11-07) and its page on morning
+ * (nhi.no/graviditetsorakelet/ukeoversikt-mor) and its page on morning
  * sickness, Helsedirektoratet's sick-leave guidance on nausea and tiredness in pregnancy
  * (nausea in about 90 % of pregnancies, mostly the first trimester), and NHS trusts'
  * first-trimester pages. NHI's text is not to be copied, so none of it is quoted here.
