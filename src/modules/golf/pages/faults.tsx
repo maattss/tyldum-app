@@ -1,6 +1,10 @@
+import { Pencil } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router";
+import { Button } from "@/components/ui/button";
 import { useLocale, useMessages } from "@/lib/i18n/context";
 import { DrillLinks } from "../components/drill-links";
+import { ProfileDialog } from "../components/profile-dialog";
 import { FAULTS } from "../content/faults";
 import { FOCUS_POINTS } from "../content/focus";
 import { formatHandicap } from "../domain/handicap";
@@ -14,7 +18,8 @@ const en = {
   yourFault: "Your main fault",
   handicap: (value: string) => `Handicap ${value}`,
   setProfile: "Set your handicap and main fault, and it shows here first.",
-  profile: "Profile",
+  profile: "Set them",
+  editProfile: "Handicap and main fault",
   causes: (count: number) => `${count} likely causes`,
   focus: "Your focus points",
   others: "Something else?",
@@ -27,7 +32,8 @@ const no: typeof en = {
   yourFault: "Hovedfeilen din",
   handicap: (value: string) => `Handicap ${value}`,
   setProfile: "Legg inn handicap og hovedfeil, så vises den her først.",
-  profile: "Profil",
+  profile: "Legg inn",
+  editProfile: "Handicap og hovedfeil",
   causes: (count: number) => `${count} sannsynlige årsaker`,
   focus: "Fokuspunktene dine",
   others: "Noe annet?",
@@ -40,6 +46,7 @@ export function FaultsPage() {
   const { locale } = useLocale();
   const t = useMessages(messages);
   const profile = useGolfProfile();
+  const [editing, setEditing] = useState(false);
   const main = profile.data?.mainFault ?? null;
   // The user's own fault on top as a card; the rest as a list in the finder's order.
   const mainFault = FAULTS.find((fault) => fault.id === main);
@@ -47,17 +54,38 @@ export function FaultsPage() {
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title={t.title} subtitle={t.subtitle} />
+      <PageHeader title={t.title} subtitle={t.subtitle}>
+        {profile.data && (
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={t.editProfile}
+            onClick={() => setEditing(true)}
+          >
+            <Pencil />
+          </Button>
+        )}
+      </PageHeader>
+
+      {profile.data && (
+        <ProfileDialog
+          open={editing}
+          onOpenChange={setEditing}
+          handicap={profile.data.handicap}
+          mainFault={profile.data.mainFault}
+        />
+      )}
 
       {profile.data && main === null && (
         <p className="text-muted-foreground mb-6 text-sm">
           {t.setProfile}{" "}
-          <Link
-            to="/golf/profile"
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
             className="text-highlight inline-flex min-h-11 items-center underline-offset-4 hover:underline"
           >
             {t.profile}
-          </Link>
+          </button>
         </p>
       )}
 

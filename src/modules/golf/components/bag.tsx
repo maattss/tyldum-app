@@ -31,7 +31,7 @@ import {
 import { useGolfBag, useSaveGolfBag } from "../queries";
 
 const en = {
-  title: "The bag",
+  title: "Clubs",
   carry: "Carry",
   wide: (metres: number) => `${metres} m gap`,
   narrow: (metres: number) => `Only ${metres} m apart`,
@@ -64,7 +64,7 @@ const en = {
 };
 
 const no: typeof en = {
-  title: "Bagen",
+  title: "Køller",
   carry: "Carry",
   wide: (metres: number) => `${metres} m hull`,
   narrow: (metres: number) => `Bare ${metres} m mellom`,
@@ -124,6 +124,8 @@ export function Bag() {
   const clubs = bag.data ?? defaultClubs(locale);
   // Keyed by the shorter club: a gap shows above it.
   const gaps = new Map(carryGaps(clubs).map((gap) => [gap.to.id, gap.metres]));
+  // The bars are drawn against the longest club, so the bag reads as a gapping chart.
+  const longest = Math.max(0, ...clubs.map((club) => club.carry ?? 0));
 
   function saveClubs(next: Club[], onSuccess?: () => void) {
     save.mutate({ clubs: next }, { onSuccess, onError: () => toast.error(t.saveFailed) });
@@ -146,7 +148,7 @@ export function Bag() {
   return (
     <section className="animate-in fade-in duration-500">
       <div className="mb-1 flex items-baseline justify-between">
-        <h2 className="font-heading text-2xl font-bold">{t.title}</h2>
+        <h2 className="section-title">{t.title}</h2>
         <span className="text-muted-foreground text-[13px]">{t.carry}</span>
       </div>
       <ul className="divide-y">
@@ -175,10 +177,12 @@ export function Bag() {
                     {club.name}
                   </span>
                   <span className="text-muted-foreground block text-[13px]">{club.model}</span>
+                  {club.carry !== null && longest > 0 && <CarryBar club={club} longest={longest} />}
                 </span>
                 {/* Faint but there on a phone, which has no hover to reveal it: the row is editable. */}
                 <Pencil className="text-muted-foreground size-3.5 self-center opacity-40 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:hover)]:opacity-0" />
-                <span className="text-right">
+                {/* A fixed width, so every bar is drawn against the same length. */}
+                <span className="w-24 shrink-0 text-right">
                   <span className="font-heading block text-lg tabular-nums">
                     {club.carry === null ? "–" : `${club.carry} m`}
                   </span>
@@ -405,6 +409,33 @@ function ClubForm({
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/**
+ * A thin bar as long as the club's carry against the longest club's, with a tick at a
+ * wedge's half and three-quarter carry. Drawn, not read: the figures are beside it.
+ */
+function CarryBar({ club, longest }: { club: Club; longest: number }) {
+  const share = (metres: number) => `${(metres / longest) * 100}%`;
+
+  return (
+    <span aria-hidden className="bg-muted relative mt-2 block h-1 rounded-full">
+      <span
+        className="bg-highlight/70 absolute inset-y-0 left-0 rounded-full"
+        style={{ width: share(club.carry!) }}
+      />
+      {[club.half, club.threeQuarter].map(
+        (metres, index) =>
+          metres != null && (
+            <span
+              key={index}
+              className="bg-background absolute inset-y-0 w-0.5"
+              style={{ left: share(metres) }}
+            />
+          ),
+      )}
+    </span>
   );
 }
 

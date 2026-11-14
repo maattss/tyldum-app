@@ -1,4 +1,5 @@
-import { BookOpen, Flag, Stethoscope, UserRound, Video } from "lucide-react";
+import { redirect } from "react-router";
+import { BookOpen, Flag, Ruler, Stethoscope, Video } from "lucide-react";
 import type { AppModule } from "../types";
 
 export const golfModule: AppModule = {
@@ -27,11 +28,11 @@ export const golfModule: AppModule = {
         import("./queries").then((q) => Promise.all([client.prefetchQuery(q.swingsQuery)])),
     },
     {
-      path: "/profile",
-      label: { en: "Profile", no: "Profil" },
-      icon: UserRound,
+      path: "/bag",
+      label: { en: "Bag", no: "Bag" },
+      icon: Ruler,
       prefetch: (client) =>
-        import("./queries").then((q) => Promise.all([client.prefetchQuery(q.golfProfileQuery)])),
+        import("./queries").then((q) => Promise.all([client.prefetchQuery(q.golfBagQuery)])),
     },
   ],
   routes: [
@@ -64,8 +65,10 @@ export const golfModule: AppModule = {
       lazy: async () => ({ Component: (await import("./pages/swing")).SwingPage }),
     },
     {
-      path: "profile",
-      lazy: async () => ({ Component: (await import("./pages/profile")).ProfilePage }),
+      path: "bag",
+      lazy: async () => ({ Component: (await import("./pages/bag")).BagPage }),
     },
+    // The bag's page was "profile" until 2026-11-14; old links and saved tabs land on it.
+    { path: "profile", loader: () => redirect("/golf/bag") },
   ],
 };

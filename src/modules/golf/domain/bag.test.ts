@@ -76,11 +76,14 @@ describe("wedgeShots", () => {
     const shots = wedgeShots(defaultClubs("en"));
 
     expect(shots.map((shot) => [shot.club.id, shot.swing, shot.metres])).toEqual([
-      ["50", "full", 100],
+      ["48", "full", 108],
+      ["52", "full", 100],
+      ["48", "threeQuarter", 81],
       ["56", "full", 80],
-      ["50", "threeQuarter", 75],
+      ["52", "threeQuarter", 75],
       ["56", "threeQuarter", 60],
-      ["50", "half", 50],
+      ["48", "half", 54],
+      ["52", "half", 50],
       ["56", "half", 40],
     ]);
   });
