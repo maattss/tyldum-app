@@ -23,3 +23,12 @@ export function useSaveDueDate() {
     onSuccess: (dueDate) => client.setQueryData(queryKey, dueDate),
   });
 }
+
+export function useRemoveDueDate() {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => (await okJson(api.api.baby.$delete())).dueDate,
+    onSuccess: (dueDate) => client.setQueryData(queryKey, dueDate),
+  });
+}
