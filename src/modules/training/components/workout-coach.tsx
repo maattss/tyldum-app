@@ -20,7 +20,6 @@ import { CoachChat } from "./coach-chat";
 const en = {
   open: "Coach",
   title: "Ask the coach",
-  description: "About this session, between sets. A change can be for today only.",
   close: "Close",
   ahead: "Ask the coach about today",
   aheadTitle: "Today's session",
@@ -33,7 +32,6 @@ const en = {
 const no: typeof en = {
   open: "Coach",
   title: "Spør coachen",
-  description: "Om økten, mellom settene. En endring kan gjelde bare i dag.",
   close: "Lukk",
   ahead: "Spør coachen om dagens økt",
   aheadTitle: "Dagens økt",
@@ -56,7 +54,6 @@ export function WorkoutCoach({ workoutId }: { workoutId: number }) {
   return (
     <CoachSheet
       title={t.title}
-      description={t.description}
       trigger={
         <Button variant="outline" size="sm">
           <MessageCircle />
@@ -97,7 +94,7 @@ function CoachSheet({
   chat,
 }: {
   title: string;
-  description: string;
+  description?: string;
   trigger: ReactNode;
   chat: { workoutId?: number; sessionId?: number; opening?: string };
 }) {
@@ -127,12 +124,14 @@ function CoachSheet({
         className="bg-background mx-auto max-w-2xl gap-0 rounded-t-2xl p-0"
         style={sheet.style}
         {...sheet.handlers}
+        // Without a description, tell Radix there is none rather than leave it unset.
+        {...(description ? {} : { "aria-describedby": undefined })}
       >
         <SheetHeader className="flex-row items-start justify-between gap-3">
           <div className="min-w-0">
             <SheetTitle>{title}</SheetTitle>
             {/* The description gives way to the conversation while typing. */}
-            {!sheet.typing && <SheetDescription>{description}</SheetDescription>}
+            {description && !sheet.typing && <SheetDescription>{description}</SheetDescription>}
           </div>
           <SheetClose asChild>
             <Button variant="secondary" size="sm" className="shrink-0">
