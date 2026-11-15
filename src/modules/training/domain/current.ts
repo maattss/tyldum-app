@@ -11,10 +11,17 @@ type Entry = {
   key: string;
   sets: readonly unknown[];
   target: { targetSets: number | null; superset: string | null } | null;
+  /** Sets added or removed in the logger for today, over the target's count. */
+  planned?: number;
 };
 
+/** How many sets an exercise has today: as changed in the logger, else its target's. */
+export function plannedSets(entry: Entry): number {
+  return entry.planned ?? entry.target?.targetSets ?? 1;
+}
+
 export function setsLeft(entry: Entry): boolean {
-  return entry.sets.length < (entry.target?.targetSets ?? 1);
+  return entry.sets.length < plannedSets(entry);
 }
 
 /**

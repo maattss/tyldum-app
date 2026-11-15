@@ -44,4 +44,13 @@ describe("the current exercise", () => {
     expect(currentExercise([entry("a1", 0, 3, "S"), entry("a2", 0, 3, "S")], null)).toBe("a1");
     expect(currentExercise([entry("a1", 1, 3, "S"), entry("a2", 0, 3, "S")], null)).toBe("a2");
   });
+
+  test("sets removed in the logger count it done, and sets added keep it going", () => {
+    expect(currentExercise([{ ...entry("a", 4, 6), planned: 4 }, entry("b", 0, 3)], null)).toBe(
+      "b",
+    );
+    expect(currentExercise([{ ...entry("a", 3, 3), planned: 4 }, entry("b", 0, 3)], null)).toBe(
+      "a",
+    );
+  });
 });
