@@ -71,6 +71,9 @@ export function CoachChat({
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
   const [proposal, setProposal] = useState<CoachProposal | null>(null);
+  // Said in the conversation, where the proposal was: a toast at the top would cover a
+  // sheet's close button.
+  const [applied, setApplied] = useState<string | null>(null);
   const coach = useCoachStream();
   const { accept, applying } = useAcceptProposal();
   const opened = useRef(false);
@@ -80,6 +83,7 @@ export function CoachChat({
 
   async function submit(message: string): Promise<boolean> {
     setProposal(null);
+    setApplied(null);
 
     const answer = await coach.send({ message, locale, workoutId, sessionId });
 
@@ -118,9 +122,20 @@ export function CoachChat({
           <ProposalCard
             proposal={proposal}
             applying={applying}
-            onAccept={(scope) => accept(proposal, scope, () => setProposal(null))}
+            onAccept={(scope) =>
+              accept(proposal, scope, (message) => {
+                setProposal(null);
+                setApplied(message);
+              })
+            }
             onDismiss={() => setProposal(null)}
           />
+        )}
+        {applied && (
+          <p role="status" className="text-muted-foreground flex items-center gap-2 text-sm">
+            <Check className="text-highlight size-4 shrink-0" />
+            {applied}
+          </p>
         )}
       </ChatLog>
     </>

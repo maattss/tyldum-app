@@ -23,7 +23,8 @@ const messages = { en, no };
 
 /**
  * Accept a proposal: for today only, in the program, or (before the session) by starting
- * it with the change for today. `done` runs once it is saved; starting goes to the workout.
+ * it with the change for today; starting goes to the workout. `done`, once it is saved,
+ * gets what to say about it and says it where the proposal was; without it, a toast does.
  */
 export function useAcceptProposal() {
   const t = useMessages(messages);
@@ -53,7 +54,7 @@ export function useAcceptProposal() {
   function accept(
     accepted: CoachProposal,
     scope: "today" | "program" | "start",
-    done?: () => void,
+    done?: (message: string) => void,
   ) {
     if (scope === "start") {
       void startWith(accepted);
@@ -69,8 +70,13 @@ export function useAcceptProposal() {
       },
       {
         onSuccess: () => {
-          done?.();
-          toast.success(scope === "today" ? t.appliedToday : t.applied);
+          const message = scope === "today" ? t.appliedToday : t.applied;
+
+          if (done) {
+            done(message);
+          } else {
+            toast.success(message);
+          }
         },
         onError: (error) =>
           toast.error(
