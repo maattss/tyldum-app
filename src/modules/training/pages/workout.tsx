@@ -60,7 +60,7 @@ import {
   type WorkoutDetail,
   type WorkoutExercise,
 } from "../queries";
-import { currentExercise, setsLeft } from "../domain/current";
+import { currentExercise, plannedSets, setsLeft } from "../domain/current";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { previousSetKey } from "../domain/logged-set";
 import { onStack, stackFor } from "../domain/weight-stacks";
@@ -85,6 +85,7 @@ const en = {
   setDeleted: "Set deleted.",
   undo: "Undo",
   addSet: "Add set",
+  removeSet: "Remove set",
   setOf: (set: number, of: number) => `Set ${set} of ${of}`,
   fewer: (what: string) => `Less ${what}`,
   more: (what: string) => `More ${what}`,
@@ -145,6 +146,7 @@ const no: typeof en = {
   setDeleted: "Settet er slettet.",
   undo: "Angre",
   addSet: "Legg til sett",
+  removeSet: "Fjern sett",
   setOf: (set: number, of: number) => `Sett ${set} av ${of}`,
   fewer: (what: string) => `Mindre ${what}`,
   more: (what: string) => `Mer ${what}`,
@@ -229,6 +231,7 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
   // Exercises picked to add, shown until their first set makes them part of the workout.
   const [picked, setPicked] = useState<WorkoutExercise["exercise"][]>([]);
   const shown = workout.exercises.map((entry) => entry.exercise.id);
+  const [counts, count] = useSetCounts(workout.id);
   const entries: WorkoutExercise[] = [
     ...workout.exercises,
     ...picked
@@ -241,7 +244,9 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
         suggestion: null,
         sets: [],
       })),
-  ];
+  ].map((entry) =>
+    counts[entry.key] === undefined ? entry : { ...entry, planned: counts[entry.key] },
+  );
   const [chosen, choose] = useChosen(workout.id);
   // Where you are: the exercise chosen with "Do now", else the first with a planned set
   // still to log (see currentExercise). Its "Log set" is the one main button on the page
@@ -323,6 +328,7 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
               open={workout.state === "in_progress"}
               current={entry.key === current}
               onChoose={() => choose(entry.key)}
+              onCount={(planned) => count(entry.key, planned)}
               onLogged={() =>
                 setRest({
                   seconds: entry.target?.restSeconds ?? DEFAULT_REST_SECONDS,
@@ -433,6 +439,34 @@ function useChosen(workoutId: number) {
   return [chosen, choose] as const;
 }
 
+/**
+ * Sets added to or removed from an exercise for today, by its key, kept for the visit
+ * like the chosen exercise. A set removed that was never logged lets the exercise count
+ * as done with fewer sets than planned; the plan itself is left as it was.
+ */
+function useSetCounts(workoutId: number) {
+  const key = `tyldum-workout-${workoutId}-sets`;
+  const [counts, setCounts] = useState<Record<string, number>>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(key) ?? "{}") as Record<string, number>;
+    } catch {
+      return {};
+    }
+  });
+
+  function count(entryKey: string, planned: number) {
+    const next = { ...counts, [entryKey]: planned };
+    setCounts(next);
+    try {
+      sessionStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // Private mode or blocked storage: kept for as long as the page is open.
+    }
+  }
+
+  return [counts, count] as const;
+}
+
 /** The element id an exercise's card is scrolled to from the overview. */
 const anchor = (entry: WorkoutExercise) => `exercise-${entry.key}`;
 
@@ -448,7 +482,7 @@ function Overview({ entries, current }: { entries: WorkoutExercise[]; current?: 
     <nav aria-label={t.overview} className="mb-6">
       <ol className="divide-y border-y">
         {entries.map((entry) => {
-          const planned = entry.target?.targetSets ?? 1;
+          const planned = plannedSets(entry);
           const done = !setsLeft(entry);
           const now = entry.key === current;
 
@@ -545,6 +579,7 @@ function ExerciseCard({
   open,
   current,
   onChoose,
+  onCount,
   onLogged,
 }: {
   workoutId: number;
@@ -554,17 +589,18 @@ function ExerciseCard({
   current: boolean;
   /** "Do now": make this the current exercise. */
   onChoose: () => void;
+  /** Add or remove a set for today: how many it should have. */
+  onCount: (planned: number) => void;
   onLogged: () => void;
 }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
-  const [extraRows, setExtraRows] = useState(0);
   const [unfolded, setUnfolded] = useState(false);
   const kind = setKind(entry);
   const { target, suggestion } = entry;
-  const planned = target?.targetSets ?? 1;
+  const planned = plannedSets(entry);
   const highestLogged = entry.sets.reduce((max, set) => Math.max(max, set.setNumber), 0);
-  const rows = open ? Math.max(planned, highestLogged) + extraRows : highestLogged;
+  const rows = open ? Math.max(planned, highestLogged) : highestLogged;
   const targets = target ? describeTargets({ ...target, targetWeightKg: null }, locale) : "";
   const weighed = entry.last.filter((set) => set.weightKg !== null);
   const added = addsToBodyweight(entry.exercise.name);
@@ -580,7 +616,7 @@ function ExerciseCard({
 
   // Done in a workout in progress: one line, so what is left stands out. A tap opens it
   // again, to correct a set or add one.
-  if (open && !current && !setsLeft(entry) && extraRows === 0 && !unfolded) {
+  if (open && !current && !setsLeft(entry) && rows === highestLogged && !unfolded) {
     const logged = entry.sets.filter((set) => set.weightKg !== null);
 
     return (
@@ -673,11 +709,18 @@ function ExerciseCard({
         ))}
       </div>
       {open ? (
-        <div className="px-2 py-1.5">
-          <Button variant="ghost" size="sm" onClick={() => setExtraRows(extraRows + 1)}>
+        <div className="flex justify-between px-2 py-1.5">
+          <Button variant="ghost" size="sm" onClick={() => onCount(rows + 1)}>
             <Plus />
             {t.addSet}
           </Button>
+          {/* The last set, while it is not logged: the exercise is done with one fewer. */}
+          {rows > highestLogged && (
+            <Button variant="ghost" size="sm" onClick={() => onCount(rows - 1)}>
+              <Minus />
+              {t.removeSet}
+            </Button>
+          )}
         </div>
       ) : (
         rows === 0 && <p className="text-muted-foreground px-4 py-3 text-sm">{t.notDone}</p>

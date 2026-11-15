@@ -63,7 +63,10 @@ export type WorkoutDetail = InferResponseType<
   (typeof training.workouts)[":id"]["$get"],
   200
 >["workout"];
-export type WorkoutExercise = WorkoutDetail["exercises"][number];
+export type WorkoutExercise = WorkoutDetail["exercises"][number] & {
+  /** Sets added or removed in the logger for today (see useSetCounts). */
+  planned?: number;
+};
 export type LoggedSet = WorkoutExercise["sets"][number];
 export type WorkoutSummary = InferResponseType<
   typeof training.workouts.$get,

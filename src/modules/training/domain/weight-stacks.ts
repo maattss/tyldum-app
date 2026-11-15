@@ -13,7 +13,7 @@ const CABLE_TOWER = [
 /** The lat pulldown: 7.5 kg steps to 50, then 10 kg ones to 130 (photo, 2026-11-08). */
 const PULLDOWN = [5, 12.5, 20, 27.5, 35, 42.5, 50, 60, 70, 80, 90, 100, 110, 120, 130];
 
-/** The station for rows and leg curls: 5 kg, then 7 kg plates, each with or without the 2.5 kg add-on. */
+/** The station for rows: 5 kg, then 7 kg plates, each with or without the 2.5 kg add-on. */
 const STATION = Array.from({ length: 20 }, (_, index) => 5 + 7 * index).flatMap((weight) => [
   weight,
   weight + 2.5,
@@ -25,6 +25,9 @@ const STATION = Array.from({ length: 20 }, (_, index) => 5 + 7 * index).flatMap(
  */
 const KETTLEBELLS = [8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48];
 
+/** The leg curl: 5 kg steps to 25, then 7 kg ones to 95, no add-on (photo, 2026-11-15). */
+const LEG_CURL = [5, 10, 15, 20, 25, 32, 39, 46, 53, 60, 67, 74, 81, 88, 95];
+
 /** The leg press, and the leg extension, which has the same stack: 15 kg, then 10 kg plates to 195. */
 const LEG_PRESS = Array.from({ length: 19 }, (_, index) => 15 + 10 * index);
 
@@ -32,11 +35,12 @@ export type WeightStack = { name: string; weights: number[] };
 
 const STACKS = {
   cable: { name: "cable tower, per handle", weights: CABLE_TOWER },
+  legCurl: { name: "leg curl", weights: LEG_CURL },
   kettlebells: { name: "kettlebells, one in each hand, per hand", weights: KETTLEBELLS },
   legPress: { name: "leg press and leg extension", weights: LEG_PRESS },
   pulldown: { name: "lat pulldown", weights: PULLDOWN },
   station: {
-    name: "row and leg curl station (with the 2.5 kg add-on)",
+    name: "row station (with the 2.5 kg add-on)",
     weights: STATION,
   },
 } satisfies Record<string, WeightStack>;
@@ -50,7 +54,7 @@ const EXERCISE_STACKS: Record<string, keyof typeof STACKS> = {
   "Pallof Press": "cable",
   "Tricep Pushdowns": "cable",
   "Lat Pulldown": "pulldown",
-  "Leg Curls": "station",
+  "Leg Curls": "legCurl",
   "Leg Extensions": "legPress",
   "Leg Press": "legPress",
   Lunges: "kettlebells",
