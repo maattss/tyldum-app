@@ -127,9 +127,3 @@ Pushing to `main` deploys to production on Vercel; every other branch gets a pre
 Neon branch of its own, removed again when the branch goes (`.github/workflows`). Migrations
 run during the production build. [PLAN.md](PLAN.md) holds the plan, the decisions behind it
 and what is left.
-
-## Where it comes from
-
-tyldum.app started as a clone of [maattss/saldo-web](https://github.com/maattss/saldo-web)
-(Saldo, itself a TypeScript rewrite of the Laravel `budget-app`), with its history kept.
-Saldo's screens became the budget module, and the stack is Saldo's.
