@@ -53,7 +53,12 @@ Mats alone: programs, profile and content are his, not a product for others.
   shows when each other session was last done.
   **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
   Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
-  1 March); loaded in production.
+  1 March); loaded in production. **Vinter 2027: muskel og kondis** (`winter-2027`, asked
+  for on 7 December: looks and fitness first, golf a bonus, three days a week, running)
+  takes over from 28 December in its place: three full-body sessions A, B, C, each ending
+  with a run (intervals, easy, tempo), main lifts 6-8 and the rest 8-15, one golf
+  exercise a session, a light week from 8 February and a second block from 15 February;
+  the weights carry over from the heavy block. Load it in production (Reference).
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),
   the bag (`/golf/bag`, the "Bag" tab; it was "Profile" at `/golf/profile` until
   2026-11-14, which now redirects) with carry, a bar per club against the longest (ticks
@@ -528,7 +533,7 @@ Connect, branch `main`) and paste it when `read` waits; it is neither echoed nor
 
 ```bash
 read -rs DATABASE_URL && export DATABASE_URL
-npx tsx scripts/load-training-program.ts --email <your email> --program winter-2026 --apply --replace
+npx tsx scripts/load-training-program.ts --email <your email> --program winter-2027 --apply
 unset DATABASE_URL
 ```
 
