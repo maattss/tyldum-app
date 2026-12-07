@@ -22,6 +22,8 @@ import type {
  *   session, flyes for the chest.
  * - Every session ends with a run, as the three days have to cover fitness too: intervals
  *   (A), easy (B) and tempo (C). Fifteen to twenty minutes, on the treadmill or outside.
+ * - Abs directly twice a week (cable crunch in B, hanging leg raise in C), in supersets so
+ *   the sessions stay as long; he asked for more on 7 December.
  * - Golf is one exercise a session (Pallof, Bulgarian split squat for the posture, the
  *   woodchop), and in March rotational throws before the squats as the season nears.
  * - Supersets on the small exercises keep a session near 70 minutes, run included.
@@ -104,8 +106,17 @@ const sessionB: SessionDefinition = {
       exercise: "Dumbbell Shoulder Press",
       sets: 3,
       reps: "8-10",
-      restSeconds: 90,
+      restSeconds: 60,
+      superset: "M",
       notes: "Vekt per hantel.",
+    },
+    {
+      exercise: "Cable Crunch",
+      sets: 3,
+      reps: "10-15",
+      restSeconds: 45,
+      superset: "M",
+      notes: "Rull ned med magen, ikke dra med armene.",
     },
     {
       exercise: "Bulgarian Split Squat",
@@ -149,8 +160,8 @@ const sessionC: SessionDefinition = {
       restSeconds: 120,
       notes: "Vekt per hantel.",
     },
-    { exercise: "Lat Pulldown", sets: 3, reps: "10-12", restSeconds: 90 },
-    { exercise: "Hip Thrust", sets: 3, reps: "8-12", restSeconds: 90 },
+    { exercise: "Lat Pulldown", sets: 3, reps: "10-12", restSeconds: 75 },
+    { exercise: "Hip Thrust", sets: 3, reps: "8-12", restSeconds: 75 },
     {
       exercise: "Cable Flyes",
       sets: 3,
@@ -184,8 +195,8 @@ const sessionC: SessionDefinition = {
     },
     {
       exercise: "Hanging Leg Raise",
-      sets: 2,
-      reps: "10-12",
+      sets: 3,
+      reps: "10-15",
       restSeconds: 45,
       superset: "K",
     },
