@@ -56,7 +56,8 @@ Mats alone: programs, profile and content are his, not a product for others.
   1 March); loaded in production. **Vinter 2027: muskel og kondis** (`winter-2027`, asked
   for on 7 December: looks and fitness first, golf a bonus, three days a week, running)
   takes over from 28 December in its place: three full-body sessions A, B, C, each ending
-  with a run (intervals, easy, tempo), main lifts 6-8 and the rest 8-15, one golf
+  with a run (intervals, easy, tempo), main lifts 6-8 and the rest 8-15, abs twice a
+  week (cable crunch in B, hanging leg raises in C, added the same evening), one golf
   exercise a session, a light week from 8 February and a second block from 15 February;
   the weights carry over from the heavy block. Load it in production (Reference).
 - **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),
