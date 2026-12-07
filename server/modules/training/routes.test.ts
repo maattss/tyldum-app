@@ -3,6 +3,7 @@ import { readCoachEvents } from "../../../src/modules/training/coach-stream.js";
 import { beforeAll, beforeEach, describe, expect, test } from "vite-plus/test";
 import { season2026 } from "../../../src/modules/training/programs/season-2026.js";
 import { winter2026 } from "../../../src/modules/training/programs/winter-2026.js";
+import { winter2027 } from "../../../src/modules/training/programs/winter-2027.js";
 import { testApp } from "../../test/app.js";
 import type { Database } from "../../db/database.js";
 import { createTestDatabase, ensureTestUser } from "../../test/database.js";
@@ -240,6 +241,41 @@ describe("replacing a program", () => {
     await startNext(user, "2026-10-21");
 
     expect(await loadProgram(db, user, winter2026, { replace: true })).toBe("has_workouts");
+  });
+});
+
+describe("the winter 2027 program", () => {
+  test("loaded over the winter program, takes over after Christmas and carries December's squat", async () => {
+    const user = await newUser();
+    await loadProgram(db, user, winter2026);
+    const squat = await startNext(user, "2026-12-07");
+
+    await call(user, "POST", `/workouts/${squat.id}/sets`, {
+      exerciseId: byName(squat, "Back Squat").exercise.id,
+      setNumber: 1,
+      reps: 5,
+      weightKg: 90,
+    });
+    await call(user, "POST", `/workouts/${squat.id}/finish`, {});
+
+    expect(await loadProgram(db, user, winter2027)).toMatchObject({
+      slug: "winter-2027",
+    });
+    expect((await today(user, "2026-12-27")).phase.name).toBe("Lett uke (jul)");
+
+    const first = await today(user, "2026-12-28");
+    const next = first.phase.sessions.find((s: any) => s.id === first.nextSessionId);
+
+    expect(first.phase.name).toBe("Muskel og kondis 1");
+    expect(next.label).toBe("A");
+
+    const a = await startNext(user, "2026-12-28");
+
+    expect(byName(a, "Back Squat").suggestion).toMatchObject({
+      weightKg: 90,
+      reason: "carried",
+    });
+    expect((await today(user, "2027-02-15")).phase.name).toBe("Muskel og kondis 2");
   });
 });
 
