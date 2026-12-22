@@ -52,18 +52,58 @@ export function readCashFlow(
 }
 
 /**
- * One month's asset values, keyed by asset id. A blank field becomes null, which the API
- * takes as "nothing recorded" and deletes; it is never stored as zero.
+ * What was typed in a form, by field, and nothing for a field left alone. An untouched
+ * field shows what is saved, so it follows along when a fresher answer arrives after the
+ * copy kept on the phone, and it is never sent back as though the user had typed it.
+ */
+export type Edits<Key extends PropertyKey> = Partial<Record<Key, string>>;
+
+/** The edits with one field changed; back to what is saved, it is no edit any more. */
+export function withEdit<Key extends PropertyKey>(
+  edits: Edits<Key>,
+  key: Key,
+  value: string,
+  saved: string,
+): Edits<Key> {
+  const next = { ...edits, [key]: value };
+
+  if (value === saved) {
+    delete next[key];
+  }
+
+  return next;
+}
+
+/** The edits left once some are saved: those typed, or typed again, meanwhile. */
+export function withoutSaved<Key extends PropertyKey>(
+  edits: Edits<Key>,
+  sent: Edits<Key>,
+): Edits<Key> {
+  const next = { ...edits };
+
+  for (const key of Object.keys(sent) as Key[]) {
+    if (next[key] === sent[key]) {
+      delete next[key];
+    }
+  }
+
+  return next;
+}
+
+/**
+ * The asset values edited for one month, keyed by asset id. Only those: a blank field
+ * becomes null, which the API takes as "nothing recorded" and deletes (never zero), so
+ * sending a field left blank would delete a value recorded on another device meanwhile.
  */
 export function readMonthValues(
-  assetIds: readonly number[],
-  drafts: Readonly<Record<number, string>>,
+  edits: Edits<number>,
 ): Result<MonthValuesInput, Record<number, string>> {
   const errors: Record<number, string> = {};
   const values: MonthValuesInput["values"] = [];
 
-  for (const assetId of assetIds) {
-    const parsed = parseKroner(drafts[assetId] ?? "");
+  for (const [id, draft] of Object.entries(edits)) {
+    const assetId = Number(id);
+    const parsed = parseKroner(draft ?? "");
 
     if (parsed.kind === "invalid") {
       errors[assetId] = MESSAGES.blankOrNumber;

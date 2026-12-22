@@ -48,8 +48,11 @@ import {
 import {
   type CashFlowDraft,
   draftOre,
+  type Edits,
   readCashFlow,
   readMonthValues,
+  withEdit,
+  withoutSaved,
 } from "@/modules/budget/forms/month";
 import { useAmounts } from "@/modules/budget/amounts";
 import { assetTypeLine, budgetMessages, localizeError } from "@/modules/budget/messages";
@@ -92,6 +95,8 @@ const en = {
   loadFailed: "Could not load this. Try reloading the page.",
   prefilled: "Filled in from the budget. Change what was different this month, then confirm.",
   confirm: "Confirm month",
+  notPrefilled:
+    "Could not load everything in the budget, so nothing is filled in. Reload the page, or type the amounts.",
 };
 
 const no: typeof en = {
@@ -131,6 +136,8 @@ const no: typeof en = {
   loadFailed: "Kunne ikke hente dette. Prøv å laste inn siden på nytt.",
   prefilled: "Fylt inn fra budsjettet. Endre det som var annerledes denne måneden, og bekreft.",
   confirm: "Bekreft måneden",
+  notPrefilled:
+    "Kunne ikke hente hele budsjettet, så ingenting er fylt inn. Last inn siden på nytt, eller skriv inn beløpene.",
 };
 
 const messages = { en, no };
@@ -159,6 +166,13 @@ export function MonthPage() {
   const assets = useAssets();
   const { locale } = useLocale();
   const t = useMessages(messages);
+  const loading = finances.isPending || items.isPending || assets.isPending || rentals.isPending;
+  // The month's budget, or null without everything it is built from: a loan's term or a
+  // rental's empty month left out would make a wrong figure that looks right.
+  const month =
+    items.data && assets.data && rentals.data
+      ? householdItems(items.data, assets.data.portfolio, rentals.data.events, at)
+      : null;
 
   return (
     <div className="max-w-3xl">
@@ -185,7 +199,7 @@ export function MonthPage() {
         <section className="max-w-md lg:max-w-none">
           <h2 className="mb-4 section-title">{t.cashFlow}</h2>
           {/* Everything the budget is built from, so the filled-in figures are whole. */}
-          {finances.isPending || items.isPending || assets.isPending || rentals.isPending ? (
+          {loading ? (
             <Skeleton className="h-40" />
           ) : finances.isError ? (
             <LoadError />
@@ -195,18 +209,9 @@ export function MonthPage() {
               key={monthKey(at)}
               at={at}
               saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
-              plan={
-                items.data
-                  ? planFor(
-                      householdItems(
-                        items.data,
-                        assets.data?.portfolio,
-                        rentals.data?.events ?? [],
-                        at,
-                      ),
-                      at,
-                    )
-                  : null
+              plan={month && planFor(month, at)}
+              refreshing={
+                finances.isFetching || items.isFetching || assets.isFetching || rentals.isFetching
               }
             />
           )}
@@ -223,11 +228,11 @@ export function MonthPage() {
             </Link>
           </div>
           <p className="text-muted-foreground mb-4 text-sm">{t.budgetHint}</p>
-          {items.isPending || finances.isPending ? (
+          {loading ? (
             <Skeleton className="h-32" />
-          ) : items.isError || finances.isError ? (
+          ) : month === null || finances.isError ? (
             <LoadError />
-          ) : items.data.length === 0 &&
+          ) : items.data?.length === 0 &&
             !assets.data?.portfolio.owed().some((asset) => asset.loan) ? (
             <p className="text-sm">
               {t.noItems}{" "}
@@ -238,14 +243,8 @@ export function MonthPage() {
           ) : (
             <BudgetAgainstActual
               at={at}
-              // Loans with terms add their term; until the assets load, the entered items.
-              // Rentals' empty months and one-off costs change the month too.
-              items={householdItems(
-                items.data,
-                assets.data?.portfolio,
-                rentals.data?.events ?? [],
-                at,
-              )}
+              // With each loan's term, and the rentals' empty months and one-off costs.
+              items={month}
               saved={finances.data.find((row) => monthKey(row) === monthKey(at))}
             />
           )}
@@ -288,20 +287,24 @@ function CashFlowForm({
   at,
   saved,
   plan,
+  refreshing,
 }: {
   at: YearMonth;
   saved: MonthlyFinance | undefined;
   plan: MonthPlan | null;
+  /** Fresh answers are on their way, and what shows may be the phone's older copy. */
+  refreshing: boolean;
 }) {
   const prefilled = saved === undefined && plan !== null && plan.income > 0;
-  const [draft, setDraft] = useState<CashFlowDraft>(() =>
-    prefilled
-      ? { income: toInputValue(plan.income), spending: toInputValue(plan.income - plan.saving) }
-      : {
-          income: toInputValue(saved?.incomeOre ?? null),
-          spending: toInputValue(saved?.spendingOre ?? null),
-        },
-  );
+  const base: CashFlowDraft = prefilled
+    ? { income: toInputValue(plan.income), spending: toInputValue(plan.income - plan.saving) }
+    : {
+        income: toInputValue(saved?.incomeOre ?? null),
+        spending: toInputValue(saved?.spendingOre ?? null),
+      };
+  // Only what was typed is kept; the rest follows what is saved (see Edits).
+  const [edits, setEdits] = useState<Edits<keyof CashFlowDraft>>({});
+  const draft: CashFlowDraft = { ...base, ...edits };
   const [errors, setErrors] = useState<Partial<Record<keyof CashFlowDraft, string>>>({});
   const save = useSaveCashFlow(at);
   const t = useMessages(messages);
@@ -320,7 +323,10 @@ function CashFlowForm({
 
     setErrors({});
     save.mutate(result.input, {
-      onSuccess: () => toast.success(common.savedToast),
+      onSuccess: () => {
+        setEdits((current) => withoutSaved(current, edits));
+        toast.success(common.savedToast);
+      },
       onError: () => toast.error(common.saveFailed),
     });
   }
@@ -332,13 +338,18 @@ function CashFlowForm({
           {t.prefilled}
         </p>
       )}
+      {saved === undefined && plan === null && (
+        <p className="text-destructive text-sm">{t.notPrefilled}</p>
+      )}
       {(["income", "spending"] as const).map((field) => (
         <div key={field} className="space-y-2">
           <Label htmlFor={field}>{common[field]}</Label>
           <MoneyInput
             id={field}
             value={draft[field]}
-            onValueChange={(value) => setDraft((current) => ({ ...current, [field]: value }))}
+            onValueChange={(value) =>
+              setEdits((current) => withEdit(current, field, value, base[field]))
+            }
             aria-invalid={errors[field] !== undefined}
             aria-describedby={errors[field] ? `${field}-error` : undefined}
           />
@@ -350,7 +361,9 @@ function CashFlowForm({
         <p className="text-sm">
           {t.savedLabel} <Amount ore={savings} />
         </p>
-        <Button type="submit" pending={save.isPending}>
+        {/* Both amounts are sent, so not before the fresh ones are in: the month may have been
+            confirmed or changed on another device. */}
+        <Button type="submit" pending={save.isPending} disabled={refreshing}>
           {prefilled ? t.confirm : common.save}
         </Button>
       </div>
@@ -444,11 +457,11 @@ function AssetValuesForm({
 }) {
   // Only the assets that do not keep themselves up to date are asked for.
   const typed = assets.filter((asset) => !isAutomatic(asset));
-  // Prefilled with what was recorded for this month only, never a carried-forward value:
+  // Shows what was recorded for this month only, never a carried-forward value:
   // saving would write a figure the user never typed back as though they had.
-  const [drafts, setDrafts] = useState<Record<number, string>>(() =>
-    Object.fromEntries(typed.map((asset) => [asset.id, toInputValue(recordedValueIn(asset, at))])),
-  );
+  const savedText = (asset: PortfolioAsset) => toInputValue(recordedValueIn(asset, at));
+  // Only what was typed is kept, and sent; the rest follows what is saved (see Edits).
+  const [edits, setEdits] = useState<Edits<number>>({});
   const [errors, setErrors] = useState<Record<number, string>>({});
   const save = useSaveMonthValues(at);
   const { locale } = useLocale();
@@ -459,9 +472,9 @@ function AssetValuesForm({
   // What each asset counts for this month as the form stands: the value typed, or else
   // what the budget assumes. Typed for the whole asset; totals count the user's share.
   const shareOf = (asset: PortfolioAsset): Ore => {
-    const draft = drafts[asset.id];
+    const draft = edits[asset.id] ?? savedText(asset);
 
-    return draft === undefined || draft.trim() === ""
+    return draft.trim() === ""
       ? portfolio.shareOf(asset, at).ore
       : applyShare(draftOre(draft), shareBp(asset));
   };
@@ -479,10 +492,7 @@ function AssetValuesForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const result = readMonthValues(
-      typed.map((asset) => asset.id),
-      drafts,
-    );
+    const result = readMonthValues(edits);
 
     if (!result.ok) {
       setErrors(result.errors);
@@ -491,7 +501,10 @@ function AssetValuesForm({
 
     setErrors({});
     save.mutate(result.input, {
-      onSuccess: () => toast.success(t.valuesSaved),
+      onSuccess: () => {
+        setEdits((current) => withoutSaved(current, edits));
+        toast.success(t.valuesSaved);
+      },
       onError: () => toast.error(common.saveFailed),
     });
   }
@@ -541,9 +554,11 @@ function AssetValuesForm({
                   ) : (
                     <div className="sm:w-44">
                       <MoneyInput
-                        value={drafts[asset.id] ?? ""}
+                        value={edits[asset.id] ?? savedText(asset)}
                         onValueChange={(value) =>
-                          setDrafts((current) => ({ ...current, [asset.id]: value }))
+                          setEdits((current) =>
+                            withEdit(current, asset.id, value, savedText(asset)),
+                          )
                         }
                         // What the budget assumes for an empty field, shown but never saved.
                         placeholder={assumedPlaceholder(portfolio.valuationOf(asset, at))}
