@@ -7,20 +7,19 @@ what the app is now and what is left.
 
 ## Status — 2026-11-06
 
-**Live:** https://tyldum.app (Mats has the only account). The app is for
-Mats alone: programs, profile and content are his, not a product for others.
+**Live:** https://tyldum.app (one account, no sign-up). The app is
+made for one person: programs, profile and content are tailored, not a product for others.
 
 - **Budget:** assets and liabilities with monthly values and an ownership share;
   automatic estimates (SSB's house price index, Vegvesen for the car); stock and fund
   accounts priced from their trades and the day's closes (Yahoo, Norges Bank, weekday
   cron); fixed items ("Faste poster": income from the payslip, costs, savings, monthly,
   quarterly or yearly); loans split into interest and principal from their terms; the
-  month page with budget against actual; the rental flat with its result, tax, equity and
+  month page with budget against actual; rentals with their result, tax, equity and
   return; shares and funds as one holding (`/budget/stocks`); every value chart day by
   day with a period to choose; assets with trades, terms or an estimate keep themselves
-  up to date. Amounts hidden behind one eye. Mats's loans, fixed items and rental are entered
-  (2026-10-17); prices arrive by the weekday cron.
-- **Training:** Mats's rotation (program → phases → sessions A, B, optional C/K), next
+  up to date. Amounts hidden behind one eye.
+- **Training:** a rotation (program → phases → sessions A, B, optional C/K), next
   session with suggested weights across phases and deloads, the workout logger with a
   rest timer and undo (reps and kilos only since 2026-11-12: how the session felt goes in
   the finish's notes, not an RPE per set), an overview of the session and "Do now", how each exercise is
@@ -31,21 +30,15 @@ Mats alone: programs, profile and content are his, not a product for others.
   lift, and can be asked before a session or mid-session from a sheet, where a proposal
   can change today only (`training_workout_exercises`) or the program. After every
   finished workout the coach looks at it (2026-11-07, `ai/review.ts`, after the memory
-  is rewritten): what the progression rule cannot see (RPE, notes, rating, what hurts, how
+  is rewritten): what the progression rule cannot see (RPE, notes, rating, how
   long it took) may hold a weight, lighten the day, swap an exercise or shorten the
-  session with supersets; Mats asked for it as tailored and time-efficient as it can be.
+  session with supersets.
   The review (`training_coach_reviews`, one per user) shows on the next session as a
   change to start with or put in the program, or a note that it goes as planned, and is
   said in the conversation; the page says the coach is looking for up to 90 s.
   Cable and machine exercises use the weights the gym's stacks have
-  (`domain/weight-stacks.ts`, from photos, 2026-11-07): the cable tower per handle (2.5
-  to 17.5 in 2.5s, then 3.75s to 47.5) for face pulls, Pallof, pushdowns, crunches,
-  woodchops and flyes, the lat pulldown (5 to 50 in 7.5s, then 10s to 130; photo,
-  2026-11-08), the station (5 + 7n to 138, with a 2.5 add-on) for rows, the leg curl (5 to 25 in 5s, then
-  7s to 95; photo, 2026-11-15),
-  the leg press and leg extension (15 to 195 in 10s), and kettlebells for lunges (8 to 48 in
-  4s, per hand, 2026-11-12). An increase is the stack's next weight, other weights its nearest, and the
-  coach is told them.
+  (`domain/weight-stacks.ts`): an increase is the stack's next weight, other weights its
+  nearest, and the coach is told them.
   The coach and the review also see what was planned but not done over the last four
   weeks (`describeCoverage`): each session's count and last day, what was left out the
   last time each was done, and exercises not done at all, so a skipped exercise is
@@ -58,33 +51,19 @@ Mats alone: programs, profile and content are his, not a product for others.
   (`workout-keep.ts`) until the workout ends, and the screen stays on while it is open.
   The aim shown is 3 a week for `winter-2027`, else 2-3; the streak counts from 2. The
   session's overview is folded under a bar of the sets done.
-  **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
-  Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
-  1 March); loaded in production. **Vinter 2027: muskel og kondis** (`winter-2027`, asked
-  for on 7 December: looks and fitness first, golf a bonus, three days a week, running)
-  takes over from 28 December in its place: three full-body sessions A, B, C, each ending
-  with a run (intervals, easy, tempo), main lifts 6-8 and the rest 8-15, abs twice a
-  week (cable crunch in B, hanging leg raises in C, added the same evening), one golf
-  exercise a session, a light week from 8 February and a second block from 15 February;
-  the weights carry over from the heavy block. Load it in production (Reference).
-- **Golf:** fault finder with Mats's focus points first, 34 drills (4–10 per fault),
+  Programs are data in the repo (`src/modules/training/programs/`); `winter-2027` is the
+  next one to load in production (Reference).
+- **Golf:** fault finder with the chosen focus points first, 34 drills (4–10 per fault),
   the bag (`/golf/bag`, the "Bag" tab; it was "Profile" at `/golf/profile` until
   2026-11-14, which now redirects) with carry, a bar per club against the longest (ticks
   at a wedge's ½ and ¾), gaps and wedge ½/¾ swings, and swing videos read for their
-  phases and a few measurements (`/golf/swings`). Handicap and main fault (14.8, slice)
-  are edited in a dialog from the pencil on the fault finder, where they are used. New
-  wedges 2026-11-14: Vokey SM11 48.12F, 52.12F, 56.12D (their carries guessed until Mats
-  gives his).
+  phases and a few measurements (`/golf/swings`). Handicap and main
+  fault are edited in a dialog from the pencil on the fault finder, where they are used.
 - **Huskeliste:** a to-do list without due dates, with undo (`/todo`); the first five
   open ones show on home and can be ticked off there.
-- **Baby** (hidden until needed): a countdown to a due date set in the app, with the
-  pregnancy week, how big the baby is in cm and grams ("under 1 g" before week 8) and how
-  far along (`/baby`). A drawing grows with its length; on the page it floats, its heart
-  beats at the week's typical rate (Radiopaedia's figures, `domain/heart-rate.ts`), it
-  kicks now and then and blinks once its eyes are open (week 28). The one loop in the
-  app; less motion stops it, and home keeps the still drawing. Under it, how the mother
-  may feel at that stage (`content/mother.ts`, from NHI, Helsedirektoratet and NHS). It
-  starts hidden like golf; turn it on on the account page.
+- **Baby** (off by default, like golf; turned on from the account page): a countdown to a
+  date set in the app, with a drawing that grows week by week (`/baby`). The drawing is
+  the one loop in the app; less motion stops it, and home keeps it still.
 - **On a phone:** one tab bar at the bottom (the modules on home, home plus the module's
   pages inside one); rows and buttons answer a tap; 44 px controls; toasts at the top.
 - **Instant start** (2026-11-06): a service worker (vite-plugin-pwa, Workbox, set up in
@@ -117,7 +96,7 @@ Mats alone: programs, profile and content are his, not a product for others.
 
 ### Code review (2026-11-09)
 
-A read of the whole repo (Mats asked "should anything be improved?"); every route scopes
+A read of the whole repo; every route scopes
 its data to the signed-in user. Fixed 2026-11-10, each with a test that failed first
 where one fits:
 
@@ -161,14 +140,14 @@ internals, and Vercel's live settings.
 
 ### 0. An exceptional app (asked 2026-11-06)
 
-Mats was tired of the UI. He chose a refreshed brass look over a colour per module or a
+A refresh of the UI. Chosen: a refreshed brass look over a colour per module or a
 light default; golf hidden (data kept); home with the training week, the budget this
 month and to-dos; the month closed by confirming what the budget filled in. The
-weather in Bergen was built and then dropped (Mats: not needed). Done: cards with a
+weather in Bergen was built and then dropped (not needed). Done: cards with a
 hairline, a soft shadow and a sheen in the dark (`.bg-card.rounded-card`), larger page
 titles, `eyebrow`, `figure` and `section-title` (section headings in the condensed face),
 the new home, the next session and net worth as their page's card, and the month's cash
-flow filled in from the budget ("Confirm month"). Then sharper and darker (Mats): radii
+flow filled in from the budget ("Confirm month"). Then sharper and darker: radii
 from 20 to 14 px on cards and 12 px elsewhere, buttons and the tab bar no longer pills,
 the dark page near black (`#030404`) with cards a step up and a crisp hairline instead of
 shadow and sheen. Then: net worth's chart in brass (one line, nothing to tell apart; the
@@ -180,13 +159,13 @@ after that: the coach's chat (bubbles, the box, the sheet), chips and badges wer
 pills and got the same corners; round stays only for dots, ticks, switches, progress bars
 and the avatar. Left:
 
-- [ ] Mats checks the instant and offline start on the iPhone (open the app once online,
+- [ ] Check the instant and offline start on the iPhone (open the app once online,
       then again, then in flight mode).
-- [ ] Mats checks it on the iPhone; the rest of the pages in the same refreshed look,
+- [ ] Check it on the iPhone; the rest of the pages in the same refreshed look,
       page by page.
-- [ ] Training: what to change there (Mats asked "anything we can fix?"); ideas in the PR.
+- [ ] Training: what to change there; ideas in the PR.
 - [ ] Budget has five tabs on a phone (Overview, Month, Items, Rental, Assets); Rental
-      could move under Assets or Items. Mats to choose.
+      could move under Assets or Items. Not decided.
 - [ ] Asset values on the month page are still typed one by one; a bank account that
       did not change could be kept with one tap.
 
@@ -195,9 +174,9 @@ what is left stays here.
 
 ### 1. Smooth and professional, like Vercel's apps (asked 2026-11-05)
 
-Mats: the app should feel as fast and smooth as Vercel's dashboard, and the menu is the
+The app should feel as fast and smooth as Vercel's dashboard, and the menu is the
 worst: it stutters. Done 2026-11-05 before this: the exercise animations and the
-iPhone checks (both checked by Mats), and sets logged without a connection now survive
+iPhone checks (both checked), and sets logged without a connection now survive
 closing the app (`src/modules/training/set-outbox.ts`).
 
 **What makes it stutter now** (read from the code, not yet measured on the phone):
@@ -215,7 +194,7 @@ closing the app (`src/modules/training/set-outbox.ts`).
 
 1. **The menu.** One tab bar that is never rebuilt: the current tab marked by an
    indicator that slides to it (transform only, ~200 ms), no fade, a solid background
-   with a hairline border instead of the blur. Mats chooses first between:
+   with a hairline border instead of the blur. Choose first between:
    - (a) the bar as today, changing to the module's pages inside a module, or
    - (b) the modules always in the bar, and a module's pages as a row of tabs at the top
      of the page (as Vercel's own phone layout does), so the bar never changes.
@@ -234,7 +213,7 @@ closing the app (`src/modules/training/set-outbox.ts`).
      on some pages; the budget overview's eye in its title row as on the other budget
      pages ("Fyll inn" short on a phone); the workout's way back says "Trening", as
      every other says where it goes.
-   - Done (Mats chose it): one add on every page, the standard brass button at the top
+   - Done: one add on every page, the standard brass button at the top
      right of the title opening a dialog (fixed items, rental, assets, exercises,
      swings); the assets' inline form is now a dialog, the rental's add is in the
      header also before the first unit. The to-do list keeps its input at the top.
@@ -244,7 +223,7 @@ closing the app (`src/modules/training/set-outbox.ts`).
 5. **Measure.** Speed Insights (on since 2026-11-05; read it from 2026-11-12) and
    Lighthouse on throttled 4G: INP under 200 ms, CLS under 0.05, LCP under 2.5 s.
 
-Mats chose Vercel's _feel_ only: the app keeps its look (Barlow, brass, the dark theme),
+Vercel's _feel_ only: the app keeps its look (Barlow, brass, the dark theme),
 with small adjustments where they help (its colours too since 2026-12-23). The menu keeps its layout (a) for now.
 
 Steps 1 and 2 done 2026-11-05: the tab bar is never rebuilt, one pill slides to the
@@ -267,7 +246,7 @@ and a logged set shows at once (retried and held while offline). Left:
 
 ### 3. Golf: fine-tune the swing analysis and coach
 
-It works, but not well enough. Start by going through it on the iPhone with Mats and
+It works, but not well enough. Start by going through it on the iPhone and
 listing what goes wrong before changing code. Diagnostics can be copied from Swings and
 from a video. Known so far:
 
@@ -278,7 +257,7 @@ from a video. Known so far:
       element, but it came back twice), and a reading stuck at 1 %: check both on every
       change.
 - [ ] "Hands outside" is noisy (0.1, 3.6 and 4.9 cm for one video) and uses raw wrist
-      midpoints: smooth the path and weigh by visibility, checked against Mats's test
+      midpoints: smooth the path and weigh by visibility, checked against test
       videos (5 to 10 originals: down the line and face on, driver and irons, sun and
       cloud, one long clip).
 - [ ] The save form on the iPhone: the club select's options have too much space; check
@@ -315,7 +294,7 @@ from a video. Known so far:
 | Ownership | Every `user_id` is `owner()` (references `auth_users`, cascade); single rows go through `server/db/owned.ts`, as in work.tyldum.app |
 | API       | Each module under `/api/<id>`; the budget cron at `/api/cron/house-price-index`                                                     |
 | Languages | English and Norwegian Bokmål, copy next to the code as `{ en, no }`, chosen on the account page                                     |
-| Training  | Mats's rotation; programs are data in the repo (`src/modules/training/programs/`), loaded with a script                             |
+| Training  | A rotation; programs are data in the repo (`src/modules/training/programs/`), loaded with a script                                  |
 | Golf      | Content is typed data in the repo (`src/modules/golf/content/`); only the profile lives in the database                             |
 | Golf      | Swing videos stay on the phone; only measurements, keyframes and notes will reach the database                                      |
 | AI        | AI Gateway with a "provider/model" string and the function's OIDC token, so there is no provider key                                |
@@ -326,7 +305,7 @@ Sketches: https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd. Dark and light them
 tokens in `src/index.css`; Barlow Condensed for headings and figures, Barlow for text;
 one `page-title` size. Lists with thin dividers; home is cards (2026-11-06), other pages at
 most one card per screen. Sharp
-colours after Vercel and Linear (Mats, 2026-12-23, in place of brass and warm tones):
+colours after Vercel and Linear (2026-12-23, in place of brass and warm tones):
 neutral black, white and greys, the main button black (white in the dark), and one blue
 (`--highlight`) only for the current navigation item and small highlights, never large
 surfaces. The app icon is black
@@ -469,7 +448,7 @@ and re-sort rows and free text has Save buttons, so they did not fit.
 - **`vercel-build` runs twice per deploy** (static output and function); the second
   migration run is a no-op.
 - **Yahoo's daily bars can trail the quote.** After the cron on 2026-10-16 the
-  Oslo-listed shares (SBNOR, OUTLT) had the day before's close while US shares had the
+  Oslo-listed shares had the day before's close while US shares had the
   day's. `parseCloses` now takes the quote (`regularMarketPrice` at `regularMarketTime`)
   as the close for its own day. Yahoo was not reachable when this was written, so check
   the shares' latest date on the asset page after the first cron following the deploy.
