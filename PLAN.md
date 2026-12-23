@@ -329,7 +329,8 @@ most one card per screen. Sharp
 colours after Vercel and Linear (Mats, 2026-12-23, in place of brass and warm tones):
 neutral black, white and greys, the main button black (white in the dark), and one blue
 (`--highlight`) only for the current navigation item and small highlights, never large
-surfaces. The app icon is still brass. On a phone one floating tab bar (hidden during a
+surfaces. The app icon is black
+with a white T in a blue ring; work.tyldum.app's has a violet ring around its W. On a phone one floating tab bar (hidden during a
 workout): the modules on home, home plus the module's pages inside one; tapping the
 current tab scrolls to the top. Rows answer a tap with `tap`, buttons with `press`;
 nothing relies on hover. The sign-in page never names the
@@ -351,7 +352,7 @@ same file name, and its PLAN.md lists the same. Shared now (2026-11-06):
   says otherwise, `csrf()`, the security headers in `vercel.json`.
 - **Data:** `server/db/owned.ts` and `server/db/columns.ts`, tests against PGlite.
 - **UI:** the shadcn primitives, the `index.css` utilities, `PageHeader`, `BackLink`,
-  `HomeCard`, `NavigationProgress`, the tab bar; work uses steel where this app uses blue.
+  `HomeCard`, `NavigationProgress`, the tab bar; work uses violet where this app uses blue.
 - **CI and ops:** check, migrations match the schema, test, build; Neon preview-branch
   cleanup; Speed Insights.
 
