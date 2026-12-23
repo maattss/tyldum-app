@@ -37,12 +37,7 @@ export function HomePage() {
   );
 
   return (
-    <div className="relative isolate max-w-5xl">
-      {/* A faint brass glow behind the greeting, the one flourish on the page. */}
-      <div
-        aria-hidden
-        className="from-highlight/10 pointer-events-none absolute inset-x-0 -top-24 -z-10 h-64 rounded-full bg-radial to-transparent to-70% blur-2xl"
-      />
+    <div className="max-w-5xl">
       <div className="mb-6 flex items-center justify-between gap-4">
         <div>
           <p className="text-muted-foreground text-sm first-letter:uppercase">{day}</p>

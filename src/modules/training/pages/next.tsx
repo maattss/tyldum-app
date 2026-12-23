@@ -5,7 +5,9 @@ import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocale, useMessages } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
+import { weeklyAim } from "../domain/week";
 import { describeTargets, formatShortDate } from "../format";
 import { trainingMessages } from "../messages";
 import { type ProgramSession, type TodaySummary, useDismissReview, useToday } from "../queries";
@@ -27,7 +29,7 @@ const en = {
     `You trained ${label} yesterday. Two days in a row has cost the second session reps before; an optional session or a rest day may be better today.`,
   thisWeek: (count: number) =>
     count === 1 ? "1 session this week" : `${count} sessions this week`,
-  aim: "aim for 2–3",
+  aim: (count: string) => `aim for ${count}`,
   upcoming: (name: string, date: string) => `${name} starts ${date}.`,
   exercises: (count: number) => (count === 1 ? "1 exercise" : `${count} exercises`),
   lastDone: (date: string) => `last ${date}`,
@@ -48,7 +50,7 @@ const no: typeof en = {
   yesterday: (label: string) =>
     `Du trente ${label} i går. To dager på rad har kostet den andre økten reps før; en valgfri økt eller en hviledag kan være bedre i dag.`,
   thisWeek: (count: number) => (count === 1 ? "1 økt denne uka" : `${count} økter denne uka`),
-  aim: "mål 2–3",
+  aim: (count: string) => `mål ${count}`,
   // The Norwegian short date already ends with a full stop: "20. okt."
   upcoming: (name: string, date: string) => `${name} starter ${date}`,
   exercises: (count: number) => (count === 1 ? "1 øvelse" : `${count} øvelser`),
@@ -102,13 +104,11 @@ function Today({ summary }: { summary: TodaySummary }) {
       <PageHeader
         title={t.title}
         subtitle={[
-          summary.program!.name,
-          // One phase is the program itself; only name phases when there are several.
-          summary.program!.phases.length > 1 ? phase.name : null,
-          `${t.thisWeek(summary.thisWeek)} (${t.aim})`,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
+          // One line on a phone: the phase, or the program when it has only one. The
+          // Program page has both.
+          summary.program!.phases.length > 1 ? phase.name : summary.program!.name,
+          `${t.thisWeek(summary.thisWeek)} (${t.aim(weeklyAim(summary.program!.slug))})`,
+        ].join(" · ")}
       />
 
       {summary.upcoming && (
@@ -186,6 +186,10 @@ function Today({ summary }: { summary: TodaySummary }) {
   );
 }
 
+/** Whether two exercises next to each other belong to the same superset. */
+const pairedWith = (exercise: { superset: string | null }, other?: { superset: string | null }) =>
+  exercise.superset !== null && exercise.superset === other?.superset;
+
 function SessionCard({
   session,
   weights,
@@ -210,8 +214,16 @@ function SessionCard({
       </h2>
       {session.notes && <p className="text-muted-foreground mt-1 text-sm">{session.notes}</p>}
       <ul className="mt-3 mb-5 divide-y">
-        {session.exercises.map((exercise) => (
-          <li key={exercise.id} className="flex items-baseline justify-between gap-4 py-3.5">
+        {session.exercises.map((exercise, index) => (
+          <li
+            key={exercise.id}
+            className={cn(
+              "flex items-baseline justify-between gap-4 py-3.5",
+              // A superset reads as one: no line between its exercises, and closer.
+              pairedWith(exercise, session.exercises[index - 1]) && "pt-0",
+              pairedWith(exercise, session.exercises[index + 1]) && "border-b-0 pb-2",
+            )}
+          >
             {/* Wraps rather than truncating: long names were cut to a few letters. */}
             <span className="min-w-0 flex-1 text-base">
               {exercise.superset ? (

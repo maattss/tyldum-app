@@ -471,13 +471,15 @@ export function useApplyProposal() {
   });
 }
 
-export type LiftProgress = InferResponseType<typeof training.progress.$get, 200>["lifts"][number];
+type Progress = InferResponseType<typeof training.progress.$get, 200>;
+export type LiftProgress = Progress["lifts"][number];
+export type RunProgress = Progress["runs"][number];
 
-/** How each lift has gone over the last weeks. */
+/** How each lift, and each kind of run, has gone over the last weeks. */
 export function useProgress() {
   return useQuery({
     queryKey: queryKeys.progress,
-    queryFn: async () => (await okJson(training.progress.$get({ query: on() }))).lifts,
+    queryFn: () => okJson(training.progress.$get({ query: on() })),
   });
 }
 

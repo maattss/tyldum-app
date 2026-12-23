@@ -58,88 +58,88 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* The calm redesign (PLAN.md, UI redesign): near-black with only a hint of green, and brass
-   used sparingly, in the dark theme; warm off-white with a dark-green main button in the light one. Brass,
-   as --highlight, marks the current item and small highlights; in light it is darker so
-   it reads as text on the pale background. */
+/* Sharp colours (2026-12-23, after Vercel and Linear): neutral black, white and greys with
+   high contrast, a black main button (white in the dark), and one saturated blue. The
+   blue, --highlight, marks the current item and small highlights; it is darker in light
+   so it reads as text on the pale background. */
 :root {
-  --background: #f5f4f0;
-  --foreground: #151a17;
+  --background: #fafafa;
+  --foreground: #0a0a0a;
   --card: #ffffff;
-  --card-foreground: #151a17;
+  --card-foreground: #0a0a0a;
   --popover: #ffffff;
-  --popover-foreground: #151a17;
-  --primary: #18211d;
-  --primary-foreground: #f5f4f0;
-  --secondary: #ebe9e3;
-  --secondary-foreground: #151a17;
-  --muted: #ebe9e3;
-  --muted-foreground: #5f6661;
-  --accent: #ebe9e3;
-  --accent-foreground: #151a17;
-  --highlight: #8a6a1e;
+  --popover-foreground: #0a0a0a;
+  --primary: #0a0a0a;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f0f0;
+  --secondary-foreground: #0a0a0a;
+  --muted: #f0f0f0;
+  --muted-foreground: #666666;
+  --accent: #f0f0f0;
+  --accent-foreground: #0a0a0a;
+  --highlight: #0062e0;
   /* Caution, quieter than destructive: "trained yesterday", "watch out for". */
   --warning: #b45309;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #e3e1da;
-  --input: #d9d6ce;
-  --ring: #8a6a1e;
-  --chart-1: #8a6a1e;
-  --chart-2: #5f6661;
-  --chart-3: #3d4540;
-  --chart-4: #b9b5aa;
-  --chart-5: #18211d;
+  --border: #e5e5e5;
+  --input: #d4d4d4;
+  --ring: #0062e0;
+  --chart-1: #0062e0;
+  --chart-2: #666666;
+  --chart-3: #404040;
+  --chart-4: #b3b3b3;
+  --chart-5: #0a0a0a;
   --radius: 0.75rem;
-  --sidebar: #efede8;
-  --sidebar-foreground: #151a17;
-  --sidebar-primary: #18211d;
-  --sidebar-primary-foreground: #f5f4f0;
-  --sidebar-accent: #e5e3dc;
-  --sidebar-accent-foreground: #151a17;
-  --sidebar-border: #e3e1da;
-  --sidebar-ring: #8a6a1e;
+  --sidebar: #f5f5f5;
+  --sidebar-foreground: #0a0a0a;
+  --sidebar-primary: #0a0a0a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f0f0f0;
+  --sidebar-accent-foreground: #0a0a0a;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #0062e0;
   /* Cards stand off the page with a hairline and a soft shadow (the refresh, 2026-11-06). */
-  --card-border: #e6e3db;
-  --card-shadow: 0 1px 2px rgb(21 26 23 / 0.05);
+  --card-border: #e5e5e5;
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
   --card-sheen: transparent;
 }
 
 .dark {
-  /* Darker and sharper (2026-11-06): near-black page, cards a step up, crisp hairlines. */
-  --background: #030404;
-  --foreground: #f1eee7;
-  --card: #0b0d0c;
-  --card-foreground: #f1eee7;
-  --popover: #0d0f0e;
-  --popover-foreground: #f1eee7;
-  --primary: #c9a758;
-  --primary-foreground: #030404;
-  --secondary: #121514;
-  --secondary-foreground: #f1eee7;
-  --muted: #111413;
-  --muted-foreground: #8f9993;
-  --accent: #141716;
-  --accent-foreground: #f1eee7;
-  --highlight: #c9a758;
+  /* A black page, cards a step up, crisp hairlines, and a white main button. */
+  --background: #000000;
+  --foreground: #ededed;
+  --card: #0a0a0a;
+  --card-foreground: #ededed;
+  --popover: #0a0a0a;
+  --popover-foreground: #ededed;
+  --primary: #ededed;
+  --primary-foreground: #000000;
+  --secondary: #1a1a1a;
+  --secondary-foreground: #ededed;
+  --muted: #1a1a1a;
+  --muted-foreground: #a1a1a1;
+  --accent: #1a1a1a;
+  --accent-foreground: #ededed;
+  --highlight: #3291ff;
   --warning: #f59e0b;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: #1a1e1c;
-  --input: #262b28;
-  --ring: #c9a758;
-  --chart-1: #c9a758;
-  --chart-2: #8b958f;
-  --chart-3: #5c6660;
-  --chart-4: #3a443f;
-  --chart-5: #e6e4dd;
-  --sidebar: #060707;
-  --sidebar-foreground: #f1eee7;
-  --sidebar-primary: #c9a758;
-  --sidebar-primary-foreground: #030404;
-  --sidebar-accent: #111413;
-  --sidebar-accent-foreground: #f1eee7;
-  --sidebar-border: #161a18;
-  --sidebar-ring: #c9a758;
-  --card-border: rgb(241 238 231 / 0.08);
+  --border: #1f1f1f;
+  --input: #2e2e2e;
+  --ring: #3291ff;
+  --chart-1: #3291ff;
+  --chart-2: #a1a1a1;
+  --chart-3: #707070;
+  --chart-4: #454545;
+  --chart-5: #ededed;
+  --sidebar: #050505;
+  --sidebar-foreground: #ededed;
+  --sidebar-primary: #ededed;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #1a1a1a;
+  --sidebar-accent-foreground: #ededed;
+  --sidebar-border: #1f1f1f;
+  --sidebar-ring: #3291ff;
+  --card-border: rgb(255 255 255 / 0.1);
   --card-shadow: none;
   --card-sheen: none;
 }
@@ -150,7 +150,7 @@
    asset-type.ts), so colour follows the entity, never its rank. Dark values are their
    own steps, not an automatic flip. */
 :root {
-  --viz-grid: #e3e1da;
+  --viz-grid: #e5e5e5;
   --viz-1: #2a78d6;
   --viz-2: #eb6834;
   --viz-3: #1baf7a;
@@ -159,12 +159,13 @@
   --viz-6: #008300;
   --viz-7: #4a3aa7;
   --viz-8: #e34948;
-  --viz-good: #006300;
-  --viz-bad: #d03b3b;
+  /* Up and down: a sharp green and red, which Mats prefers to muted ones. */
+  --viz-good: #007d2c;
+  --viz-bad: #d8201a;
 }
 
 .dark {
-  --viz-grid: #161a18;
+  --viz-grid: #1f1f1f;
   --viz-1: #3987e5;
   --viz-2: #d95926;
   --viz-3: #199e70;
@@ -173,8 +174,8 @@
   --viz-6: #008300;
   --viz-7: #9085e9;
   --viz-8: #e66767;
-  --viz-good: #0ca30c;
-  --viz-bad: #d03b3b;
+  --viz-good: #1fd65f;
+  --viz-bad: #ff5147;
 }
 
 @layer base {
@@ -202,6 +203,7 @@ html[data-typing]:has([data-slot="sheet-content"]) #root {
   line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 /* Every card: a hairline and a soft shadow, and in the dark a faint sheen at the top, so
@@ -211,6 +213,11 @@ html[data-typing]:has([data-slot="sheet-content"]) #root {
     border: 1px solid var(--card-border);
     background-image: var(--card-sheen);
     box-shadow: var(--card-shadow);
+  }
+
+  /* The line under a section's heading: clear of its descenders. */
+  .section-title + p {
+    margin-top: 0.25rem;
   }
 }
 

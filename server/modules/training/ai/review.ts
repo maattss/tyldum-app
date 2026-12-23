@@ -43,6 +43,9 @@ Change the next session when what was logged calls for it:
 - Something hurts: a swap or less load for what it affects, until notes say it is fine.
 - A lift stalled for weeks: a different approach (rep range, variation, a lighter
   week for it).
+- Runs have no rule: you move them on. Compare the time, distance and pace with the last
+  ones of the same kind. Going well: a little more time, or a slightly faster pace, said
+  in the exercise's notes. Slower or heavy: hold it, or ease it. Easy runs stay easy.
 - What was planned but not done (PLANNED BUT NOT DONE): an exercise left out of the
   workout just finished, or not done at all for weeks, is not to be forgotten. Bring the
   ones that matter for the goal into the next session in place of what was done often or

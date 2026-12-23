@@ -1,7 +1,15 @@
 import { addDays, type IsoDate, startOfIsoWeek } from "./dates.js";
 
-/** Sessions a week that count towards the streak: the low end of the aim of 2–3. */
+/** Sessions a week that count towards the streak: the least a good week has. */
 export const WEEKLY_AIM = 2;
+
+/** Programs built on three sessions a week, every week; the others take two or three. */
+const THREE_A_WEEK: readonly string[] = ["winter-2027"];
+
+/** The sessions a week to aim for in a program: "3", or "2–3". */
+export function weeklyAim(slug: string | null | undefined): string {
+  return slug && THREE_A_WEEK.includes(slug) ? "3" : "2–3";
+}
 
 /**
  * The days trained in the week of `on` (Monday first, no repeats), and how many weeks in a

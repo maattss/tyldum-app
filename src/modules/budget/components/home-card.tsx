@@ -48,7 +48,7 @@ export default function BudgetHomeCard() {
   const t = useMessages(messages);
   const common = useMessages(budgetMessages);
 
-  if (assets.isPending || finances.isPending || items.isPending) {
+  if (assets.isPending || finances.isPending || items.isPending || rentals.isPending) {
     return <Skeleton className="h-44 rounded-card" />;
   }
 
@@ -63,7 +63,11 @@ export default function BudgetHomeCard() {
   const move = lastMove(portfolio.netWorthSeries(window));
   const delta = move?.delta ?? null;
   const since = move ? window[move.fromIndex] : undefined;
-  const plan = planFor(householdItems(items.data, portfolio, rentals.data?.events ?? [], now), now);
+  // Without the rentals (an empty month, a one-off cost) the month's figure would be wrong,
+  // so it is left out.
+  const plan = rentals.isError
+    ? null
+    : planFor(householdItems(items.data, portfolio, rentals.data.events, now), now);
   const previousClosed = finances.data.some((row) => monthKey(row) === monthKey(previous));
   const Arrow = delta !== null && delta < 0 ? ArrowDownRight : ArrowUpRight;
   const netWorth = portfolio.netWorth(now);
@@ -106,7 +110,7 @@ export default function BudgetHomeCard() {
         )}
       </Link>
 
-      {plan.income > 0 && (
+      {plan !== null && plan.income > 0 && (
         <div className="mt-4 flex items-baseline justify-between gap-3 border-t pt-3 text-sm">
           <span className="text-muted-foreground">{t.freeThisMonth(monthName(now, locale))}</span>
           <span className="font-medium tabular-nums">{kr(plan.free)}</span>

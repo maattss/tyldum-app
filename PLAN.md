@@ -51,6 +51,13 @@ Mats alone: programs, profile and content are his, not a product for others.
   last time each was done, and exercises not done at all, so a skipped exercise is
   carried into a later session and an optional run left for weeks is raised. Neste økt
   shows when each other session was last done.
+  Runs count as much as lifts (2026-12-23): time, distance and pace reach the coach, the
+  review and the memory, show under progress, and the last run shows in the logger. Rest
+  comes after a superset's round, not between its exercises, and not after a run. The
+  rest, removed sets and the finish's rating and notes are kept on the phone
+  (`workout-keep.ts`) until the workout ends, and the screen stays on while it is open.
+  The aim shown is 3 a week for `winter-2027`, else 2-3; the streak counts from 2. The
+  session's overview is folded under a bar of the sets done.
   **Vinter 2026/27** from 20 October (Volum, Tung styrke 1 from 1 December,
   Lett uke (jul) from 21 December, Tung styrke 2 from 28 December, Overgang og fart from
   1 March); loaded in production. **Vinter 2027: muskel og kondis** (`winter-2027`, asked
@@ -238,7 +245,7 @@ closing the app (`src/modules/training/set-outbox.ts`).
    Lighthouse on throttled 4G: INP under 200 ms, CLS under 0.05, LCP under 2.5 s.
 
 Mats chose Vercel's _feel_ only: the app keeps its look (Barlow, brass, the dark theme),
-with small adjustments where they help. The menu keeps its layout (a) for now.
+with small adjustments where they help (its colours too since 2026-12-23). The menu keeps its layout (a) for now.
 
 Steps 1 and 2 done 2026-11-05: the tab bar is never rebuilt, one pill slides to the
 current tab and follows the tap at once, with a solid background instead of the blur;
@@ -318,9 +325,11 @@ from a video. Known so far:
 Sketches: https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd. Dark and light themes as
 tokens in `src/index.css`; Barlow Condensed for headings and figures, Barlow for text;
 one `page-title` size. Lists with thin dividers; home is cards (2026-11-06), other pages at
-most one card per screen. Brass
-(`--highlight`) only for the main button, the current navigation item and small
-highlights, never large surfaces. On a phone one floating tab bar (hidden during a
+most one card per screen. Sharp
+colours after Vercel and Linear (Mats, 2026-12-23, in place of brass and warm tones):
+neutral black, white and greys, the main button black (white in the dark), and one blue
+(`--highlight`) only for the current navigation item and small highlights, never large
+surfaces. The app icon is still brass. On a phone one floating tab bar (hidden during a
 workout): the modules on home, home plus the module's pages inside one; tapping the
 current tab scrolls to the top. Rows answer a tap with `tap`, buttons with `press`;
 nothing relies on hover. The sign-in page never names the
@@ -342,7 +351,7 @@ same file name, and its PLAN.md lists the same. Shared now (2026-11-06):
   says otherwise, `csrf()`, the security headers in `vercel.json`.
 - **Data:** `server/db/owned.ts` and `server/db/columns.ts`, tests against PGlite.
 - **UI:** the shadcn primitives, the `index.css` utilities, `PageHeader`, `BackLink`,
-  `HomeCard`, `NavigationProgress`, the tab bar; work uses steel where this app uses brass.
+  `HomeCard`, `NavigationProgress`, the tab bar; work uses steel where this app uses blue.
 - **CI and ops:** check, migrations match the schema, test, build; Neon preview-branch
   cleanup; Speed Insights.
 

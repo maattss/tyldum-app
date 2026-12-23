@@ -18,6 +18,7 @@ with nothing in it:
 
 Lifts: per main exercise, the best recent top set, the trend (rising, stalled since
 when, dropping) and what is planned next.
+Runs: per kind of run, the latest time, distance and pace, and how it is going.
 Body: what hurts or has hurt, since when, what was swapped or avoided for it, and
 whether it is getting better. Drop it once it has been fine for a few weeks.
 How sessions go: patterns in effort, energy and sleep, and how they relate to results.
@@ -43,7 +44,7 @@ export async function updateMemory(
   const answer = await generateStructured(model, {
     system: `${MEMORY_PROMPT}\n\nLANGUAGE\n\n${
       locale === "no"
-        ? 'Write in Norwegian (bokmål), with the sections named "Løft", "Kroppen", "Hvordan øktene går", "Preferanser" and "Mål og datoer".'
+        ? 'Write in Norwegian (bokmål), with the sections named "Løft", "Løping", "Kroppen", "Hvordan øktene går", "Preferanser" and "Mål og datoer".'
         : "Write in English, with the sections named as above."
     } Exercise names as the user's log has them.`,
     prompt: ["MEMORY SO FAR:", memory ?? "Nothing yet.", "", "NEW:", event].join("\n"),

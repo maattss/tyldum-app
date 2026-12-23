@@ -162,14 +162,14 @@ function TabLink({ tab: { to, label, icon: Icon, current } }: { tab: Tab }) {
       }}
       className={cn(
         // Above the pill, which marks the current one.
-        "press relative flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl transition-colors",
+        "press relative flex h-13 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl transition-colors",
         current ? "text-highlight" : "text-muted-foreground active:bg-muted/40",
       )}
     >
       <Icon className="size-[22px]" />
       <span
         className={cn(
-          "max-w-full truncate px-0.5 text-[10px] leading-none",
+          "max-w-full truncate px-0.5 text-[11px] leading-[1.3]",
           current && "font-semibold",
         )}
       >

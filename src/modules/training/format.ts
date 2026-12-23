@@ -43,6 +43,11 @@ export function formatDistance(meters: number, locale: Locale): string {
   return meters >= 1000 ? `${formatNumber(meters / 1000, locale)} km` : `${meters} m`;
 }
 
+/** "5:21 /km", from seconds a kilometre. */
+export function formatPace(pace: number): string {
+  return `${Math.floor(pace / 60)}:${String(pace % 60).padStart(2, "0")} /km`;
+}
+
 type Targets = {
   targetSets: number | null;
   targetReps: string | null;

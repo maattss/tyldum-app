@@ -51,3 +51,30 @@ export function currentExercise(
     (picked && nextInGroup(entries, picked))?.key ?? (first && nextInGroup(entries, first))?.key
   );
 }
+
+/**
+ * Whether to rest once a set of the exercise is logged (`entries` as they are before it).
+ * Not between the exercises of a superset: the rest comes when every member has done the
+ * round. And not after the workout's last set.
+ */
+export function restsAfter(entries: readonly Entry[], key: string): boolean {
+  const after = entries.map((entry) =>
+    entry.key === key ? { ...entry, sets: [...entry.sets, null] } : entry,
+  );
+  const done = after.find((entry) => entry.key === key);
+  const letter = done?.target?.superset;
+
+  return (
+    after.some(setsLeft) &&
+    !(
+      letter &&
+      after.some(
+        (other) =>
+          other !== done &&
+          other.target?.superset === letter &&
+          setsLeft(other) &&
+          other.sets.length < done.sets.length,
+      )
+    )
+  );
+}

@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -43,6 +43,7 @@ import {
   formatDistance,
   formatDuration,
   formatNumber,
+  formatPace,
   formatWeight,
   parseDecimal,
 } from "../format";
@@ -60,14 +61,19 @@ import {
   type WorkoutDetail,
   type WorkoutExercise,
 } from "../queries";
-import { currentExercise, plannedSets, setsLeft } from "../domain/current";
+import { currentExercise, plannedSets, restsAfter, setsLeft } from "../domain/current";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
 import { previousSetKey } from "../domain/logged-set";
+import { paceOf } from "../domain/runs";
 import { onStack, stackFor } from "../domain/weight-stacks";
 import { BackLink } from "@/components/back-link";
+import { useWakeLock } from "@/lib/use-wake-lock";
+import { dropKept, useKept } from "../workout-keep";
 
 /** Rest after a set when the program does not say. */
 const DEFAULT_REST_SECONDS = 90;
+
+type Rest = { seconds: number; startedAt: number };
 
 const en = {
   back: "Training",
@@ -226,12 +232,22 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
   const { locale } = useLocale();
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
-  const [rest, setRest] = useState<{ seconds: number; startedAt: number } | null>(null);
-  const [finishing, setFinishing] = useState(false);
+  // Kept on the phone, so a rest goes on while another page is open or the app restarts.
+  const [rest, setRest] = useKept<Rest | null>(
+    workout.id,
+    "rest",
+    null,
+    (kept) => kept === null || Date.now() < kept.startedAt + kept.seconds * 1000,
+  );
+  // In the address, so the phone's own way back leads to the sets, not out of the workout.
+  const [params, setParams] = useSearchParams();
+  const finishing = workout.state === "in_progress" && params.has("finish");
   // Exercises picked to add, shown until their first set makes them part of the workout.
   const [picked, setPicked] = useState<WorkoutExercise["exercise"][]>([]);
   const shown = workout.exercises.map((entry) => entry.exercise.id);
-  const [counts, count] = useSetCounts(workout.id);
+  // Sets added or removed for today, by the exercise's key. One removed that was never
+  // logged lets the exercise count as done with fewer; the plan is left as it was.
+  const [counts, setCounts] = useKept<Record<string, number>>(workout.id, "sets", {});
   const entries: WorkoutExercise[] = [
     ...workout.exercises,
     ...picked
@@ -247,15 +263,17 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
   ].map((entry) =>
     counts[entry.key] === undefined ? entry : { ...entry, planned: counts[entry.key] },
   );
-  const [chosen, choose] = useChosen(workout.id);
+  const [chosen, choose] = useKept<string | null>(workout.id, "chosen", null);
   // Where you are: the exercise chosen with "Do now", else the first with a planned set
   // still to log (see currentExercise). Its "Log set" is the one main button on the page
-  // (brass in dark), and the others step back; once every planned set is logged,
+  // (white in dark), and the others step back; once every planned set is logged,
   // finishing is the main button instead.
   const current = workout.state === "in_progress" ? currentExercise(entries, chosen) : undefined;
   const complete = useFinishWorkout(workout.id);
   const discard = useDeleteWorkout();
   const navigate = useNavigate();
+
+  useWakeLock(workout.state === "in_progress");
 
   function reopen() {
     complete.mutate(
@@ -271,7 +289,10 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
 
   function remove() {
     discard.mutate(workout.id, {
-      onSuccess: () => void navigate("/training"),
+      onSuccess: () => {
+        dropKept(workout.id);
+        void navigate("/training");
+      },
       onError: () => toast.error(common.saveFailed),
     });
   }
@@ -280,41 +301,58 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
     complete.mutate(
       { state: "skipped" },
       {
-        onSuccess: () => toast.success(t.skipped),
+        onSuccess: () => {
+          setRest(null);
+          dropKept(workout.id);
+          toast.success(t.skipped);
+        },
         onError: () => toast.error(common.saveFailed),
       },
     );
   }
 
+  // The same as the phone's way back, unless the finish page is where the visit began.
+  function closeFinish() {
+    if ((window.history.state?.idx ?? 0) > 0) {
+      void navigate(-1);
+    } else {
+      setParams({}, { replace: true });
+    }
+  }
+
   // Finishing is a page of its own: how hard it was and any notes, then done.
   if (finishing) {
-    return <FinishView workout={workout} onClose={() => setFinishing(false)} />;
+    return <FinishView workout={workout} onClose={closeFinish} />;
   }
 
   return (
     <>
       <div className="mb-5">
         <p className="text-muted-foreground text-sm">{formatDay(workout.performedOn, locale)}</p>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="page-title">
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="page-title min-w-0">
             {workout.label}: {workout.name}
           </h1>
-          <div className="flex items-center gap-2">
-            <StatusBadge state={workout.state} />
-            {workout.state === "in_progress" && <WorkoutCoach workoutId={workout.id} />}
+          {/* In progress is plain to see from the sets, so only the others are named. */}
+          <div className="shrink-0">
+            {workout.state === "in_progress" ? (
+              <WorkoutCoach workoutId={workout.id} />
+            ) : (
+              <StatusBadge state={workout.state} className="mt-2" />
+            )}
           </div>
         </div>
         {workout.changedForToday && (
           <p className="text-highlight mt-1 text-sm">{t.changedForToday}</p>
         )}
         {workout.sessionNotes && (
-          <p className="text-muted-foreground mt-1 text-sm">{workout.sessionNotes}</p>
+          <p className="text-muted-foreground mt-1.5 text-sm">{workout.sessionNotes}</p>
         )}
         {workout.notes && <p className="text-muted-foreground mt-1 text-sm">{workout.notes}</p>}
       </div>
 
       {workout.state === "in_progress" && entries.length > 1 && (
-        <Overview entries={entries} current={current} />
+        <Overview workoutId={workout.id} entries={entries} current={current} />
       )}
 
       {/* Two columns from lg up: a desktop sees half the scrolling, and each card is still
@@ -328,12 +366,16 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
               open={workout.state === "in_progress"}
               current={entry.key === current}
               onChoose={() => choose(entry.key)}
-              onCount={(planned) => count(entry.key, planned)}
+              onCount={(planned) => setCounts({ ...counts, [entry.key]: planned })}
               onLogged={() =>
-                setRest({
-                  seconds: entry.target?.restSeconds ?? DEFAULT_REST_SECONDS,
-                  startedAt: Date.now(),
-                })
+                setRest(
+                  setKind(entry) !== "cardio" && restsAfter(entries, entry.key)
+                    ? {
+                        seconds: entry.target?.restSeconds ?? DEFAULT_REST_SECONDS,
+                        startedAt: Date.now(),
+                      }
+                    : null,
+                )
               }
             />
           </li>
@@ -361,7 +403,7 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
                   // The finish page replaces the logger; a rest still running would
                   // otherwise announce itself on the way back.
                   setRest(null);
-                  setFinishing(true);
+                  setParams({ finish: "" });
                 }}
               >
                 <Check />
@@ -413,124 +455,117 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
   );
 }
 
-/**
- * The exercise chosen with "Do now", kept for the visit (sessionStorage) so a reload in
- * the gym does not move the main button back to the first unfinished exercise.
- */
-function useChosen(workoutId: number) {
-  const key = `tyldum-workout-${workoutId}-chosen`;
-  const [chosen, setChosen] = useState<string | null>(() => {
-    try {
-      return sessionStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  });
-
-  function choose(entryKey: string) {
-    setChosen(entryKey);
-    try {
-      sessionStorage.setItem(key, entryKey);
-    } catch {
-      // Private mode or blocked storage: chosen for as long as the page is open.
-    }
-  }
-
-  return [chosen, choose] as const;
-}
-
-/**
- * Sets added to or removed from an exercise for today, by its key, kept for the visit
- * like the chosen exercise. A set removed that was never logged lets the exercise count
- * as done with fewer sets than planned; the plan itself is left as it was.
- */
-function useSetCounts(workoutId: number) {
-  const key = `tyldum-workout-${workoutId}-sets`;
-  const [counts, setCounts] = useState<Record<string, number>>(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem(key) ?? "{}") as Record<string, number>;
-    } catch {
-      return {};
-    }
-  });
-
-  function count(entryKey: string, planned: number) {
-    const next = { ...counts, [entryKey]: planned };
-    setCounts(next);
-    try {
-      sessionStorage.setItem(key, JSON.stringify(next));
-    } catch {
-      // Private mode or blocked storage: kept for as long as the page is open.
-    }
-  }
-
-  return [counts, count] as const;
-}
-
 /** The element id an exercise's card is scrolled to from the overview. */
 const anchor = (entry: WorkoutExercise) => `exercise-${entry.key}`;
 
 /**
- * The session at a glance: each exercise in one line with its sets done of planned,
- * ticked when done and marked when current; a tap scrolls to its card.
+ * The session at a glance: the sets done of all planned, over a thin bar, so the exercise
+ * you are on is on the screen from the start. A tap unfolds the exercises, each with its
+ * sets, ticked when done and marked when current; a tap on one scrolls to its card.
  */
-function Overview({ entries, current }: { entries: WorkoutExercise[]; current?: string }) {
+function Overview({
+  workoutId,
+  entries,
+  current,
+}: {
+  workoutId: number;
+  entries: WorkoutExercise[];
+  current?: string;
+}) {
   const { locale } = useLocale();
   const t = useMessages(messages);
+  const [open, setOpen] = useKept(workoutId, "overview", false);
+  const planned = entries.reduce((sum, entry) => sum + plannedSets(entry), 0);
+  // Extra sets on one exercise do not make up for those left on another.
+  const done = entries.reduce(
+    (sum, entry) => sum + Math.min(entry.sets.length, plannedSets(entry)),
+    0,
+  );
+  const now = entries.find((entry) => entry.key === current);
 
   return (
-    <nav aria-label={t.overview} className="mb-6">
-      <ol className="divide-y border-y">
-        {entries.map((entry) => {
-          const planned = plannedSets(entry);
-          const done = !setsLeft(entry);
-          const now = entry.key === current;
-
-          return (
-            <li key={entry.key}>
-              <button
-                type="button"
-                aria-current={now ? "step" : undefined}
-                className="tap hover:text-highlight flex min-h-11 w-full items-center gap-3 text-left"
-                onClick={() =>
-                  document
-                    .getElementById(anchor(entry))
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
-              >
-                <span className="flex size-5 shrink-0 items-center justify-center">
-                  {done ? (
-                    <Check className="text-highlight size-4" />
-                  ) : (
-                    now && <span className="bg-highlight size-2 rounded-full" />
-                  )}
-                </span>
-                <span
-                  className={cn(
-                    "min-w-0 flex-1 truncate text-sm",
-                    done && "text-muted-foreground",
-                    now && "font-semibold",
-                  )}
-                >
-                  {entry.target?.superset && (
-                    <span className="text-highlight mr-1.5 text-xs font-semibold">
-                      {entry.target.superset}
-                    </span>
-                  )}
-                  {exerciseName(entry.exercise.name, locale)}
-                </span>
-                <span
-                  className="text-muted-foreground text-sm tabular-nums"
-                  aria-label={t.setsDone(entry.sets.length, planned)}
-                >
-                  {entry.sets.length}/{planned}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+    <nav aria-label={t.overview} className="mb-5">
+      <button
+        type="button"
+        aria-expanded={open}
+        className="tap flex min-h-11 w-full items-center gap-3 text-left text-sm"
+        onClick={() => setOpen(!open)}
+      >
+        <span className="font-medium tabular-nums">{t.setsDone(done, planned)}</span>
+        <span className="text-muted-foreground min-w-0 flex-1 truncate text-right">
+          {now && exerciseName(now.exercise.name, locale)}
+        </span>
+        <ChevronDown
+          className={cn(
+            "text-muted-foreground size-4 shrink-0 transition-transform",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      <div aria-hidden className="bg-border h-[3px] overflow-hidden rounded-full">
+        <div
+          className="bg-highlight h-full rounded-full transition-[width] duration-300 ease-out"
+          style={{ width: `${planned > 0 ? (done / planned) * 100 : 0}%` }}
+        />
+      </div>
+      {open && (
+        <ol className="divide-y border-b">
+          {entries.map((entry) => (
+            <OverviewRow key={entry.key} entry={entry} now={entry.key === current} />
+          ))}
+        </ol>
+      )}
     </nav>
+  );
+}
+
+function OverviewRow({ entry, now }: { entry: WorkoutExercise; now: boolean }) {
+  const { locale } = useLocale();
+  const t = useMessages(messages);
+  const planned = plannedSets(entry);
+  const done = !setsLeft(entry);
+
+  return (
+    <li>
+      <button
+        type="button"
+        aria-current={now ? "step" : undefined}
+        className="tap hover:text-highlight flex min-h-11 w-full items-center gap-3 text-left"
+        onClick={() =>
+          document
+            .getElementById(anchor(entry))
+            ?.scrollIntoView({ behavior: "smooth", block: "start" })
+        }
+      >
+        <span className="flex size-5 shrink-0 items-center justify-center">
+          {done ? (
+            <Check className="text-highlight size-4" />
+          ) : (
+            now && <span className="bg-highlight size-2 rounded-full" />
+          )}
+        </span>
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-sm",
+            done && "text-muted-foreground",
+            now && "font-semibold",
+          )}
+        >
+          {entry.target?.superset && (
+            <span className="text-highlight mr-1.5 text-xs font-semibold">
+              {entry.target.superset}
+            </span>
+          )}
+          {exerciseName(entry.exercise.name, locale)}
+        </span>
+        <span
+          className="text-muted-foreground text-sm tabular-nums"
+          aria-label={t.setsDone(entry.sets.length, planned)}
+        >
+          {entry.sets.length}/{planned}
+        </span>
+      </button>
+    </li>
   );
 }
 
@@ -602,6 +637,9 @@ function ExerciseCard({
   const highestLogged = entry.sets.reduce((max, set) => Math.max(max, set.setNumber), 0);
   const rows = open ? Math.max(planned, highestLogged) : highestLogged;
   const targets = target ? describeTargets({ ...target, targetWeightKg: null }, locale) : "";
+  // A run or a hold goes by its time (and distance): there is no weight to suggest.
+  const lastTimed =
+    kind === "strength" ? undefined : entry.last.find((set) => set.durationSeconds !== null);
   const weighed = entry.last.filter((set) => set.weightKg !== null);
   const added = addsToBodyweight(entry.exercise.name);
   // One set at a time: the first not yet logged is open for logging, the rest wait.
@@ -686,6 +724,11 @@ function ExerciseCard({
               suggestion.reason === "coach") && (
               <span className="text-muted-foreground text-xs">{t[suggestion.reason]}</span>
             )}
+          </p>
+        )}
+        {open && lastTimed && (
+          <p className="text-muted-foreground mt-0.5 text-sm tabular-nums">
+            {t.last}: {describeLogged(lastTimed, kind, locale, added)}
           </p>
         )}
         {target?.notes && <p className="text-muted-foreground mt-1 text-xs">{target.notes}</p>}
@@ -820,7 +863,7 @@ function parseDraft(draft: Draft, kind: SetKind) {
   return { reps, weightKg: weight, rpe };
 }
 
-/** A logged set in one line: "5 × 100 kg", "0:45", or "30 min · 5 km". */
+/** A logged set in one line: "5 × 100 kg", "0:45", or "30 min · 5 km · 6:00 /km". */
 function describeLogged(
   set: Pick<LoggedSet, "reps" | "weightKg" | "durationSeconds" | "distanceMeters">,
   kind: SetKind,
@@ -830,9 +873,12 @@ function describeLogged(
   const weight = set.weightKg === null ? null : formatWeight(set.weightKg, locale, added);
 
   if (kind === "cardio") {
+    const pace = paceOf(set);
+
     return [
       set.durationSeconds ? formatDuration(set.durationSeconds) : null,
       set.distanceMeters ? formatDistance(set.distanceMeters, locale) : null,
+      pace === null ? null : formatPace(pace),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -1185,8 +1231,9 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
   const { locale } = useLocale();
   const t = useMessages(messages);
   const common = useMessages(trainingMessages);
-  const [rating, setRating] = useState<number | null>(workout.rating);
-  const [notes, setNotes] = useState(workout.notes ?? "");
+  // Kept as typed, so a look back at the sets, or the app closing, does not lose it.
+  const [rating, setRating] = useKept<number | null>(workout.id, "rating", workout.rating);
+  const [notes, setNotes] = useKept(workout.id, "notes", workout.notes ?? "");
   const complete = useFinishWorkout(workout.id);
   const navigate = useNavigate();
   const logged = workout.exercises.reduce((count, entry) => count + entry.sets.length, 0);
@@ -1202,6 +1249,7 @@ function FinishView({ workout, onClose }: { workout: WorkoutDetail; onClose: () 
       {
         // Back to the front page and the next session, not the workout just finished.
         onSuccess: () => {
+          dropKept(workout.id);
           toast.success(t.completed);
           void navigate("/training");
         },
