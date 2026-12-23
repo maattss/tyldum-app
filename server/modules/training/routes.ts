@@ -74,7 +74,7 @@ import {
   startWorkout,
   suggestedWeights,
   updateSet,
-  liftProgress,
+  trainingProgress,
   workoutDetail,
   workoutWithSets,
 } from "./repositories/workouts.js";
@@ -262,7 +262,7 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
         listExercises(db, userId),
         golfSummary(db, userId),
         getMemory(db, userId),
-        liftProgress(db, userId, done.performedOn),
+        trainingProgress(db, userId, done.performedOn),
         suggestedWeights(db, userId, current.phase, next.exercises, done.performedOn),
       ]);
       const review = await reviewWorkout(
@@ -601,11 +601,11 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
         return c.json({ exercise }, 201);
       })
 
-      // How each lift has gone over the last weeks.
+      // How each lift and each kind of run has gone over the last weeks.
       .get("/progress", day, async (c) => {
         const on = c.req.valid("query").on ?? today();
 
-        return c.json({ lifts: await liftProgress(database(), c.get("userId"), on) });
+        return c.json(await trainingProgress(database(), c.get("userId"), on));
       })
 
       .get("/coach", async (c) => {
@@ -635,7 +635,7 @@ export function trainingRoutes({ database, model, defer }: Dependencies) {
             golfSummary(db, userId),
             workoutId === undefined ? null : workoutDetail(db, userId, workoutId),
             getMemory(db, userId),
-            liftProgress(db, userId, on),
+            trainingProgress(db, userId, on),
             ahead && current.phase
               ? suggestedWeights(db, userId, current.phase, ahead.exercises, on)
               : {},

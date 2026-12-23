@@ -166,7 +166,7 @@ export function AccountPage() {
     <div className="max-w-3xl space-y-6">
       <PageHeader title={shell.account} />
 
-      <section className="-mt-4 flex items-center gap-4">
+      <section className="flex items-center gap-4">
         <Avatar className="size-16" />
         <div className="min-w-0">
           <h2 className="truncate font-medium">{session?.user.name}</h2>

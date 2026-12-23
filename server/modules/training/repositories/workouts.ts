@@ -23,8 +23,9 @@ import type { IsoDate } from "../../../../src/modules/training/domain/dates.js";
 import {
   liftPoints,
   liftTrend,
-  type LiftWorkout,
+  type LiftSet,
 } from "../../../../src/modules/training/domain/progress.js";
+import { runPoints, type RunSet } from "../../../../src/modules/training/domain/runs.js";
 import {
   type SetLog,
   suggestWeight,
@@ -228,6 +229,8 @@ async function withSets(db: Database, list: Workout[]) {
           exercise: exercises.name,
           reps: loggedSets.reps,
           weightKg: loggedSets.weightKg,
+          durationSeconds: loggedSets.durationSeconds,
+          distanceMeters: loggedSets.distanceMeters,
           rpe: loggedSets.rpe,
           notes: loggedSets.notes,
         })
@@ -251,6 +254,9 @@ async function withSets(db: Database, list: Workout[]) {
 /** The phase a session belongs to: which sets count, and whether it is a deload. */
 type PhaseScope = { id: number; deload: boolean };
 
+/** A set as last logged: what the progression rule reads, and a run's time and distance. */
+type LastSet = SetLog & RunSet;
+
 /**
  * The sets logged for each exercise the last time it was done before a workout, among
  * completed workouts matching `scope`.
@@ -261,8 +267,8 @@ async function lastSets(
   scope: SQL | undefined,
   before: Pick<Workout, "performedOn" | "id">,
   exerciseIds: number[],
-): Promise<Map<number, SetLog[]>> {
-  const sets = new Map<number, SetLog[]>();
+): Promise<Map<number, LastSet[]>> {
+  const sets = new Map<number, LastSet[]>();
 
   if (exerciseIds.length === 0) {
     return sets;
@@ -274,6 +280,8 @@ async function lastSets(
       workoutId: workouts.id,
       reps: loggedSets.reps,
       weightKg: loggedSets.weightKg,
+      durationSeconds: loggedSets.durationSeconds,
+      distanceMeters: loggedSets.distanceMeters,
     })
     .from(loggedSets)
     .innerJoin(workouts, eq(loggedSets.workoutId, workouts.id))
@@ -302,7 +310,12 @@ async function lastSets(
     if (workoutId === row.workoutId) {
       sets.set(row.exerciseId, [
         ...(sets.get(row.exerciseId) ?? []),
-        { reps: row.reps, weightKg: row.weightKg },
+        {
+          reps: row.reps,
+          weightKg: row.weightKg,
+          durationSeconds: row.durationSeconds,
+          distanceMeters: row.distanceMeters,
+        },
       ]);
     }
   }
@@ -618,9 +631,10 @@ const PROGRESS_WEEKS = 16;
 /**
  * How each lift has gone over the last weeks: its best set per workout (as an estimated
  * one-rep max) and whether that is rising, stalled or falling. Lifts with two or more
- * weighted workouts, the most trained first.
+ * weighted workouts, the most trained first. And how each kind of run has gone, by its
+ * time, distance and pace.
  */
-export async function liftProgress(db: Database, userId: string, today: string) {
+export async function trainingProgress(db: Database, userId: string, today: string) {
   const since = new Date(`${today}T00:00:00Z`);
 
   since.setUTCDate(since.getUTCDate() - PROGRESS_WEEKS * 7);
@@ -629,10 +643,13 @@ export async function liftProgress(db: Database, userId: string, today: string) 
     .select({
       exerciseId: exercises.id,
       exercise: exercises.name,
+      modality: exercises.modality,
       workoutId: workouts.id,
       date: workouts.performedOn,
       reps: loggedSets.reps,
       weightKg: loggedSets.weightKg,
+      durationSeconds: loggedSets.durationSeconds,
+      distanceMeters: loggedSets.distanceMeters,
     })
     .from(loggedSets)
     .innerJoin(workouts, eq(loggedSets.workoutId, workouts.id))
@@ -644,25 +661,53 @@ export async function liftProgress(db: Database, userId: string, today: string) 
         gte(workouts.performedOn, since.toISOString().slice(0, 10)),
       ),
     );
-  const byLift = new Map<number, { name: string; workouts: Map<number, LiftWorkout> }>();
+  const byExercise = new Map<
+    number,
+    {
+      name: string;
+      cardio: boolean;
+      workouts: Map<number, { date: string; sets: (LiftSet & RunSet)[] }>;
+    }
+  >();
 
   for (const row of rows) {
-    const lift = byLift.get(row.exerciseId) ?? { name: row.exercise, workouts: new Map() };
-    const workout = lift.workouts.get(row.workoutId) ?? { date: row.date, sets: [] };
+    const exercise = byExercise.get(row.exerciseId) ?? {
+      name: row.exercise,
+      cardio: row.modality === "cardio",
+      workouts: new Map(),
+    };
+    const workout = exercise.workouts.get(row.workoutId) ?? { date: row.date, sets: [] };
 
-    workout.sets.push({ reps: row.reps, weightKg: row.weightKg });
-    lift.workouts.set(row.workoutId, workout);
-    byLift.set(row.exerciseId, lift);
+    workout.sets.push(row);
+    exercise.workouts.set(row.workoutId, workout);
+    byExercise.set(row.exerciseId, exercise);
   }
 
-  return [...byLift]
-    .map(([id, lift]) => {
-      const points = liftPoints([...lift.workouts.values()]);
+  const all = [...byExercise].map(([exerciseId, exercise]) => ({
+    exerciseId,
+    name: exercise.name,
+    cardio: exercise.cardio,
+    workouts: [...exercise.workouts.values()],
+  }));
+  const mostTrained = <T extends { name: string; points: unknown[] }>(a: T, b: T) =>
+    b.points.length - a.points.length || a.name.localeCompare(b.name);
 
-      return { exerciseId: id, name: lift.name, points, trend: liftTrend(points) };
-    })
-    .filter((lift) => lift.points.length >= 2)
-    .toSorted((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name));
+  return {
+    lifts: all
+      .filter(({ cardio }) => !cardio)
+      .map(({ exerciseId, name, workouts }) => {
+        const points = liftPoints(workouts);
+
+        return { exerciseId, name, points, trend: liftTrend(points) };
+      })
+      .filter((lift) => lift.points.length >= 2)
+      .toSorted(mostTrained),
+    runs: all
+      .filter(({ cardio }) => cardio)
+      .map(({ exerciseId, name, workouts }) => ({ exerciseId, name, points: runPoints(workouts) }))
+      .filter((run) => run.points.length > 0)
+      .toSorted(mostTrained),
+  };
 }
 
-export type LiftProgress = Awaited<ReturnType<typeof liftProgress>>[number];
+export type TrainingProgress = Awaited<ReturnType<typeof trainingProgress>>;

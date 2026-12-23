@@ -951,6 +951,46 @@ describe("the coach's memory", () => {
     deferred = [];
   };
 
+  test("a run's time and distance reach the coach, the progress and the next time", async () => {
+    const user = await newUser();
+    await loadProgram(db, user, winter2027);
+    const on = "2026-12-28";
+    const { phase } = await read(call(user, "GET", `/today?on=${on}`));
+    const session = phase.sessions.find((candidate: any) => candidate.label === "A");
+    const start = async (performedOn: string) => {
+      const { workout } = await read(
+        call(user, "POST", "/workouts", { sessionId: session.id, performedOn }),
+      );
+      return (await read(call(user, "GET", `/workouts/${workout.id}`))).workout;
+    };
+    const first = await start(on);
+
+    await call(user, "POST", `/workouts/${first.id}/sets`, {
+      exerciseId: byName(first, "Interval Run").exercise.id,
+      setNumber: 1,
+      durationSeconds: 900,
+      distanceMeters: 2500,
+    });
+    replies.push({ memory: "Runs:\n- Interval Run: 2.5 km" }, { note: "B som planlagt." });
+    await ask(user, "POST", `/workouts/${first.id}/finish`, { state: "completed" });
+    await settle();
+
+    // Both the memory and the review of the workout.
+    expect(prompts[0]).toContain("Interval Run: 15 min, 2.5 km (6:00 min/km)");
+    expect(prompts[1]).toContain("Interval Run: 2026-12-28 15 min, 2.5 km (6:00 min/km)");
+
+    const { runs } = await read(call(user, "GET", "/progress?on=2027-01-04"));
+    expect(runs).toEqual([
+      expect.objectContaining({
+        name: "Interval Run",
+        points: [{ date: on, durationSeconds: 900, distanceMeters: 2500, pace: 360 }],
+      }),
+    ]);
+    expect(byName(await start("2027-01-04"), "Interval Run").last).toEqual([
+      { reps: null, weightKg: null, durationSeconds: 900, distanceMeters: 2500 },
+    ]);
+  });
+
   test("folds in a finished workout with how it felt, and the coach reads it", async () => {
     const user = await withSeason();
     const a = await startNext(user, "2026-10-12");

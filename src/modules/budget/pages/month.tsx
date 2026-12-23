@@ -180,7 +180,7 @@ export function MonthPage() {
         <AmountsToggle />
       </PageHeader>
 
-      <nav className="mb-8 flex items-center gap-4" aria-label={t.title}>
+      <nav className="mb-8 flex max-w-md items-center justify-between gap-4" aria-label={t.title}>
         <Button asChild variant="outline" size="icon" aria-label={t.previousMonth}>
           <Link to={monthHref(addMonths(at, -1))}>
             <ChevronLeft />

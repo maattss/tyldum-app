@@ -114,9 +114,9 @@
   --popover-foreground: #f1eee7;
   --primary: #c9a758;
   --primary-foreground: #030404;
-  --secondary: #121514;
+  --secondary: #171b19;
   --secondary-foreground: #f1eee7;
-  --muted: #111413;
+  --muted: #171b19;
   --muted-foreground: #8f9993;
   --accent: #141716;
   --accent-foreground: #f1eee7;
@@ -159,8 +159,9 @@
   --viz-6: #008300;
   --viz-7: #4a3aa7;
   --viz-8: #e34948;
-  --viz-good: #006300;
-  --viz-bad: #d03b3b;
+  /* Up and down: a calm green and a brick red, in keeping with the rest. */
+  --viz-good: #2c6b4a;
+  --viz-bad: #b5432f;
 }
 
 .dark {
@@ -173,8 +174,8 @@
   --viz-6: #008300;
   --viz-7: #9085e9;
   --viz-8: #e66767;
-  --viz-good: #0ca30c;
-  --viz-bad: #d03b3b;
+  --viz-good: #6fbf8f;
+  --viz-bad: #e07a66;
 }
 
 @layer base {
@@ -202,6 +203,7 @@ html[data-typing]:has([data-slot="sheet-content"]) #root {
   line-height: 1.05;
   font-weight: 700;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 /* Every card: a hairline and a soft shadow, and in the dark a faint sheen at the top, so
@@ -211,6 +213,11 @@ html[data-typing]:has([data-slot="sheet-content"]) #root {
     border: 1px solid var(--card-border);
     background-image: var(--card-sheen);
     box-shadow: var(--card-shadow);
+  }
+
+  /* The line under a section's heading: clear of its descenders. */
+  .section-title + p {
+    margin-top: 0.25rem;
   }
 }
 

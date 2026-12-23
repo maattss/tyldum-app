@@ -92,6 +92,9 @@ const en = {
   title: "Fixed items",
   intro:
     "What comes in, goes out and is put aside every month, quarter or year. The month page compares each month with what you actually recorded.",
+  totalsFailed:
+    "Could not load the loans, so the totals and the coming months are left out. Reload the page.",
+  forecastFailed: "Could not load the rentals, so the coming months are left out. Reload the page.",
   loadFailed: "Could not load your fixed items. Try reloading.",
   empty: "No fixed items yet. Start with your pay, then the bills that come every month.",
   perMonth: "per month on average",
@@ -172,6 +175,9 @@ const no: typeof en = {
   title: "Faste poster",
   intro:
     "Det som kommer inn, går ut og settes av hver måned, hvert kvartal eller hvert år. Månedssiden sammenligner hver måned med det du faktisk har registrert.",
+  totalsFailed:
+    "Kunne ikke hente lånene, så summene og månedene framover vises ikke. Last siden på nytt.",
+  forecastFailed: "Kunne ikke hente utleien, så månedene framover vises ikke. Last siden på nytt.",
   loadFailed: "Kunne ikke hente de faste postene. Prøv å laste inn siden på nytt.",
   empty: "Ingen faste poster ennå. Begynn med lønnen, så regningene som kommer hver måned.",
   perMonth: "per måned i snitt",
@@ -249,7 +255,8 @@ const messages = { en, no };
 export function ItemsPage() {
   const items = useBudgetItems();
   // For the loans with terms, whose monthly term the budget works out from their balance.
-  // Without them (still loading, or failed) the page shows the entered items alone.
+  // Without them the entered items are listed, but not summed up: the totals would leave
+  // out the loans.
   const assets = useAssets();
   const portfolio = assets.data?.portfolio ?? null;
   // Empty months and one-off costs in a rental change the months they fall in.
@@ -277,7 +284,10 @@ export function ItemsPage() {
         <ItemsOverview
           items={items.data}
           portfolio={portfolio}
-          events={rentals.data?.events ?? []}
+          events={rentals.data?.events ?? null}
+          // Only the coming months wait for the rentals: a row below asks for them too, so
+          // hiding the whole page meanwhile would start the asking over and over.
+          eventsPending={rentals.isPending}
         />
       )}
     </div>
@@ -288,10 +298,12 @@ function ItemsOverview({
   items,
   portfolio,
   events,
+  eventsPending,
 }: {
   items: BudgetItem[];
   portfolio: Portfolio | null;
-  events: RentalEvent[];
+  events: RentalEvent[] | null;
+  eventsPending: boolean;
 }) {
   const now = currentYearMonth();
   const { kr } = useAmounts();
@@ -304,11 +316,15 @@ function ItemsOverview({
 
   return (
     <>
-      <StatGrid>
-        <StatTile label={common.income} ore={average.income} caption={t.perMonth} />
-        <StatTile label={t.fixedCosts} ore={average.costs} caption={t.perMonth} />
-        <StatTile label={t.free} ore={average.free} caption={t.freeCaption(kr(average.saving))} />
-      </StatGrid>
+      {portfolio === null ? (
+        <p className="text-destructive text-sm">{t.totalsFailed}</p>
+      ) : (
+        <StatGrid>
+          <StatTile label={common.income} ore={average.income} caption={t.perMonth} />
+          <StatTile label={t.fixedCosts} ore={average.costs} caption={t.perMonth} />
+          <StatTile label={t.free} ore={average.free} caption={t.freeCaption(kr(average.saving))} />
+        </StatGrid>
+      )}
 
       <div className="mt-8 space-y-8">
         {(["income", "cost", "saving"] as const).map((kind) => {
@@ -327,10 +343,17 @@ function ItemsOverview({
         })}
       </div>
 
-      <Forecast
-        items={items}
-        adjust={(month, at) => withRentalEvents([...month, ...loansIn(at)], events, at)}
-      />
+      {portfolio !== null &&
+        (eventsPending ? (
+          <Skeleton className="mt-12 h-64" />
+        ) : events === null ? (
+          <p className="text-destructive mt-12 text-sm">{t.forecastFailed}</p>
+        ) : (
+          <Forecast
+            items={items}
+            adjust={(month, at) => withRentalEvents([...month, ...loansIn(at)], events, at)}
+          />
+        ))}
     </>
   );
 }

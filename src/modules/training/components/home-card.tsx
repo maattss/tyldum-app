@@ -7,6 +7,7 @@ import { intlLocale, useLocale, useMessages } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { addDays, fromIsoDate, type IsoDate, startOfIsoWeek } from "../domain/dates";
 import { addsToBodyweight, exerciseName } from "../domain/exercise-names";
+import { weeklyAim } from "../domain/week";
 import { formatNumber } from "../format";
 import { useToday } from "../queries";
 import { useBeginWorkout } from "../use-begin-workout";
@@ -21,7 +22,7 @@ const en = {
   start: "Start",
   carryOn: "Carry on",
   more: (count: number) => `+${count} more`,
-  thisWeek: (count: number) => `${count} this week, aim for 2–3`,
+  thisWeek: (count: number, aim: string) => `${count} this week, aim for ${aim}`,
   noProgram: "No program yet",
 };
 
@@ -35,7 +36,7 @@ const no: typeof en = {
   start: "Start",
   carryOn: "Fortsett",
   more: (count: number) => `+${count} til`,
-  thisWeek: (count: number) => `${count} denne uka, mål 2–3`,
+  thisWeek: (count: number, aim: string) => `${count} denne uka, mål ${aim}`,
   noProgram: "Ingen program ennå",
 };
 
@@ -61,6 +62,7 @@ export default function TrainingHomeCard() {
 
   const {
     inProgress,
+    program,
     phase,
     nextSessionId,
     thisWeek,
@@ -87,10 +89,10 @@ export default function TrainingHomeCard() {
     <HomeCard
       to="/training"
       icon={Dumbbell}
-      label={phase ? `${t.label} · ${phase.name}` : t.label}
+      label={t.label}
       aside={
         streakWeeks > 1 && (
-          <span className="text-highlight flex items-center gap-1 text-sm font-medium">
+          <span className="text-highlight flex shrink-0 items-center gap-1 text-sm font-medium whitespace-nowrap">
             <Flame className="size-4" />
             {t.streak(streakWeeks)}
           </span>
@@ -98,7 +100,10 @@ export default function TrainingHomeCard() {
       }
     >
       <WeekStrip on={on} trained={weekDays} />
-      <p className="text-muted-foreground mt-2 text-sm">{t.thisWeek(thisWeek)}</p>
+      <p className="text-muted-foreground mt-3 text-sm">
+        {t.thisWeek(thisWeek, weeklyAim(program?.slug))}
+        {phase && ` · ${phase.name}`}
+      </p>
 
       <div className="mt-4 flex items-center gap-3 border-t pt-4">
         <Link

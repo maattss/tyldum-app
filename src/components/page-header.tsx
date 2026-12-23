@@ -15,11 +15,11 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <div className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+    <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
       <h1 className="page-title min-w-0 break-words">{title}</h1>
       {children && <div className="flex items-center gap-2 pt-0.5">{children}</div>}
       {subtitle && (
-        <p className="text-muted-foreground col-span-2 text-sm text-pretty">{subtitle}</p>
+        <p className="text-muted-foreground col-span-2 mt-1.5 text-sm text-pretty">{subtitle}</p>
       )}
     </div>
   );

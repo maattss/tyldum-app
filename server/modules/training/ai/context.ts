@@ -1,6 +1,7 @@
 import { addDays, type IsoDate } from "../../../../src/modules/training/domain/dates.js";
+import { paceOf } from "../../../../src/modules/training/domain/runs.js";
 import type { ProgramTree, SessionTree } from "../repositories/programs.js";
-import type { LiftProgress, WorkoutDetail } from "../repositories/workouts.js";
+import type { TrainingProgress, WorkoutDetail } from "../repositories/workouts.js";
 
 type RecentWorkout = {
   label: string;
@@ -17,6 +18,8 @@ type RecentWorkout = {
     exercise: string;
     reps: number | null;
     weightKg: number | null;
+    durationSeconds: number | null;
+    distanceMeters: number | null;
     rpe: number | null;
     notes: string | null;
   }[];
@@ -103,6 +106,53 @@ function describeSession(session: SessionTree): string {
   return lines.join("\n");
 }
 
+/** "15 min", "12:30 min" or "40 s", from seconds. */
+function describeTime(seconds: number): string {
+  if (seconds < 60) {
+    return `${seconds} s`;
+  }
+
+  const rest = Math.round(seconds % 60);
+
+  return `${Math.floor(seconds / 60)}${rest > 0 ? `:${String(rest).padStart(2, "0")}` : ""} min`;
+}
+
+/** "5:21 min/km", from seconds a kilometre. */
+function describePace(pace: number): string {
+  return `${Math.floor(pace / 60)}:${String(pace % 60).padStart(2, "0")} min/km`;
+}
+
+type DoneSet = {
+  reps: number | null;
+  weightKg: number | null;
+  durationSeconds: number | null;
+  distanceMeters: number | null;
+};
+
+/**
+ * What a set was, as it was logged: "100 kg × 8", "12 reps", a hold's "40 s", or a run's
+ * "15 min, 2.8 km (5:21 min/km)".
+ */
+function describeSet(set: DoneSet): string {
+  const pace = paceOf(set);
+  const measured = [
+    set.durationSeconds ? describeTime(set.durationSeconds) : null,
+    set.distanceMeters
+      ? `${Math.round(set.distanceMeters / 10) / 100} km${pace === null ? "" : ` (${describePace(pace)})`}`
+      : null,
+  ].filter(Boolean);
+
+  if (set.weightKg !== null) {
+    return `${set.weightKg} kg × ${measured.length > 0 && set.reps === null ? measured.join(", ") : (set.reps ?? "?")}`;
+  }
+
+  if (set.reps !== null) {
+    return `${set.reps} reps`;
+  }
+
+  return measured.length > 0 ? measured.join(", ") : "done";
+}
+
 /**
  * The workout the user has open, for the coach mid-session: each exercise with its
  * targets, today's suggested weight, the sets logged so far, and where they are.
@@ -127,6 +177,10 @@ export function describeWorkout(workout: WorkoutDetail): string {
       parts.push(`${target.targetSets}x${target.targetReps ?? "?"}`);
     }
 
+    if (target?.targetDurationSeconds) {
+      parts.push(describeTime(target.targetDurationSeconds));
+    }
+
     if (entry.suggestion?.weightKg != null) {
       parts.push(`today ${entry.suggestion.weightKg} kg`);
     }
@@ -135,13 +189,7 @@ export function describeWorkout(workout: WorkoutDetail): string {
       parts.push("(not planned, added today)");
     }
 
-    const done = entry.sets.map((set) =>
-      set.weightKg !== null
-        ? `${set.weightKg} kg × ${set.reps ?? "?"}`
-        : set.reps !== null
-          ? `${set.reps} reps`
-          : "done",
-    );
+    const done = entry.sets.map(describeSet);
 
     lines.push(
       `  - ${parts.join(" ")}: ${done.length > 0 ? `logged ${done.join(", ")}` : "nothing logged"}` +
@@ -161,11 +209,7 @@ export function describeDone(workout: RecentWorkout): string {
 
   for (const set of workout.sets) {
     const text =
-      (set.weightKg !== null
-        ? `${set.weightKg} kg × ${set.reps ?? "?"}`
-        : set.reps !== null
-          ? `${set.reps} reps`
-          : "done") +
+      describeSet(set) +
       (set.rpe !== null ? ` @${set.rpe}` : "") +
       (set.notes ? ` ("${set.notes}")` : "");
     byExercise.set(set.exercise, [...(byExercise.get(set.exercise) ?? []), text]);
@@ -200,14 +244,20 @@ function duration({ createdAt, completedAt }: Pick<RecentWorkout, "createdAt" | 
   return minutes >= 5 && minutes <= 240 ? minutes : null;
 }
 
-/** Progress per lift for the coach, one line each: the latest best set, its trend. */
-export function describeProgress(lifts: LiftProgress[]): string {
-  if (lifts.length === 0) {
+/** How many of the latest runs of each kind the coach sees. */
+const RUNS_SHOWN = 4;
+
+/**
+ * Progress for the coach, one line per lift (the latest best set, its trend) and per kind
+ * of run (the latest few, with their pace).
+ */
+export function describeProgress({ lifts, runs }: TrainingProgress): string {
+  if (lifts.length === 0 && runs.length === 0) {
     return "Not enough logged yet.";
   }
 
-  return lifts
-    .map((lift) => {
+  return [
+    ...lifts.map((lift) => {
       const first = lift.points[0]!;
       const last = lift.points[lift.points.length - 1]!;
       const trend =
@@ -223,8 +273,15 @@ export function describeProgress(lifts: LiftProgress[]): string {
         `- ${lift.name}: latest best ${last.top.weightKg} kg × ${last.top.reps} (${last.date}), ` +
         `estimated 1RM ${first.estimate} → ${last.estimate} kg over ${lift.points.length} workouts; ${trend}`
       );
-    })
-    .join("\n");
+    }),
+    ...runs.map(
+      (run) =>
+        `- ${run.name}: ${run.points
+          .slice(-RUNS_SHOWN)
+          .map((point) => `${point.date} ${describeSet({ reps: null, weightKg: null, ...point })}`)
+          .join("; ")}`,
+    ),
+  ].join("\n");
 }
 
 /**

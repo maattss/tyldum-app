@@ -31,7 +31,7 @@ export function HomeCard({
       <div className="-mt-1 mb-3 flex min-h-8 items-center justify-between gap-3">
         <Link
           to={to}
-          className="tap eyebrow hover:text-highlight -mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5"
+          className="tap eyebrow hover:text-highlight -mx-2 flex min-w-0 items-center gap-2 rounded-lg px-2 py-1.5"
         >
           {Icon && <Icon className="text-highlight size-4" />}
           {label}
