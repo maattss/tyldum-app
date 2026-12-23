@@ -146,8 +146,9 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
       <div className="flex items-start gap-4">
         <AssetIcon type={asset.type} size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate page-title">{asset.name}</h1>
-          <p className="text-muted-foreground text-sm">
+          {/* Truncating cuts at the line's edge, so room for the descenders. */}
+          <h1 className="-mb-1 truncate pb-1 page-title">{asset.name}</h1>
+          <p className="text-muted-foreground mt-1.5 text-sm">
             {assetTypeLine(asset, locale)}
             {isLiability && (
               <>
@@ -200,16 +201,16 @@ function AssetDetail({ asset, portfolio }: { asset: AssetWithDetails; portfolio:
             upIsGood={!isLiability}
           />
         )}
-        <div className="bg-card min-w-0 rounded-card px-3.5 py-3">
+        <div className="bg-card min-w-0 rounded-card p-4">
           <div className="text-muted-foreground text-[13px]">{t.monthsRecorded}</div>
-          <div className="font-heading mt-0.5 text-xl font-semibold">{values.length}</div>
+          <div className="font-heading mt-1 text-xl font-semibold">{values.length}</div>
           {latest && (
             <div className="text-muted-foreground mt-1.5 text-xs">
               {t.latest(monthLabel(latest, locale))}
             </div>
           )}
         </div>
-        <div className="bg-card min-w-0 overflow-hidden rounded-card px-3.5 py-3">
+        <div className="bg-card min-w-0 overflow-hidden rounded-card p-4">
           <div className="text-muted-foreground text-[13px]">{t.trend}</div>
           <div className="mt-2">
             <Sparkline values={values.map((value) => value.ore)} color={color} />

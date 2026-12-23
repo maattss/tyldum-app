@@ -306,7 +306,7 @@ function UnitView({
 
       <div className="mt-6 grid grid-cols-2 gap-2.5 sm:gap-4">
         <StatTile label={t.equity} ore={equity.equity} caption={t.equityCaption} />
-        <div className="bg-card rounded-card px-3.5 py-3">
+        <div className="bg-card rounded-card p-4">
           <div className="text-muted-foreground text-[13px]">{t.returnOnEquity}</div>
           <div className="font-heading mt-0.5 text-xl font-semibold">
             {equity.returnBp === null ? "–" : percent(equity.returnBp)}

@@ -142,9 +142,9 @@ export function EstimateCard({
     <section id="estimate" className="bg-card mt-6 scroll-mt-6 space-y-5 rounded-card p-5">
       <div className="flex items-start gap-3">
         {asset.type === "property" ? (
-          <TrendingUp className="text-muted-foreground mt-0.5 size-5" />
+          <TrendingUp className="text-muted-foreground mt-0.5 size-5 shrink-0" />
         ) : (
-          <Car className="text-muted-foreground mt-0.5 size-5" />
+          <Car className="text-muted-foreground mt-0.5 size-5 shrink-0" />
         )}
         <div>
           <h2 className="section-title">{t.title}</h2>
@@ -237,7 +237,7 @@ function HouseIndexSettings({ asset }: { asset: AssetWithDetails }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-x-3 gap-y-4">
       {/* A grid, not space-y: Radix puts a hidden native select after the trigger, and
           space-y would give the trigger a bottom margin that lifts it off the button's line. */}
       <div className="grid w-full gap-2 sm:w-64">
@@ -310,7 +310,7 @@ function DepreciationSettings({ asset }: { asset: AssetWithDetails }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-x-3 gap-y-4">
       <div className="space-y-2">
         <Label htmlFor="depreciation">{t.valueLostPerYear}</Label>
         <div className="relative w-32">
@@ -359,7 +359,7 @@ function VehicleLookup({ asset }: { asset: AssetWithDetails }) {
 
   return (
     <div className="space-y-3">
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+      <form onSubmit={submit} className="flex flex-wrap items-end gap-x-3 gap-y-4">
         <div className="space-y-2">
           <Label htmlFor="registration">{t.registration}</Label>
           <Input

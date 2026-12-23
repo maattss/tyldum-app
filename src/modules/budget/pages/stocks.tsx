@@ -160,8 +160,10 @@ function Stocks({
       <div className="flex items-start gap-4">
         <AssetIcon type="stock" size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate page-title">{t.title}</h1>
-          <p className="text-muted-foreground text-sm">{t.accounts(holdings.accounts.length)}</p>
+          <h1 className="-mb-1 truncate pb-1 page-title">{t.title}</h1>
+          <p className="text-muted-foreground mt-1.5 text-sm">
+            {t.accounts(holdings.accounts.length)}
+          </p>
         </div>
         <AmountsToggle className="shrink-0" />
       </div>
