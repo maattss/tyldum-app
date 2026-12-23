@@ -222,7 +222,7 @@ function Overview({
         <ValueChart
           name={common.netWorth}
           description={t.netWorthDescription}
-          // One line with nothing to tell apart, so the app's own brass; the charts with
+          // One line with nothing to tell apart, so the app's own blue; the charts with
           // several series keep their contrasting colours.
           color="var(--highlight)"
           first={portfolio.firstDate(portfolio.all)}

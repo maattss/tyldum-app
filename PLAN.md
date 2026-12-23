@@ -245,7 +245,7 @@ closing the app (`src/modules/training/set-outbox.ts`).
    Lighthouse on throttled 4G: INP under 200 ms, CLS under 0.05, LCP under 2.5 s.
 
 Mats chose Vercel's _feel_ only: the app keeps its look (Barlow, brass, the dark theme),
-with small adjustments where they help. The menu keeps its layout (a) for now.
+with small adjustments where they help (its colours too since 2026-12-23). The menu keeps its layout (a) for now.
 
 Steps 1 and 2 done 2026-11-05: the tab bar is never rebuilt, one pill slides to the
 current tab and follows the tap at once, with a solid background instead of the blur;
@@ -325,9 +325,11 @@ from a video. Known so far:
 Sketches: https://claude.ai/artifact/S9jBJBzBwqvrWneX8NKvrd. Dark and light themes as
 tokens in `src/index.css`; Barlow Condensed for headings and figures, Barlow for text;
 one `page-title` size. Lists with thin dividers; home is cards (2026-11-06), other pages at
-most one card per screen. Brass
-(`--highlight`) only for the main button, the current navigation item and small
-highlights, never large surfaces. On a phone one floating tab bar (hidden during a
+most one card per screen. Sharp
+colours after Vercel and Linear (Mats, 2026-12-23, in place of brass and warm tones):
+neutral black, white and greys, the main button black (white in the dark), and one blue
+(`--highlight`) only for the current navigation item and small highlights, never large
+surfaces. The app icon is still brass. On a phone one floating tab bar (hidden during a
 workout): the modules on home, home plus the module's pages inside one; tapping the
 current tab scrolls to the top. Rows answer a tap with `tap`, buttons with `press`;
 nothing relies on hover. The sign-in page never names the
@@ -349,7 +351,7 @@ same file name, and its PLAN.md lists the same. Shared now (2026-11-06):
   says otherwise, `csrf()`, the security headers in `vercel.json`.
 - **Data:** `server/db/owned.ts` and `server/db/columns.ts`, tests against PGlite.
 - **UI:** the shadcn primitives, the `index.css` utilities, `PageHeader`, `BackLink`,
-  `HomeCard`, `NavigationProgress`, the tab bar; work uses steel where this app uses brass.
+  `HomeCard`, `NavigationProgress`, the tab bar; work uses steel where this app uses blue.
 - **CI and ops:** check, migrations match the schema, test, build; Neon preview-branch
   cleanup; Speed Insights.
 

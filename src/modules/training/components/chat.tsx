@@ -91,7 +91,7 @@ export function ChatLog({
 function Bubble({ role, children }: { role: ChatTurn["role"]; children: ReactNode }) {
   return (
     <div className={cn("flex", role === "user" ? "justify-end" : "justify-start")}>
-      {/* The app's card for the coach, a brass tint for what was asked, as the close-the-month
+      {/* The app's card for the coach, a blue tint for what was asked, as the close-the-month
           link: corners as sharp as everything else, the speaker's corner sharper still. */}
       <p
         className={cn(

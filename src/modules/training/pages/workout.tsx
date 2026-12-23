@@ -266,7 +266,7 @@ function Logger({ workout }: { workout: WorkoutDetail }) {
   const [chosen, choose] = useKept<string | null>(workout.id, "chosen", null);
   // Where you are: the exercise chosen with "Do now", else the first with a planned set
   // still to log (see currentExercise). Its "Log set" is the one main button on the page
-  // (brass in dark), and the others step back; once every planned set is logged,
+  // (white in dark), and the others step back; once every planned set is logged,
   // finishing is the main button instead.
   const current = workout.state === "in_progress" ? currentExercise(entries, chosen) : undefined;
   const complete = useFinishWorkout(workout.id);
